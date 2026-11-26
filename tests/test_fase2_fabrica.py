@@ -10,6 +10,16 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
 DEMANDA_PAGAFACIL = "Quero um endpoint para estornar pagamentos pagos no PagaFacil."
+APROVACOES = {"aprovacao_plano": {"decisao": "aprovar", "responsavel": "pytest"},
+              "autorizacao_entrega": {"decisao": "autorizar", "responsavel": "pytest"}}
+
+
+def ate_o_fim(fabrica, thread, mensagem=None, resultado=None):
+    """Responde às aprovações H1 e H2 como uma pessoa faria e para em qualquer outra pausa (pergunta, escalonamento)."""
+    r = resultado if resultado is not None else fabrica.enviar(mensagem, thread)
+    while r.get("pendente") and r["pendente"].get("tipo") in APROVACOES:
+        r = fabrica.responder(thread, APROVACOES[r["pendente"]["tipo"]])
+    return r
 
 
 def _git(*args, cwd):
@@ -37,9 +47,12 @@ def sandbox_falso(tmp_path, monkeypatch):
 
 
 @pytest.fixture()
-def fabrica(sandbox_falso, banco_temporario):
+def fabrica(sandbox_falso, banco_temporario, monkeypatch):
     from fabrica_agentica.a2a.transporte import TransporteLocal
+    from fabrica_agentica.agentes.entrega import agente as entrega
     from fabrica_agentica.agentes.tech_lead.fabrica import Fabrica
+
+    monkeypatch.setattr(entrega, "CAMINHO_LOGS", sandbox_falso / "logs")
 
     return Fabrica(transporte=TransporteLocal(checkpointer=InMemorySaver()), checkpointer=InMemorySaver())
 
@@ -54,6 +67,9 @@ def test_cada_especialista_tem_cartao_e_grafo_proprio():
         assert modulo.CARTAO.nome == nome and modulo.CARTAO.skills
         assert nome in PERMISSOES[modulo.CARTAO.secao_quadro]  # escreve só na própria seção
         nos = set(modulo.grafo.get_graph().nodes)
+        if nome == "entrega":  # agente determinístico: sem LLM, com a verificação da autorização humana
+            assert {"receber_tarefa", "verificar_autorizacao", "publicar_codigo", "registrar_backlog"} <= nos
+            continue
         assert {"receber_tarefa", "entregar"} <= nos and ("raciocinar" in nos) == bool(modulo.construir().nodes.get("ferramentas"))
 
 
@@ -117,11 +133,12 @@ def test_ferramentas_de_escrita_nao_saem_do_workspace(sandbox_falso):
 
 # ------------------------------------------------------------------ supervisor
 def test_supervisor_delega_aos_quatro_especialistas_e_compoe(fabrica):
-    r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-fluxo")
-    # fases 3 e 4: o código passa pela qualidade (Revisor, QA e Segurança em paralelo); a versão demo do Gerador traz um
+    r = ate_o_fim(fabrica, "t-fluxo", DEMANDA_PAGAFACIL)
+    # fases 3 a 5: o código passa pela qualidade (Revisor, QA e Segurança em paralelo); a versão demo do Gerador traz um
     # erro de lint na 1ª iteração, corrigido na 2ª; aprovado, segue para a Documentação
-    assert [x["decisao"] for x in r["rotas"]] == ["requisitos", "arquiteto", "estimador", "gerador", "qualidade", "gerador", "qualidade",
-                                                  "documentacao", "concluir"]
+    assert [x["decisao"] for x in r["rotas"]] == ["requisitos", "arquiteto", "estimador", "aprovacao_plano", "gerador", "qualidade",
+                                                  "gerador", "qualidade", "documentacao", "avaliador_auditor", "autorizacao_entrega",
+                                                  "entrega", "concluir"]
     q = r["quadro"]
     assert all(q[s] for s in ("demanda", "triagem", "especificacao", "arquitetura", "estimativa", "codigo"))
     from fabrica_agentica.grafo.estado import PERMISSOES
@@ -129,7 +146,8 @@ def test_supervisor_delega_aos_quatro_especialistas_e_compoe(fabrica):
     assert all(h["autor"] in PERMISSOES[h["secao"]] or "*" in PERMISSOES[h["secao"]] for h in q["historico"])
     agentes = [c["agente"] for c in q["custos"]]
     assert agentes[:4] == ["requisitos", "arquiteto", "estimador", "gerador"] and sorted(agentes[4:7]) == ["qa", "revisor", "seguranca"]
-    assert agentes[7] == "gerador" and sorted(agentes[8:11]) == ["qa", "revisor", "seguranca"] and agentes[11:] == ["documentacao"]
+    assert agentes[7] == "gerador" and sorted(agentes[8:11]) == ["qa", "revisor", "seguranca"]
+    assert agentes[11:] == ["documentacao", "avaliador_auditor", "entrega"] and r["saida"]["status"] == "entregue"
     assert q["codigo"]["branch"] in r["resposta"] and "Especificação (Requisitos)" in r["resposta"]
 
 
@@ -162,8 +180,10 @@ def test_agent_router_corrige_escolha_nao_executavel(fabrica, monkeypatch):
     primeira = r["rotas"][0]
     assert primeira["sugerido"] == "gerador" and primeira["decisao"] == "requisitos" and primeira["corrigida"]
     sem_codigo = {"preenchidas": [], "ja_atuaram": [], "tem_repositorio": True, "iteracao": 0, "limite_iteracoes": 3,
-                  "codigo_revisado": False, "decisao_consenso": None, "codigo_aprovado": None, "documentado": False, "aceito_com_ressalvas": False}
-    assert supervisor.executavel("concluir", sem_codigo) and not supervisor.executavel("gerador", sem_codigo)
+                  "codigo_revisado": False, "decisao_consenso": None, "codigo_aprovado": None, "documentado": False, "aceito_com_ressalvas": False,
+                  "plano": None, "auditado": False, "entrega_autorizada": None, "entregue": False}
+    assert not supervisor.executavel("concluir", sem_codigo) and not supervisor.executavel("gerador", sem_codigo)
+    assert supervisor.executavel("concluir", sem_codigo | {"plano": "rejeitar"}) and supervisor.executavel("concluir", sem_codigo | {"entregue": True})
 
 
 # ------------------------------------------------------------------ transporte A2A (conversão das respostas)

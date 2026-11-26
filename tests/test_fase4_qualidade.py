@@ -5,7 +5,7 @@ import textwrap
 
 import pytest
 
-from tests.test_fase2_fabrica import DEMANDA_PAGAFACIL, fabrica, sandbox_falso  # noqa: F401  (fixtures)
+from tests.test_fase2_fabrica import DEMANDA_PAGAFACIL, ate_o_fim, fabrica, sandbox_falso  # noqa: F401  (fixtures)
 
 
 def _parecer(aprovado, confianca, **extra):
@@ -46,7 +46,7 @@ def test_consenso_votacao_ponderada_e_portoes_objetivos():
 
 # ------------------------------------------------------------------ fluxo com fan-out, consenso e documentação
 def test_tres_pareceres_na_mesma_rodada_e_documentacao_depois_da_aprovacao(fabrica):
-    r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-f4")
+    r = ate_o_fim(fabrica, "t-f4", DEMANDA_PAGAFACIL)
     estado = fabrica.estado("t-f4")
     decisoes = [(v["iteracao"], v["decisao"]) for v in estado["revisoes"]]
     assert decisoes == [(1, "ajustar"), (2, "aprovar")]
@@ -78,7 +78,7 @@ def gerador_com_defeito(monkeypatch):
 
 def test_segredo_no_codigo_vira_veto_da_seguranca(fabrica, gerador_com_defeito):
     gerador_com_defeito.update(arquivo="app/config_externa.py", conteudo='CHAVE_AWS = "AKIAABCDEFGHIJKLMNOP"\n')
-    fabrica.enviar(DEMANDA_PAGAFACIL, "t-veto")
+    ate_o_fim(fabrica, "t-veto", DEMANDA_PAGAFACIL)
     primeira = fabrica.estado("t-veto")["revisoes"][0]
     assert primeira["decisao"] == "ajustar" and primeira["veto_seguranca"] and any("veto da Segurança" in p for p in primeira["portoes"])
     # o arquivo com a chave continua na branch (o Gerador demo não o apaga): o veto persiste e a demanda escala à pessoa
@@ -104,7 +104,7 @@ def test_teste_falhando_na_suite_reprova_mesmo_com_votos_favoraveis(fabrica, ger
         def test_regressao() -> None:
             assert 1 + 1 == 3
         '''))
-    fabrica.enviar(DEMANDA_PAGAFACIL, "t-teste")
+    ate_o_fim(fabrica, "t-teste", DEMANDA_PAGAFACIL)
     primeira = fabrica.estado("t-teste")["revisoes"][0]
     assert primeira["decisao"] == "ajustar" and primeira["testes"]["falharam"] == 1
     assert any("suíte do projeto falhando" in p for p in primeira["portoes"])
@@ -122,10 +122,10 @@ def test_divergencia_sem_maioria_escala_para_a_pessoa(fabrica, monkeypatch):
     monkeypatch.setitem(roteiro.ESTRUTURADORES, "ParecerRevisao", lambda t: {**revisor_contra(t), "aprovado": False, "confianca": 1.0})
     monkeypatch.setitem(roteiro.ESTRUTURADORES, "ParecerSeguranca", lambda t: {**seguranca_fraca(t), "confianca": 0.4})
     monkeypatch.setitem(roteiro.ESTRUTURADORES, "ParecerQA", lambda t: {**qa_morno(t), "confianca": 0.6})
-    r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-indeciso")
+    r = ate_o_fim(fabrica, "t-indeciso", DEMANDA_PAGAFACIL)
     assert r["pendente"]["tipo"] == "escalonamento" and "indeciso" in r["pendente"]["motivo"]
     assert r["pendente"]["votos"]["revisor"]["contribuicao"] == -0.35
-    r = fabrica.responder("t-indeciso", "aceitar")
+    r = ate_o_fim(fabrica, "t-indeciso", resultado=fabrica.responder("t-indeciso", "aceitar"))
     assert "a pessoa escolheu \"aceitar\"" in r["resposta"] and not r["pendente"]
 
 

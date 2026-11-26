@@ -1,0 +1,95 @@
+"""Fase 5 da etapa 2: aprovação humana (H1 e H2), Auditor de fidelidade, Entrega e saída estruturada (modo demo)."""
+
+import sqlite3
+
+from langgraph.checkpoint.memory import InMemorySaver
+
+from tests.test_fase2_fabrica import DEMANDA_PAGAFACIL, ate_o_fim, fabrica, sandbox_falso  # noqa: F401  (fixtures)
+
+
+def _historias(banco) -> int:
+    return sqlite3.connect(banco).execute("SELECT COUNT(*) FROM historias").fetchone()[0]
+
+
+def test_entrega_recusa_agir_sem_autorizacao_humana(sandbox_falso, banco_temporario):
+    from fabrica_agentica.a2a.transporte import TransporteLocal
+    from fabrica_agentica.agentes.base.contrato import TarefaA2A
+
+    antes = _historias(banco_temporario)
+    plano = {"epico": "x", "objetivo": "y", "riscos": [], "historias": [{"titulo": "Como a, quero b, para c", "criterios_aceite": ["Dado"], "pontos": 1, "tarefas": ["t"]}]}
+    sem_autorizacao = TarefaA2A(demanda_id="d-x", skill="registrar_backlog", entradas={
+        "especificacao": {"projeto": "Portal", "plano": plano}, "aprovacoes": [{"tipo": "plano", "decisao": "aprovar"}]})
+    r = TransporteLocal(checkpointer=InMemorySaver()).enviar("entrega", "Entregue.", sem_autorizacao)
+    assert r.estado == "failed" and "sem autorização humana" in r.erro
+    assert _historias(banco_temporario) == antes
+
+
+def test_fluxo_pausa_no_h1_antes_de_qualquer_codigo_e_rejeitar_encerra(fabrica, sandbox_falso):
+    r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-h1")
+    assert r["pendente"]["tipo"] == "aprovacao_plano" and r["pendente"]["opcoes"] == ["aprovar", "editar", "rejeitar"]
+    assert not r["quadro"]["codigo"] and "gerador" not in [x["decisao"] for x in r["rotas"]]
+    r = fabrica.responder("t-h1", {"decisao": "rejeitar", "responsavel": "pytest", "observacoes": "fora de prioridade"})
+    assert not r["pendente"] and r["saida"]["status"] == "plano_rejeitado" and not r["quadro"]["codigo"]
+    assert r["quadro"]["aprovacoes"][-1]["decisao"] == "rejeitar" and r["quadro"]["historico"][-1]["autor"] == "humano"
+
+
+def test_rejeitar_no_h2_nao_publica_nem_registra(fabrica, sandbox_falso, banco_temporario):
+    from fabrica_agentica.ferramentas import repositorio
+
+    antes = _historias(banco_temporario)
+    r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-h2")
+    r = fabrica.responder("t-h2", {"decisao": "aprovar", "responsavel": "pytest"})
+    assert r["pendente"]["tipo"] == "autorizacao_entrega" and r["pendente"]["modalidade"] == "authorize"
+    assert r["pendente"]["auditoria"]["fiel"] is True and r["pendente"]["pr"]["branch"]
+    branch = r["pendente"]["pr"]["branch"]
+    r = fabrica.responder("t-h2", {"decisao": "rejeitar", "responsavel": "pytest", "motivo": "aguardar a janela de mudança"})
+    assert r["saida"]["status"] == "entrega_rejeitada" and not r["quadro"]["entrega"]
+    assert not repositorio._git("branch", "--list", branch, git_dir=repositorio.espelho()).strip()  # nada publicado
+    assert _historias(banco_temporario) == antes  # nada registrado
+
+
+def test_entrega_autorizada_publica_no_espelho_e_registra_no_backlog(fabrica, sandbox_falso, banco_temporario):
+    from fabrica_agentica.ferramentas import repositorio
+
+    antes = _historias(banco_temporario)
+    r = ate_o_fim(fabrica, "t-entrega", DEMANDA_PAGAFACIL)
+    saida = r["saida"]
+    assert saida["status"] == "entregue" and saida["entrega"]["pr"]["modo"] == "simulado"
+    branch = saida["codigo"]["branch"]
+    assert repositorio._git("branch", "--list", branch, git_dir=repositorio.espelho()).strip()  # publicada no "remoto" local
+    assert _historias(banco_temporario) == antes + len(saida["historias"])
+    assert [a["tipo"] for a in saida["aprovacoes"]] == ["plano", "autorizacao_entrega"]
+    assert saida["auditoria"]["fiel"] and saida["qualidade"]["decisoes"][-1] == "aprovar" and "gerador" in saida["tempo_por_agente_s"]
+
+
+def test_auditor_aponta_arquivo_alterado_fora_do_projeto(fabrica, monkeypatch):
+    from fabrica_agentica.agentes.gerador import agente as gerador
+
+    original = gerador._implementar_demo
+
+    def com_arquivo_fora(ws, pasta, especificacao, ajustar=False):
+        original(ws, pasta, especificacao, ajustar=True)
+        (ws / "NOTAS.md").write_text("arquivo fora da pasta do projeto\n", encoding="utf-8")
+
+    monkeypatch.setattr(gerador, "_implementar_demo", com_arquivo_fora)
+    r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-audit")
+    r = fabrica.responder("t-audit", {"decisao": "aprovar", "responsavel": "pytest"})
+    auditoria = r["pendente"]["auditoria"]
+    assert r["pendente"]["tipo"] == "autorizacao_entrega" and auditoria["fiel"] is False
+    assert any(i["instrucao"] == "Só arquivos da pasta do projeto são alterados" for i in auditoria["descumpridas"])
+
+
+def test_provedor_ollama_usa_o_modelo_local(monkeypatch):
+    from fabrica_agentica import config
+
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_MODEL", "qwen2.5:14b")
+    config.criar_llm.cache_clear()
+    try:
+        modelo = config.criar_llm("agente")
+        assert type(modelo).__name__ == "ChatOllama" and modelo.model == "qwen2.5:14b" and modelo.temperature == 0
+        from fabrica_agentica.agentes.tech_lead.historico import orcamento_padrao
+
+        assert orcamento_padrao() < 24000  # janela de contexto menor no modelo local
+    finally:
+        config.criar_llm.cache_clear()

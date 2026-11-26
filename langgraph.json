@@ -11,7 +11,9 @@
     "revisor": "./fabrica_agentica/agentes/revisor/agente.py:grafo",
     "qa": "./fabrica_agentica/agentes/qa/agente.py:grafo",
     "seguranca": "./fabrica_agentica/agentes/seguranca/agente.py:grafo",
-    "documentacao": "./fabrica_agentica/agentes/documentacao/agente.py:grafo"
+    "documentacao": "./fabrica_agentica/agentes/documentacao/agente.py:grafo",
+    "avaliador_auditor": "./fabrica_agentica/agentes/avaliador_auditor/agente.py:grafo",
+    "entrega": "./fabrica_agentica/agentes/entrega/agente.py:grafo"
   },
   "env": ".env"
 }

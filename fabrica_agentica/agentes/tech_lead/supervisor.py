@@ -69,7 +69,8 @@ PRE_REQUISITOS = {"requisitos": [], "arquiteto": ["especificacao"], "estimador":
                   "gerador": ["especificacao", "arquitetura"]}
 PLANEJAMENTO = ["requisitos", "arquiteto", "estimador"]
 QUALIDADE = {"revisor": "revisar_diff", "qa": "executar_testes", "seguranca": "auditar_seguranca"}  # em paralelo (fan-out)
-ROTEAVEIS = [*PLANEJAMENTO, "gerador", "qualidade", "documentacao"]
+ROTEAVEIS = [*PLANEJAMENTO, "aprovacao_plano", "gerador", "qualidade", "documentacao", "avaliador_auditor", "autorizacao_entrega", "entrega"]
+PASSOS_HUMANOS = {"aprovacao_plano": "aprovar_plano", "autorizacao_entrega": "autorizar_entrega"}  # passo -> nó com interrupt()
 LIMITE_ITERACOES = 3  # rodadas Gerador -> qualidade antes de escalar ao humano
 LIMITE_DELEGACOES = 16
 
@@ -86,6 +87,7 @@ class EstadoSupervisor(TypedDict):
     escalonamentos: NotRequired[Annotated[list[dict], operator.add]]
     limite_iteracoes: NotRequired[int]
     paralelo: NotRequired[bool]  # só na carga do Send (fan-out da qualidade); nunca gravado no estado
+    saida: NotRequired[dict]  # saída estruturada final (EntregaFabrica), escrita só pelo consolidar
 
 
 class TermosBusca(BaseModel):
@@ -99,7 +101,8 @@ class Triagem(BaseModel):
 
 
 class DecisaoRoteamento(BaseModel):
-    proximo: Literal["requisitos", "arquiteto", "estimador", "gerador", "qualidade", "documentacao", "concluir"]
+    proximo: Literal["requisitos", "arquiteto", "estimador", "aprovacao_plano", "gerador", "qualidade", "documentacao",
+                     "avaliador_auditor", "autorizacao_entrega", "entrega", "concluir"]
     skill: str = Field(description="id da skill do Agent Card que será acionada (vazio para qualidade ou concluir)")
     justificativa: str
 
@@ -124,6 +127,10 @@ def _da_demanda(estado: EstadoSupervisor, chave: str) -> list[dict]:
     return [r for r in estado.get(chave) or [] if r.get("demanda_id") == estado.get("demanda_id")]
 
 
+def _ultima_aprovacao(q: QuadroFabrica, tipo: str) -> Optional[dict]:
+    return next((a for a in reversed(q.aprovacoes) if a.get("tipo") == tipo), None)
+
+
 def situacao(estado: EstadoSupervisor) -> dict:
     """O que o roteador precisa saber, tirado do quadro e do registro de rotas da demanda atual."""
     q = _quadro(estado)
@@ -133,6 +140,11 @@ def situacao(estado: EstadoSupervisor) -> dict:
     ultimo_codigo = ultima("codigo")
     revisado = ultimo_codigo >= 0 and ultima("consenso") > ultimo_codigo
     decisao = (q.consenso or {}).get("decisao") if revisado else None
+    documentado = ultimo_codigo >= 0 and ultima("documentacao") > ultimo_codigo
+    plano = _ultima_aprovacao(q, "plano")
+    auditorias = secoes.count("auditoria")
+    referencia = max(ultimo_codigo, ultima("documentacao"))
+    autorizacao = _ultima_aprovacao(q, "autorizacao_entrega")
     return {
         "preenchidas": _preenchidas(q),
         "ja_atuaram": visitados,
@@ -142,21 +154,29 @@ def situacao(estado: EstadoSupervisor) -> dict:
         "codigo_revisado": revisado,
         "decisao_consenso": decisao,
         "codigo_aprovado": (decisao == "aprovar") if revisado else None,
-        "documentado": ultimo_codigo >= 0 and ultima("documentacao") > ultimo_codigo,
+        "documentado": documentado,
         "aceito_com_ressalvas": any(e.get("escolha") == "aceitar" for e in _da_demanda(estado, "escalonamentos")),
+        "plano": (plano or {}).get("decisao"),
+        "auditado": auditorias > 0 and ultima("auditoria") > referencia,
+        "entrega_autorizada": (autorizacao or {}).get("decisao") if autorizacao and autorizacao.get("auditoria_n") == auditorias else None,
+        "entregue": ultima("entrega") >= 0,
     }
 
 
 def executavel(agente: str, s: dict) -> bool:
-    """Se o agente (ou a etapa "qualidade") pode atuar agora. É também o guardrail do Agent Router."""
+    """Se o passo pode acontecer agora. É também o guardrail do Agent Router."""
     tem = lambda secao: secao in s["preenchidas"]  # noqa: E731
+    plano_ok = s["plano"] in ("aprovar", "editar")
+    codigo_liberado = bool(s["codigo_aprovado"]) or s["aceito_com_ressalvas"]
     if agente == "concluir":
-        # código novo só sai aprovado pelo consenso e documentado (ou com aceite humano depois do escalonamento)
-        return not tem("codigo") or s["aceito_com_ressalvas"] or bool(s["codigo_aprovado"] and s["documentado"])
+        # só se conclui com a entrega feita, ou com o plano ou a entrega recusados pela pessoa
+        return s["entregue"] or s["plano"] == "rejeitar" or s["entrega_autorizada"] == "rejeitar"
     if agente in PLANEJAMENTO:
         return agente not in s["ja_atuaram"] and all(tem(p) for p in PRE_REQUISITOS[agente])
+    if agente == "aprovacao_plano":
+        return tem("especificacao") and tem("estimativa") and s["plano"] is None
     if agente == "gerador":
-        if not s["tem_repositorio"] or not all(tem(p) for p in PRE_REQUISITOS["gerador"]):
+        if not s["tem_repositorio"] or not plano_ok or not all(tem(p) for p in PRE_REQUISITOS["gerador"]):
             return False
         if s["iteracao"] == 0:
             return True
@@ -164,7 +184,14 @@ def executavel(agente: str, s: dict) -> bool:
     if agente == "qualidade":
         return tem("codigo") and not s["codigo_revisado"]
     if agente == "documentacao":
-        return bool(s["codigo_aprovado"]) and not s["documentado"]
+        return codigo_liberado and not s["documentado"]
+    if agente == "avaliador_auditor":
+        pronto = (tem("codigo") and s["documentado"]) if s["tem_repositorio"] else plano_ok
+        return pronto and not s["auditado"]
+    if agente == "autorizacao_entrega":
+        return s["auditado"] and s["entrega_autorizada"] is None
+    if agente == "entrega":
+        return s["entrega_autorizada"] == "autorizar" and not s["entregue"]
     return False
 
 
@@ -187,6 +214,10 @@ def skill_para(agente: str, s: dict, sugerida: str, cartoes: dict) -> str:
         return "implementar_spec" if s["iteracao"] == 0 else "aplicar_ajustes"
     if agente == "qualidade":
         return "+".join(QUALIDADE.values())
+    if agente in PASSOS_HUMANOS:
+        return "interrupt"
+    if agente == "avaliador_auditor":
+        return "auditar_fidelidade"
     ids = [sk.id for sk in cartoes[agente].skills]
     return sugerida if sugerida in ids else ids[0]
 
@@ -245,17 +276,21 @@ def no_roteador(estado: EstadoSupervisor) -> Command:
         return Command(goto="consolidar", update={"rotas": [rota]})
     cartoes = _cartoes()
     quadro = _quadro(estado)
-    agentes = [cartoes[a].para_roteador() for a in [*PLANEJAMENTO, "gerador", "documentacao"]]
+    agentes = [cartoes[a].para_roteador() for a in [*PLANEJAMENTO, "gerador", "documentacao", "avaliador_auditor", "entrega"]]
     agentes.append("- qualidade: Revisor de Código, QA / Testes e Segurança em paralelo (fan-out), seguidos do consenso "
                    "ponderado do Tech Lead. Skills: " + ", ".join(QUALIDADE.values()) + ".")
+    agentes.append("- aprovacao_plano: a pessoa aprova, edita ou rejeita o plano e a alocação (H1, interrupt e resume).")
+    agentes.append("- autorizacao_entrega: a pessoa autoriza ou não a publicação e o registro, vendo a auditoria (H2, authorize).")
     decisao: DecisaoRoteamento = criar_llm("auxiliar").with_structured_output(DecisaoRoteamento, method="json_schema").invoke(
         "Você é o Agent Router do Tech Lead (supervisor da fábrica). Escolha o próximo passo para avançar a demanda, usando as "
         "descrições e skills dos Agent Cards e a situação atual.\n"
-        "Regras do fluxo: (1) Requisitos, Arquiteto e Estimador atuam uma vez cada, quando o insumo deles existe; (2) o Gerador "
-        "só atua se houver repositório; (3) todo código novo passa pela 'qualidade' (Revisor, QA e Segurança em paralelo, com "
-        "consenso); (4) se o consenso mandar ajustar, o Gerador aplica os ajustes e a qualidade avalia de novo, até o limite de "
-        "iterações; (5) com o código aprovado, a Documentação atua; (6) só conclua com o código aprovado e documentado, ou "
-        "quando não houver código.\n\n"
+        "Regras do fluxo: (1) Requisitos, Arquiteto e Estimador atuam uma vez cada, quando o insumo deles existe; (2) com o "
+        "plano estimado, a pessoa o aprova (aprovacao_plano); (3) o Gerador só atua com o plano aprovado e se houver "
+        "repositório; (4) todo código novo passa pela 'qualidade' (Revisor, QA e Segurança em paralelo, com consenso); (5) se "
+        "o consenso mandar ajustar, o Gerador aplica os ajustes e a qualidade avalia de novo, até o limite de iterações; (6) "
+        "com o código aprovado, a Documentação atua; (7) depois, o Avaliador / Auditor confere a fidelidade às instruções; (8) "
+        "a pessoa autoriza a entrega (autorizacao_entrega); (9) a Entrega publica e registra; (10) só conclua com a entrega "
+        "feita ou recusada pela pessoa.\n\n"
         "PASSOS DISPONÍVEIS (Agent Cards):\n" + "\n".join(agentes) + "\n\n"
         f"DEMANDA: {(quadro.demanda or {}).get('texto', '')}\nSITUACAO: {json.dumps(s, ensure_ascii=False)}\n\n"
     )
@@ -266,7 +301,7 @@ def no_roteador(estado: EstadoSupervisor) -> Command:
     rota = {"demanda_id": demanda_id, "agente": None if escolhido == "concluir" else escolhido, "decisao": escolhido,
             "skill": skill, "justificativa": decisao.justificativa, "sugerido": decisao.proximo, "corrigida": corrigida,
             "iteracao": s["iteracao"]}
-    destino = {"concluir": "consolidar", "qualidade": "despachar_qualidade"}.get(escolhido, f"delegar_{escolhido}")
+    destino = {"concluir": "consolidar", "qualidade": "despachar_qualidade", **PASSOS_HUMANOS}.get(escolhido, f"delegar_{escolhido}")
     return Command(goto=destino, update={"rotas": [rota]})
 
 
@@ -359,6 +394,65 @@ def no_consenso(estado: EstadoSupervisor) -> Command:
     return Command(goto="roteador", update={"quadro": [escrita("tech_lead", "consenso", resultado)], "revisoes": [registro]})
 
 
+def _responsavel(resposta: Any) -> str:
+    return (resposta.get("responsavel") if isinstance(resposta, dict) else None) or "pessoa usuária"
+
+
+def _decisao(resposta: Any, padrao: str) -> str:
+    valor = resposta.get("decisao") if isinstance(resposta, dict) else resposta
+    return str(valor or padrao).strip().lower()
+
+
+def no_aprovar_plano(estado: EstadoSupervisor) -> Command:
+    """H1 (interrupt e resume): a pessoa aprova, edita ou rejeita o plano e a alocação antes de qualquer código."""
+    q = _quadro(estado)
+    plano = (q.especificacao or {}).get("plano") or {}
+    estimativa = q.estimativa or {}
+    resposta = interrupt({
+        "tipo": "aprovacao_plano", "modalidade": "interrupt e resume",
+        "projeto": (q.especificacao or {}).get("projeto"), "epico": plano.get("epico"),
+        "historias": [{"titulo": h.get("titulo"), "pontos": h.get("pontos")} for h in plano.get("historias") or []],
+        "arquitetura": (q.arquitetura or {}).get("titulo"),
+        "estimativa": {k: estimativa.get(k) for k in ("total_pontos", "saldo_disponivel", "cabe_na_sprint", "sprint_alvo", "recomendacao")},
+        "alocacoes": estimativa.get("alocacoes") or [],
+        "opcoes": ["aprovar", "editar", "rejeitar"],
+    })
+    decisao = _decisao(resposta, "aprovar")
+    if decisao not in ("aprovar", "editar", "rejeitar"):
+        decisao = "rejeitar"  # resposta fora das opções não libera código
+    registro = {"tipo": "plano", "decisao": decisao, "responsavel": _responsavel(resposta),
+                "observacoes": resposta.get("observacoes", "") if isinstance(resposta, dict) else "",
+                "edicoes": resposta.get("edicoes") if isinstance(resposta, dict) else None}
+    conversa = [AIMessage(content="[Tech Lead] Plano e alocação aguardando sua aprovação (H1)."), HumanMessage(content=f"Plano: {decisao}")]
+    return Command(goto="consolidar" if decisao == "rejeitar" else "roteador",
+                   update={"quadro": [escrita(HUMANO, "aprovacoes", registro)], "messages": conversa})
+
+
+def no_autorizar_entrega(estado: EstadoSupervisor) -> Command:
+    """H2 (authorize): a pessoa autoriza a ação com efeito colateral (push, PR, backlog), vendo a auditoria de fidelidade."""
+    q = _quadro(estado)
+    auditoria = q.auditoria or {}
+    codigo = q.codigo or {}
+    resposta = interrupt({
+        "tipo": "autorizacao_entrega", "modalidade": "authorize",
+        "acoes": (["publicar a branch e abrir o pull request"] if codigo else []) + ["registrar as histórias no backlog e abrir as issues"],
+        "auditoria": {"fiel": auditoria.get("fiel"), "cumpridas": auditoria.get("cumpridas"), "total": auditoria.get("total"),
+                      "descumpridas": [i for i in auditoria.get("instrucoes") or [] if i.get("cumprida") is False],
+                      "sem_evidencia": [i for i in auditoria.get("instrucoes") or [] if i.get("cumprida") is None]},
+        "pr": {"titulo": (q.documentacao or {}).get("titulo_pr"), "branch": codigo.get("branch"), "arquivos": codigo.get("arquivos_alterados")},
+        "consenso": {k: (q.consenso or {}).get(k) for k in ("decisao", "placar")},
+        "opcoes": ["autorizar", "rejeitar"],
+    })
+    decisao = _decisao(resposta, "rejeitar")
+    decisao = decisao if decisao in ("autorizar", "rejeitar") else "rejeitar"
+    registro = {"tipo": "autorizacao_entrega", "decisao": decisao, "responsavel": _responsavel(resposta),
+                "motivo": resposta.get("motivo", "") if isinstance(resposta, dict) else "",
+                "auditoria_n": [h.secao for h in q.historico].count("auditoria"), "auditoria_fiel": auditoria.get("fiel")}
+    conversa = [AIMessage(content="[Tech Lead] Entrega aguardando sua autorização (H2)."), HumanMessage(content=f"Entrega: {decisao}")]
+    return Command(goto="roteador" if decisao == "autorizar" else "consolidar",
+                   update={"quadro": [escrita(HUMANO, "aprovacoes", registro)], "messages": conversa})
+
+
 def no_escalar_humano(estado: EstadoSupervisor) -> Command:
     """Limite de iterações sem aprovação: a decisão sobe para a pessoa (fallback humano)."""
     s = situacao(estado)
@@ -379,7 +473,8 @@ def no_escalar_humano(estado: EstadoSupervisor) -> Command:
                                                     "quadro": [escrita("tech_lead", "consenso", {**consenso, "decisao": "ajustar", "motivo": "nova rodada pedida pela pessoa"})]})
         return Command(goto="roteador", update={"escalonamentos": [registro], "limite_iteracoes": s["iteracao"] + 1, "messages": conversa})
     decisao = escrita(HUMANO, "aprovacoes", {"tipo": "escalonamento", "escolha": escolha, "iteracao": s["iteracao"]})
-    return Command(goto="consolidar", update={"escalonamentos": [registro], "quadro": [decisao], "messages": conversa})
+    destino = "roteador" if escolha == "aceitar" else "consolidar"  # aceitar segue para documentação, auditoria e autorização
+    return Command(goto=destino, update={"escalonamentos": [registro], "quadro": [decisao], "messages": conversa})
 
 
 def _no_perguntar_usuario(obter_transporte):
@@ -432,8 +527,76 @@ def consolidar(estado: EstadoSupervisor) -> dict:
                       f"arquivos: {', '.join(q.documentacao.get('arquivos_atualizados') or []) or 'nenhum'}.")
     for e in _da_demanda(estado, "escalonamentos"):
         linhas.append(f"**Escalonamento:** depois de {e.get('iteracao')} iterações, a pessoa escolheu \"{e.get('escolha')}\".")
-    linhas.append("Próximos passos: aprovação humana antes do pull request (fase 5).")
-    return {"messages": [AIMessage(content="\n\n".join(linhas))]}
+    plano = _ultima_aprovacao(q, "plano")
+    if plano:
+        linhas.append(f"**Aprovação do plano (H1):** {plano.get('decisao')} por {plano.get('responsavel')}"
+                      + (f". Observações: {plano['observacoes']}" if plano.get("observacoes") else "."))
+    if q.auditoria:
+        linhas.append(f"**Auditoria de fidelidade:** {'fiel' if q.auditoria.get('fiel') else 'NÃO fiel'}; "
+                      f"{q.auditoria.get('cumpridas')}/{q.auditoria.get('total')} instruções cumpridas, "
+                      f"{q.auditoria.get('criticas_descumpridas')} crítica(s) descumprida(s), {q.auditoria.get('sem_evidencia')} sem evidência.")
+    autorizacao = _ultima_aprovacao(q, "autorizacao_entrega")
+    if autorizacao:
+        linhas.append(f"**Autorização da entrega (H2):** {autorizacao.get('decisao')} por {autorizacao.get('responsavel')}.")
+    if q.entrega:
+        pr, backlog = q.entrega.get("pr") or {}, q.entrega.get("backlog") or {}
+        linhas.append(f"**Entrega:** PR {pr.get('url', pr.get('motivo', '-'))} ({pr.get('modo')}); "
+                      f"{len(backlog.get('historias_criadas') or [])} história(s) no backlog"
+                      + (f" (sprint {backlog['sprint']})" if backlog.get("sprint") else " (backlog)") + "; "
+                      f"{len(backlog.get('issues') or [])} issue(s).")
+    saida = saida_estruturada(estado)
+    if saida["status"] != "entregue":
+        linhas.append(f"Situação: {saida['status']}.")
+    return {"messages": [AIMessage(content="\n\n".join(linhas))], "saida": saida}
+
+
+class EntregaFabrica(BaseModel):
+    """Saída estruturada final de uma demanda (para quem consome a API, não só o texto)."""
+
+    demanda_id: Optional[str]
+    status: Literal["entregue", "plano_rejeitado", "entrega_rejeitada", "encerrada", "duplicada", "falhou"]
+    projeto: Optional[str] = None
+    historias: list[dict] = Field(default_factory=list)
+    adr: Optional[str] = None
+    estimativa: dict = Field(default_factory=dict)
+    codigo: dict = Field(default_factory=dict)
+    qualidade: dict = Field(default_factory=dict)
+    auditoria: dict = Field(default_factory=dict)
+    aprovacoes: list[dict] = Field(default_factory=list)
+    entrega: dict = Field(default_factory=dict)
+    tempo_por_agente_s: dict = Field(default_factory=dict)
+
+
+def saida_estruturada(estado: EstadoSupervisor) -> dict:
+    q = _quadro(estado)
+    s = situacao(estado)
+    if q.entrega:
+        status = "entregue"
+    elif s["plano"] == "rejeitar":
+        status = "plano_rejeitado"
+    elif s["entrega_autorizada"] == "rejeitar":
+        status = "entrega_rejeitada"
+    elif (q.triagem or {}).get("duplicada"):
+        status = "duplicada"
+    elif any(c.get("estado") == "failed" for c in q.custos):
+        status = "falhou"
+    else:
+        status = "encerrada"
+    revisoes = _da_demanda(estado, "revisoes")
+    tempos: dict = {}
+    for c in q.custos:
+        tempos[c.get("agente")] = round(tempos.get(c.get("agente"), 0) + float(c.get("duracao_s") or 0), 2)
+    return EntregaFabrica(
+        demanda_id=estado.get("demanda_id"), status=status, projeto=(q.especificacao or {}).get("projeto") or (q.demanda or {}).get("projeto"),
+        historias=[{"titulo": h.get("titulo"), "pontos": h.get("pontos")} for h in ((q.especificacao or {}).get("plano") or {}).get("historias") or []],
+        adr=(q.arquitetura or {}).get("titulo"),
+        estimativa={k: (q.estimativa or {}).get(k) for k in ("total_pontos", "saldo_disponivel", "cabe_na_sprint", "sprint_alvo")},
+        codigo={k: (q.codigo or {}).get(k) for k in ("branch", "commit", "arquivos_alterados")},
+        qualidade={"rodadas": len(revisoes), "decisoes": [r.get("decisao") for r in revisoes],
+                   "testes": (revisoes[-1].get("testes") if revisoes else None)},
+        auditoria={k: (q.auditoria or {}).get(k) for k in ("fiel", "cumpridas", "total", "criticas_descumpridas", "sem_evidencia")},
+        aprovacoes=q.aprovacoes, entrega=q.entrega or {}, tempo_por_agente_s=tempos,
+    ).model_dump(mode="json")
 
 
 def evento_do_supervisor(no: str, atualizacao: Any) -> Optional[dict]:
@@ -469,7 +632,7 @@ def evento_do_supervisor(no: str, atualizacao: Any) -> Optional[dict]:
     if no == "consenso":
         c = por_secao.get("consenso") or {}
         return {"no": no, "titulo": "Consenso", "detalhe": f"{c.get('decisao')} (placar {c.get('placar')})", "justificativa": c.get("motivo")}
-    if no in ("perguntar_usuario", "escalar_humano"):
+    if no in ("perguntar_usuario", "escalar_humano", "aprovar_plano", "autorizar_entrega"):
         return {"no": no, "titulo": "Pessoa", "detalhe": "resposta recebida, fluxo retomado"}
     if no == "consolidar":
         return {"no": no, "titulo": "Tech Lead", "detalhe": "resposta composta"}
@@ -491,8 +654,10 @@ def construir_supervisor(transporte: Any = None) -> StateGraph:
     g.add_node("classificar", no_classificar, destinations=("atender_consulta", "triagem"))
     g.add_node("atender_consulta", construir_grafo(primeira_chamada_fixa=True).compile())  # subgrafo com chaves compartilhadas
     g.add_node("triagem", no_triagem, destinations=("roteador", "consolidar"))
-    g.add_node("roteador", no_roteador, destinations=tuple(f"delegar_{a}" for a in [*PLANEJAMENTO, "gerador", "documentacao"])
-               + ("despachar_qualidade", "consolidar", "escalar_humano"))
+    g.add_node("roteador", no_roteador, destinations=tuple(f"delegar_{a}" for a in [*PLANEJAMENTO, "gerador", "documentacao", "avaliador_auditor", "entrega"])
+               + ("despachar_qualidade", "consolidar", "escalar_humano", *PASSOS_HUMANOS.values()))
+    g.add_node("aprovar_plano", no_aprovar_plano, destinations=("roteador", "consolidar"))
+    g.add_node("autorizar_entrega", no_autorizar_entrega, destinations=("roteador", "consolidar"))
     g.add_node("despachar_qualidade", no_despachar_qualidade, destinations=tuple(f"delegar_{a}" for a in QUALIDADE))
     g.add_node("consenso", no_consenso, destinations=("roteador",))
     g.add_node("escalar_humano", no_escalar_humano, destinations=("roteador", "consolidar"))

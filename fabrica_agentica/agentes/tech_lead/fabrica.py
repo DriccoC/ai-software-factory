@@ -38,6 +38,7 @@ class Fabrica:
             "quadro": quadro,
             "rotas": [r for r in estado.get("rotas") or [] if r.get("demanda_id") == estado.get("demanda_id")],
             "demanda_id": estado.get("demanda_id"),
+            "saida": estado.get("saida"),
             "duracao_s": round(time.perf_counter() - inicio, 2),
         }
 

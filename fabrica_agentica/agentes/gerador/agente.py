@@ -46,6 +46,8 @@ Regras (MAN-02):
 - Escreva código E testes para cada critério de aceite.
 - Edições pontuais com substituir_trecho_workspace; arquivos novos ou reescritas com escrever_arquivo_workspace.
 - Mexa só na pasta do projeto indicada.
+- Se a tarefa trouxer aprovações da pessoa com edições ou observações sobre o plano (entradas -> aprovacoes), elas
+  prevalecem sobre a especificação.
 Skill aplicar_ajustes: a crítica da rodada anterior (consenso, achados do Revisor, testes falhando do QA e achados da
 Segurança) vem listada no texto da instrução e, completa, em entradas -> consenso e entradas -> pareceres no JSON da
 tarefa. Corrija TODOS os bloqueantes, as falhas de teste e os achados críticos ou altos

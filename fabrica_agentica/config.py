@@ -7,6 +7,8 @@ Provedores (variável LLM_PROVIDER):
 - "anthropic" (padrão): Claude via langchain-anthropic.
 - "openai": alternativa para quem só tem chave da OpenAI (ex.: o professor).
 - "demo": modelo falso roteirizado, sem chave e sem custo (ver demo/modelo_demo.py).
+- "ollama": LLM local (padrão qwen2.5:14b) servido pelo Ollama, sem chave e sem custo por chamada.
+  Variáveis: OLLAMA_MODEL (ou OLLAMA_MODEL_<PAPEL>), OLLAMA_URL e OLLAMA_NUM_CTX.
 Se LLM_PROVIDER não for definido e não houver ANTHROPIC_API_KEY, cai no modo demo.
 """
 
@@ -42,7 +44,7 @@ GITHUB_REPO = os.getenv("GITHUB_REPO", "")  # ex.: "usuario/fabrica-agentica-san
 def provedor() -> str:
     """Devolve o provedor de LLM em uso: anthropic, openai ou demo."""
     escolhido = os.getenv("LLM_PROVIDER", "").strip().lower()
-    if escolhido in {"anthropic", "openai", "demo"}:
+    if escolhido in {"anthropic", "openai", "demo", "ollama"}:
         return escolhido
     return "anthropic" if os.getenv("ANTHROPIC_API_KEY") else "demo"
 
@@ -105,6 +107,13 @@ def criar_llm(papel: str = "agente"):
         from fabrica_agentica.demo.modelo_demo import ModeloDemo
 
         return ModeloDemo()
+
+    if escolhido == "ollama":
+        from langchain_ollama import ChatOllama
+
+        modelo = os.getenv(f"OLLAMA_MODEL_{papel.upper()}", os.getenv("OLLAMA_MODEL", "qwen2.5:14b"))
+        return ChatOllama(model=modelo, temperature=0, base_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
+                          num_ctx=int(os.getenv("OLLAMA_NUM_CTX", "16384")), keep_alive="15m")
 
     if escolhido == "openai":
         from langchain_openai import ChatOpenAI

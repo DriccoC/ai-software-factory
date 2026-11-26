@@ -46,13 +46,13 @@ LEITURAS: dict[str, set[str]] = {
     "requisitos": {"demanda", "triagem"},
     "arquiteto": {"demanda", "especificacao"},
     "estimador": {"demanda", "especificacao", "arquitetura"},
-    "gerador": {"demanda", "especificacao", "arquitetura", "pareceres", "consenso"},
+    "gerador": {"demanda", "especificacao", "arquitetura", "pareceres", "consenso", "aprovacoes"},
     "revisor": {"especificacao", "arquitetura", "codigo"},
     "qa": {"especificacao", "codigo"},
     "seguranca": {"demanda", "codigo"},
     "documentacao": {"especificacao", "arquitetura", "codigo"},
     "avaliador_auditor": {"demanda", "especificacao", "codigo", "pareceres", "consenso", "documentacao"},
-    "entrega": {"especificacao", "estimativa", "codigo", "documentacao", "aprovacoes"},
+    "entrega": {"demanda", "especificacao", "estimativa", "codigo", "documentacao", "aprovacoes"},
 }
 
 

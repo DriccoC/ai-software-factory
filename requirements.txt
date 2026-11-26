@@ -4,6 +4,8 @@ langchain-classic==1.0.8        # construtos legados exigidos pela rubrica (init
 langchain-core==1.7.6
 langchain-anthropic==1.7.10     # Claude (provedor padrão)
 langchain-openai                # opcional: alternativa para quem só tem chave da OpenAI
+langchain-ollama==1.2.0         # opcional: LLM local (qwen2.5:14b) pelo Ollama, LLM_PROVIDER=ollama
+langchain-mcp-adapters==0.3.2   # ferramentas dos servidores MCP como ferramentas LangChain
 langchain-community
 langchain-huggingface==1.2.3    # embeddings locais
 langchain-text-splitters

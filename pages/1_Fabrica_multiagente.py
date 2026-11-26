@@ -83,19 +83,46 @@ for item in st.session_state.historico:
         if item.get("texto"):
             st.markdown(item["texto"])
 
+def enviar_decisao(resposta) -> None:
+    st.session_state.historico.append({"papel": "user", "texto": f"Decisão: {resposta.get('decisao') or resposta.get('escolha')}"})
+    st.session_state.pendente = None
+    executar(resposta=resposta)
+    st.rerun()
+
+
 pendente = st.session_state.pendente
 if pendente:
     with st.container(border=True):
-        if pendente.get("tipo") == "escalonamento":
+        if pendente.get("tipo") == "aprovacao_plano":
+            st.warning(f"🙋 H1 · Aprovação do plano ({pendente.get('modalidade')}): épico **{pendente.get('epico')}** · projeto {pendente.get('projeto')}")
+            st.dataframe(pd.DataFrame(pendente.get("historias") or []), hide_index=True, width="stretch")
+            st.caption(f"Arquitetura: {pendente.get('arquitetura')} · Estimativa: {pendente.get('estimativa')}")
+            if pendente.get("alocacoes"):
+                st.dataframe(pd.DataFrame(pendente["alocacoes"]), hide_index=True, width="stretch")
+            decisao = st.radio("Decisão", pendente.get("opcoes") or ["aprovar", "editar", "rejeitar"], horizontal=True, key="decisao_humana")
+            observacoes = st.text_area("Observações ou edições (prevalecem sobre a especificação)", key="observacoes_humanas")
+            if st.button("Enviar decisão", type="primary"):
+                enviar_decisao({"decisao": decisao, "responsavel": "pessoa usuária (interface)", "observacoes": observacoes,
+                                "edicoes": observacoes if decisao == "editar" else None})
+        elif pendente.get("tipo") == "autorizacao_entrega":
+            auditoria = pendente.get("auditoria") or {}
+            st.warning(f"🙋 H2 · Autorização da entrega ({pendente.get('modalidade')}): " + "; ".join(pendente.get("acoes") or []))
+            st.markdown(f"Auditoria de fidelidade: **{'fiel' if auditoria.get('fiel') else 'NÃO fiel'}** · "
+                        f"{auditoria.get('cumpridas')}/{auditoria.get('total')} instruções cumpridas · consenso {pendente.get('consenso')}")
+            for item in (auditoria.get("descumpridas") or []) + (auditoria.get("sem_evidencia") or []):
+                st.caption(f"• [{'descumprida' if item.get('cumprida') is False else 'sem evidência'}] {item.get('instrucao')}: {item.get('evidencia')}")
+            st.caption(f"PR: {pendente.get('pr')}")
+            decisao = st.radio("Decisão", pendente.get("opcoes") or ["autorizar", "rejeitar"], horizontal=True, key="decisao_humana")
+            motivo = st.text_input("Motivo (obrigatório para rejeitar)", key="motivo_humano")
+            if st.button("Enviar decisão", type="primary"):
+                enviar_decisao({"decisao": decisao, "responsavel": "pessoa usuária (interface)", "motivo": motivo})
+        elif pendente.get("tipo") == "escalonamento":
             st.warning(f"🙋 Escalonamento: {pendente.get('motivo')}")
             for b in pendente.get("bloqueantes") or []:
                 st.caption(f"• {b}")
-            escolha = st.radio("Decisão", pendente.get("opcoes") or ["aceitar", "mais_uma_iteracao", "encerrar"], horizontal=True)
+            escolha = st.radio("Decisão", pendente.get("opcoes") or ["aceitar", "mais_uma_iteracao", "encerrar"], horizontal=True, key="decisao_humana")
             if st.button("Enviar decisão", type="primary"):
-                st.session_state.historico.append({"papel": "user", "texto": f"Decisão: {escolha}"})
-                st.session_state.pendente = None
-                executar(resposta={"escolha": escolha})
-                st.rerun()
+                enviar_decisao({"escolha": escolha})
         else:
             st.info(f"🙋 {pendente.get('agente', 'Especialista')} pergunta: {pendente.get('pergunta')}")
             resposta = st.text_input("Sua resposta", key="resposta_pendente")

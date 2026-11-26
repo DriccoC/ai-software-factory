@@ -34,6 +34,15 @@ TURNOS_INTEIROS = 2
 ORCAMENTO_TOKENS = int(os.getenv("TECH_LEAD_ORCAMENTO_TOKENS", "24000"))
 
 
+def orcamento_padrao() -> int:
+    """Orçamento de contexto do modelo: menor com a LLM local, cuja janela (OLLAMA_NUM_CTX) é menor."""
+    if os.getenv("TECH_LEAD_ORCAMENTO_TOKENS"):
+        return ORCAMENTO_TOKENS
+    from fabrica_agentica.config import provedor
+
+    return int(int(os.getenv("OLLAMA_NUM_CTX", "16384")) * 0.6) if provedor() == "ollama" else ORCAMENTO_TOKENS
+
+
 def _eh_passo_intermediario(m: BaseMessage) -> bool:
     return isinstance(m, ToolMessage) or (isinstance(m, AIMessage) and bool(m.tool_calls))
 
@@ -52,11 +61,12 @@ def filtrar_passos_antigos(mensagens: Sequence[BaseMessage], turnos_inteiros: in
     return [RemoveMessage(id=m.id) for m in passos_antigos(mensagens, turnos_inteiros) if m.id]
 
 
-def contexto_para_modelo(mensagens: Sequence[BaseMessage], orcamento_tokens: int = ORCAMENTO_TOKENS) -> list[BaseMessage]:
+def contexto_para_modelo(mensagens: Sequence[BaseMessage], orcamento_tokens: int | None = None) -> list[BaseMessage]:
     """O que o modelo vê: as mensagens mais recentes que cabem no orçamento (trimming) e sem dois
     papéis iguais seguidos (merging). O estado persistido não muda."""
     if not mensagens:
         return []
+    orcamento_tokens = orcamento_tokens or orcamento_padrao()
     aparadas = trim_messages(
         list(mensagens),
         strategy="last",
