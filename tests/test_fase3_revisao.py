@@ -8,8 +8,8 @@ from tests.test_fase2_fabrica import DEMANDA_PAGAFACIL, fabrica, sandbox_falso  
 
 def _situacao(**sobrescritas):
     base = {"preenchidas": ["especificacao", "arquitetura", "estimativa"], "ja_atuaram": ["requisitos", "arquiteto", "estimador"],
-            "tem_repositorio": True, "iteracao": 0, "limite_iteracoes": 3, "codigo_revisado": False, "codigo_aprovado": None,
-            "aceito_com_ressalvas": False}
+            "tem_repositorio": True, "iteracao": 0, "limite_iteracoes": 3, "codigo_revisado": False, "decisao_consenso": None,
+            "codigo_aprovado": None, "documentado": False, "aceito_com_ressalvas": False}
     return base | sobrescritas
 
 
@@ -17,14 +17,15 @@ def test_guardrails_do_roteador():
     from fabrica_agentica.agentes.tech_lead.supervisor import executavel, precisa_escalar, proximo_padrao
 
     s = _situacao()
-    assert proximo_padrao(s) == "gerador" and not executavel("revisor", s)
+    assert proximo_padrao(s) == "gerador" and not executavel("qualidade", s)
     com_codigo = _situacao(preenchidas=["especificacao", "arquitetura", "estimativa", "codigo"], ja_atuaram=[*s["ja_atuaram"], "gerador"], iteracao=1)
-    assert not executavel("concluir", com_codigo) and proximo_padrao(com_codigo) == "revisor"  # não conclui sem revisão
-    reprovado = com_codigo | {"codigo_revisado": True, "codigo_aprovado": False}
-    assert executavel("gerador", reprovado) and not executavel("concluir", reprovado)
-    no_limite = reprovado | {"iteracao": 3}
-    assert not executavel("gerador", no_limite) and precisa_escalar(no_limite)
-    assert executavel("concluir", com_codigo | {"codigo_revisado": True, "codigo_aprovado": True})
+    assert not executavel("concluir", com_codigo) and proximo_padrao(com_codigo) == "qualidade"  # não conclui sem a qualidade
+    ajustar = com_codigo | {"codigo_revisado": True, "decisao_consenso": "ajustar", "codigo_aprovado": False}
+    assert executavel("gerador", ajustar) and not executavel("concluir", ajustar) and not executavel("documentacao", ajustar)
+    assert precisa_escalar(ajustar | {"iteracao": 3}) and precisa_escalar(com_codigo | {"codigo_revisado": True, "decisao_consenso": "indeciso"})
+    aprovado = com_codigo | {"codigo_revisado": True, "decisao_consenso": "aprovar", "codigo_aprovado": True}
+    assert proximo_padrao(aprovado) == "documentacao" and not executavel("concluir", aprovado)  # documenta antes de concluir
+    assert executavel("concluir", aprovado | {"documentado": True})
 
 
 def test_revisor_reprova_pelo_lint_mesmo_quando_o_modelo_aprova(sandbox_falso, banco_temporario):
@@ -42,8 +43,10 @@ def test_revisor_reprova_pelo_lint_mesmo_quando_o_modelo_aprova(sandbox_falso, b
 
 def test_laco_de_reflexao_converge_na_segunda_iteracao(fabrica):
     r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-laco")
+    qualidade = "revisar_diff+executar_testes+auditar_seguranca"
     assert [(x["decisao"], x["skill"]) for x in r["rotas"]][3:] == [
-        ("gerador", "implementar_spec"), ("revisor", "revisar_diff"), ("gerador", "aplicar_ajustes"), ("revisor", "revisar_diff"), ("concluir", "")]
+        ("gerador", "implementar_spec"), ("qualidade", qualidade), ("gerador", "aplicar_ajustes"), ("qualidade", qualidade),
+        ("documentacao", "documentar_entrega"), ("concluir", "")]
     revisoes = fabrica.estado("t-laco")["revisoes"]
     assert [(v["iteracao"], v["aprovado"]) for v in revisoes] == [(1, False), (2, True)]
     assert revisoes[0]["bloqueantes"] >= 1 and revisoes[1]["bloqueantes"] == 0
@@ -79,12 +82,12 @@ def test_roteador_nao_conclui_sem_revisao(fabrica, monkeypatch):
 
     def conclui_cedo(texto):
         resposta = original(texto)
-        return {**resposta, "proximo": "concluir", "skill": ""} if resposta["proximo"] == "revisor" else resposta
+        return {**resposta, "proximo": "concluir", "skill": ""} if resposta["proximo"] == "qualidade" else resposta
 
     monkeypatch.setitem(roteiro.ESTRUTURADORES, "DecisaoRoteamento", conclui_cedo)
     r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-cedo")
     corrigidas = [x for x in r["rotas"] if x["corrigida"]]
-    assert corrigidas and all(x["sugerido"] == "concluir" and x["decisao"] == "revisor" for x in corrigidas)
+    assert corrigidas and all(x["sugerido"] == "concluir" and x["decisao"] == "qualidade" for x in corrigidas)
     assert supervisor.LIMITE_ITERACOES == 3
 
 
@@ -118,8 +121,8 @@ def test_ajuste_recebe_os_achados_no_texto_e_recusa_tarefa_sem_parecer(fabrica, 
     finally:
         TransporteLocal.enviar = original
     ajuste = [texto for skill, texto in instrucoes if skill == "aplicar_ajustes"][0]
-    assert "ACHADOS A CORRIGIR" in ajuste and "[bloqueante]" in ajuste and "ruff F401" in ajuste
+    assert "ACHADOS A CORRIGIR" in ajuste and "[Revisor/bloqueante]" in ajuste and "ruff F401" in ajuste and "CONSENSO DA QUALIDADE" in ajuste
 
     vazia = TarefaA2A(demanda_id="d-vazia", skill="aplicar_ajustes", entradas={"demanda": {"texto": "x", "projeto": "PagaFacil"}})
     r = TransporteLocal(checkpointer=InMemorySaver()).enviar("gerador", "Ajuste.", vazia)
-    assert r.estado == "failed" and "sem os achados do Revisor" in r.erro
+    assert r.estado == "failed" and "sem a crítica da qualidade" in r.erro

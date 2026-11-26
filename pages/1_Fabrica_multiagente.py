@@ -20,7 +20,8 @@ from fabrica_agentica.config import provedor
 st.set_page_config(page_title="AI Software Factory", page_icon="🏭", layout="wide")
 
 ICONES = {"Tech Lead": "🧑‍💼", "Triagem": "🔎", "Agent Router": "🧭", "Pessoa": "🙋", "Requisitos": "📋", "Arquiteto": "📐",
-          "Estimador": "📊", "Gerador de Código": "⌨️", "Revisor de Código": "🔍"}
+          "Estimador": "📊", "Gerador de Código": "⌨️", "Revisor de Código": "🔍", "QA / Testes": "🧪", "Segurança": "🛡️",
+          "Documentação": "📝", "Consenso": "⚖️"}
 
 
 def nova_fabrica(transporte: str, url: str):

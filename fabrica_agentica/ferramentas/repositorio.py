@@ -108,11 +108,11 @@ def resolver(ws: Path, relativo: str) -> Path:
     return alvo
 
 
-def commitar(ws: Path, mensagem: str) -> Optional[str]:
+def commitar(ws: Path, mensagem: str, autor: tuple[str, str] = AUTOR_COMMIT) -> Optional[str]:
     _git("add", "-A", cwd=ws)
     if not _git("status", "--porcelain", cwd=ws).strip():
         return None
-    nome, email = AUTOR_COMMIT
+    nome, email = autor
     _git("-c", f"user.name={nome}", "-c", f"user.email={email}", "commit", "-q", "-m", mensagem, cwd=ws)
     return _git("rev-parse", "--short", "HEAD", cwd=ws).strip()
 
@@ -137,7 +137,13 @@ def _workspace_da_tarefa(tarefa: dict) -> Path:
 def pasta_da_tarefa(tarefa: dict) -> Optional[str]:
     entradas = (tarefa or {}).get("entradas") or {}
     projeto = (entradas.get("especificacao") or {}).get("projeto") or (entradas.get("demanda") or {}).get("projeto")
-    return pasta_do_projeto(projeto)
+    pasta = pasta_do_projeto(projeto)
+    if pasta:
+        return pasta
+    # fallback: a pasta dos arquivos que a branch alterou, se for de um projeto conhecido
+    alterados = (entradas.get("codigo") or {}).get("arquivos_alterados") or []
+    candidatas = {a.split("/", 1)[0] for a in alterados if "/" in a} & set(PASTAS_DOS_PROJETOS.values())
+    return candidatas.pop() if len(candidatas) == 1 else None
 
 
 def lint(ws: Path, pasta: str) -> list[dict]:

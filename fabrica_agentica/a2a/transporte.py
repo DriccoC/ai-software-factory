@@ -30,7 +30,7 @@ from langgraph.types import Command
 from fabrica_agentica.agentes.base.contrato import RespostaAgente, TarefaA2A, contexto_a2a
 from fabrica_agentica.config import DADOS
 
-ESPECIALISTAS = ["requisitos", "arquiteto", "estimador", "gerador", "revisor"]
+ESPECIALISTAS = ["requisitos", "arquiteto", "estimador", "gerador", "revisor", "qa", "seguranca", "documentacao"]
 CAMINHO_CHECKPOINTS_AGENTES = DADOS / "checkpoints_agentes.db"
 
 

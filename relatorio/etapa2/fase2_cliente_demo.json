@@ -1,11 +1,35 @@
 {
   "modo": "cliente",
   "provedor": "demo",
-  "gerado_em": "2026-11-26 14:01",
+  "gerado_em": "2026-11-26 19:01",
   "agent_cards": [
     {
+      "grafo": "documentacao",
+      "nome": "documentacao",
+      "url": "http://127.0.0.1:2024/a2a/23a6b8f0-9a46-5daa-b489-b70d770d734e",
+      "skills_fabrica": []
+    },
+    {
+      "grafo": "seguranca",
+      "nome": "seguranca",
+      "url": "http://127.0.0.1:2024/a2a/c85a1def-69a8-51bc-ad7d-26653f34f53a",
+      "skills_fabrica": []
+    },
+    {
+      "grafo": "qa",
+      "nome": "qa",
+      "url": "http://127.0.0.1:2024/a2a/be11b09a-bf0d-5a25-ada1-2ad76cee6ba2",
+      "skills_fabrica": []
+    },
+    {
+      "grafo": "revisor",
+      "nome": "revisor",
+      "url": "http://127.0.0.1:2024/a2a/ccb9db30-1097-5d3a-9f86-db75704c958d",
+      "skills_fabrica": []
+    },
+    {
       "grafo": "gerador",
-      "nome": "Gerador de Código",
+      "nome": "gerador",
       "url": "http://127.0.0.1:2024/a2a/a965bf16-cdaf-55e8-a7ac-12ee7c7666a8",
       "skills_fabrica": [
         "implementar_spec",
@@ -14,7 +38,7 @@
     },
     {
       "grafo": "estimador",
-      "nome": "Estimador",
+      "nome": "estimador",
       "url": "http://127.0.0.1:2024/a2a/f3e0e8a4-3210-5b05-8db7-35190747a744",
       "skills_fabrica": [
         "estimar_esforco",
@@ -23,7 +47,7 @@
     },
     {
       "grafo": "arquiteto",
-      "nome": "Arquiteto",
+      "nome": "arquiteto",
       "url": "http://127.0.0.1:2024/a2a/7cee8e33-dd97-5f37-866e-2d5508ad2864",
       "skills_fabrica": [
         "propor_solucao",
@@ -32,20 +56,11 @@
     },
     {
       "grafo": "requisitos",
-      "nome": "Requisitos",
+      "nome": "requisitos",
       "url": "http://127.0.0.1:2024/a2a/aa2f00a6-eb0c-57b5-a326-7d7cfcaa6a6a",
       "skills_fabrica": [
         "especificar_demanda",
         "esclarecer_requisito"
-      ]
-    },
-    {
-      "grafo": "tech_lead",
-      "nome": "Tech Lead (supervisor)",
-      "url": "http://127.0.0.1:2024/a2a/d738528d-1e6a-5d89-88b2-3318a8731ed5",
-      "skills_fabrica": [
-        "atender_demanda",
-        "atender_consulta"
       ]
     }
   ],
@@ -80,6 +95,34 @@
         "justificativa": "[modo demonstração] ordem padrão"
       },
       {
+        "decisao": "qualidade",
+        "skill": "revisar_diff+executar_testes+auditar_seguranca",
+        "sugerido": "qualidade",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
+        "decisao": "gerador",
+        "skill": "aplicar_ajustes",
+        "sugerido": "gerador",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
+        "decisao": "qualidade",
+        "skill": "revisar_diff+executar_testes+auditar_seguranca",
+        "sugerido": "qualidade",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
+        "decisao": "documentacao",
+        "skill": "documentar_entrega",
+        "sugerido": "documentacao",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
         "decisao": "concluir",
         "skill": "",
         "sugerido": "concluir",
@@ -97,13 +140,13 @@
     "custos": [
       {
         "agente": "requisitos",
-        "duracao_s": 13.9,
+        "duracao_s": 12.28,
         "transporte": "a2a",
         "estado": "completed"
       },
       {
         "agente": "arquiteto",
-        "duracao_s": 0.17,
+        "duracao_s": 0.12,
         "transporte": "a2a",
         "estado": "completed"
       },
@@ -115,7 +158,55 @@
       },
       {
         "agente": "gerador",
-        "duracao_s": 0.58,
+        "duracao_s": 0.53,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "revisor",
+        "duracao_s": 2.43,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "qa",
+        "duracao_s": 2.2,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "seguranca",
+        "duracao_s": 2.81,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "gerador",
+        "duracao_s": 0.45,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "revisor",
+        "duracao_s": 0.17,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "qa",
+        "duracao_s": 1.79,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "seguranca",
+        "duracao_s": 0.52,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "documentacao",
+        "duracao_s": 0.28,
         "transporte": "a2a",
         "estado": "completed"
       }
@@ -160,11 +251,83 @@
       [
         "gerador",
         "custos"
+      ],
+      [
+        "revisor",
+        "pareceres.revisor"
+      ],
+      [
+        "revisor",
+        "custos"
+      ],
+      [
+        "qa",
+        "pareceres.qa"
+      ],
+      [
+        "qa",
+        "custos"
+      ],
+      [
+        "seguranca",
+        "pareceres.seguranca"
+      ],
+      [
+        "seguranca",
+        "custos"
+      ],
+      [
+        "tech_lead",
+        "consenso"
+      ],
+      [
+        "gerador",
+        "codigo"
+      ],
+      [
+        "gerador",
+        "custos"
+      ],
+      [
+        "revisor",
+        "pareceres.revisor"
+      ],
+      [
+        "revisor",
+        "custos"
+      ],
+      [
+        "qa",
+        "pareceres.qa"
+      ],
+      [
+        "qa",
+        "custos"
+      ],
+      [
+        "seguranca",
+        "pareceres.seguranca"
+      ],
+      [
+        "seguranca",
+        "custos"
+      ],
+      [
+        "tech_lead",
+        "consenso"
+      ],
+      [
+        "documentacao",
+        "documentacao"
+      ],
+      [
+        "documentacao",
+        "custos"
       ]
     ],
     "codigo": {
-      "branch": "feat/d5e5228-endpoint-estornar-pagamentos-pagos-devolvendo",
-      "commit": "283c4ea",
+      "branch": "feat/d7ffccf-endpoint-estornar-pagamentos-pagos-devolvendo",
+      "commit": "c0cf4e1",
       "arquivos_alterados": [
         "pagafacil/app/funcionalidade_principal_demanda.py",
         "pagafacil/tests/test_funcionalidade_principal_demanda.py"
@@ -172,8 +335,8 @@
       "declarados_sem_alteracao": []
     },
     "pendente": null,
-    "resposta": "**Demanda** (5e522820fdb7): Quero um endpoint para estornar pagamentos já pagos no PagaFacil, devolvendo o valor ao pagador.\n**Triagem (Tech Lead):** nova. Relacionados: nenhum.\n**Especificação (Requisitos):** épico \"Épico: Quero um endpoint para estornar pagamentos já pagos no PagaF\", 2 histórias, 8 pontos.\n  - Como usuário, quero a funcionalidade principal da demanda, para obter o benefício descrito (5 pts)\n  - Como time de qualidade, quero cenários de teste da demanda, para garantir a Definição de Pronto (3 pts)\n**Arquitetura (Arquiteto):** ADR proposta — nova funcionalidade no PagaFacil. Implementar a regra num módulo novo dentro do serviço atual, exposto por rota FastAPI, sem dependência nova.\n**Estimativa (Estimador):** 8 pontos; saldo None. Não cabe no saldo da sprint: registrar no backlog e planejar na próxima.\n**Código (Gerador):** branch `feat/d5e5228-endpoint-estornar-pagamentos-pagos-devolvendo`, commit `283c4ea`, 2 arquivos: pagafacil/app/funcionalidade_principal_demanda.py, pagafacil/tests/test_funcionalidade_principal_demanda.py.\nPróximos passos: revisão do código, testes e segurança, e aprovação humana antes do pull request.",
-    "duracao_s": 14.79
+    "resposta": "**Demanda** (7ffccfab1406): Quero um endpoint para estornar pagamentos já pagos no PagaFacil, devolvendo o valor ao pagador.\n\n**Triagem (Tech Lead):** nova. Relacionados: nenhum.\n\n**Especificação (Requisitos):** épico \"Épico: Quero um endpoint para estornar pagamentos já pagos no PagaF\", 2 histórias, 8 pontos.\n\n- Como usuário, quero a funcionalidade principal da demanda, para obter o benefício descrito (5 pts)\n- Como time de qualidade, quero cenários de teste da demanda, para garantir a Definição de Pronto (3 pts)\n\n**Arquitetura (Arquiteto):** ADR proposta — nova funcionalidade no PagaFacil. Implementar a regra num módulo novo dentro do serviço atual, exposto por rota FastAPI, sem dependência nova.\n\n**Estimativa (Estimador):** 8 pontos; saldo None. Não cabe no saldo da sprint: registrar no backlog e planejar na próxima.\n\n**Código (Gerador):** branch `feat/d7ffccf-endpoint-estornar-pagamentos-pagos-devolvendo`, commit `c0cf4e1`, 2 arquivos: pagafacil/app/funcionalidade_principal_demanda.py, pagafacil/tests/test_funcionalidade_principal_demanda.py.\n\n**Qualidade (Revisor, QA e Segurança em paralelo):** 2 rodada(s), aprovado na iteração 2 (consenso aprovar, placar 0.77). Testes no sandbox: 7 passaram, 0 falharam. Decisões por rodada: ['ajustar', 'aprovar'].\n\n**Documentação:** PR \"feat: entrega da demanda (modo demonstração)\", commit `4778713`, arquivos: pagafacil/CHANGELOG.md.\n\nPróximos passos: aprovação humana antes do pull request (fase 5).",
+    "duracao_s": 18.41
   },
   "pergunta_do_especialista": {
     "rotas": [
@@ -191,7 +354,7 @@
     "custos": [
       {
         "agente": "requisitos",
-        "duracao_s": 0.05,
+        "duracao_s": 0.04,
         "transporte": "a2a",
         "estado": "input-required"
       }
@@ -217,7 +380,7 @@
       "pergunta": "Para qual projeto é esta demanda: Portal, PagaFacil ou AppCampo?"
     },
     "resposta": "",
-    "duracao_s": 0.06
+    "duracao_s": 0.05
   },
   "apos_resposta": {
     "rotas": [
@@ -259,25 +422,25 @@
     "custos": [
       {
         "agente": "requisitos",
-        "duracao_s": 0.05,
+        "duracao_s": 0.04,
         "transporte": "a2a",
         "estado": "input-required"
       },
       {
         "agente": "requisitos",
-        "duracao_s": 0.09,
+        "duracao_s": 0.16,
         "transporte": "a2a",
         "estado": "completed"
       },
       {
         "agente": "arquiteto",
-        "duracao_s": 0.07,
+        "duracao_s": 0.08,
         "transporte": "a2a",
         "estado": "completed"
       },
       {
         "agente": "estimador",
-        "duracao_s": 0.13,
+        "duracao_s": 0.07,
         "transporte": "a2a",
         "estado": "completed"
       }
@@ -322,7 +485,7 @@
     ],
     "codigo": null,
     "pendente": null,
-    "resposta": "**Demanda** (9b359153b1d7): Quero exportar relatórios em PDF.\n**Triagem (Tech Lead):** nova. Relacionados: nenhum.\n**Especificação (Requisitos):** épico \"Épico: Quero exportar relatórios em PDF.\", 2 histórias, 8 pontos.\n  - Como usuário, quero a funcionalidade principal da demanda, para obter o benefício descrito (5 pts)\n  - Como time de qualidade, quero cenários de teste da demanda, para garantir a Definição de Pronto (3 pts)\n**Arquitetura (Arquiteto):** ADR proposta — nova funcionalidade no AppCampo. Implementar a regra num módulo novo dentro do serviço atual, exposto por rota FastAPI, sem dependência nova.\n**Estimativa (Estimador):** 8 pontos; saldo None. Não cabe no saldo da sprint: registrar no backlog e planejar na próxima.\nPróximos passos: revisão do código, testes e segurança, e aprovação humana antes do pull request.",
-    "duracao_s": 0.29
+    "resposta": "**Demanda** (82b0ce50431c): Quero exportar relatórios em PDF.\n\n**Triagem (Tech Lead):** nova. Relacionados: nenhum.\n\n**Especificação (Requisitos):** épico \"Épico: Quero exportar relatórios em PDF.\", 2 histórias, 8 pontos.\n\n- Como usuário, quero a funcionalidade principal da demanda, para obter o benefício descrito (5 pts)\n- Como time de qualidade, quero cenários de teste da demanda, para garantir a Definição de Pronto (3 pts)\n\n**Arquitetura (Arquiteto):** ADR proposta — nova funcionalidade no AppCampo. Implementar a regra num módulo novo dentro do serviço atual, exposto por rota FastAPI, sem dependência nova.\n\n**Estimativa (Estimador):** 8 pontos; saldo None. Não cabe no saldo da sprint: registrar no backlog e planejar na próxima.\n\nPróximos passos: aprovação humana antes do pull request (fase 5).",
+    "duracao_s": 0.31
   }
 }

@@ -24,7 +24,7 @@ from fabrica_agentica.agentes.tech_lead.supervisor import CARTAO as CARTAO_TECH_
 SERVIDORES = [u.strip().rstrip("/") for u in os.getenv("FABRICA_SERVIDORES", os.getenv("FABRICA_A2A_URL", "http://127.0.0.1:2024")).split(",") if u.strip()]
 
 
-def localizar(grafo: str) -> tuple[str, str]:
+def localizar(grafo: str) -> tuple[str, str] | None:
     for base in SERVIDORES:
         resposta = httpx.post(f"{base}/assistants/search", json={"graph_id": grafo, "limit": 5}, timeout=30)
         if resposta.status_code == 404:  # o grafo não existe neste servidor
@@ -32,14 +32,18 @@ def localizar(grafo: str) -> tuple[str, str]:
         achados = resposta.raise_for_status().json()
         if achados:
             return base, achados[0]["assistant_id"]
-    raise SystemExit(f"Grafo {grafo!r} não está em nenhum servidor: {SERVIDORES}")
+    print(f"Aviso: o grafo {grafo!r} não está em nenhum servidor ({', '.join(SERVIDORES)}); seguindo com os demais.", file=sys.stderr)
+    return None
 
 
 def main() -> list[dict]:
     cartoes = [CARTAO_TECH_LEAD, *(modulo_do_agente(n).CARTAO for n in ESPECIALISTAS)]
     publicados = []
     for cartao in cartoes:
-        BASE, assistant_id = localizar(cartao.nome)
+        achado = localizar(cartao.nome)
+        if achado is None:
+            continue
+        BASE, assistant_id = achado
         httpx.patch(f"{BASE}/assistants/{assistant_id}", json={"name": cartao.titulo, "description": cartao.descricao,
                                                              "metadata": cartao.metadata_a2a()}, timeout=30).raise_for_status()
         card = httpx.get(f"{BASE}/.well-known/agent-card.json", params={"assistant_id": assistant_id}, timeout=30).raise_for_status().json()

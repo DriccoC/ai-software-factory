@@ -69,8 +69,13 @@ def conferir_lint(estado: EstadoEspecialista) -> dict:
     parecer = dict(estado.get("resultado") or {})
     pasta = repo.pasta_da_tarefa(tarefa)
     ws = repo.caminho_workspace(tarefa.get("demanda_id", ""))
-    erros = repo.lint(ws, pasta) if pasta and (ws / ".git").exists() else []
+    verificou = bool(pasta and (ws / ".git").exists())
+    erros = repo.lint(ws, pasta) if verificou else []
     achados = list(parecer.get("achados") or [])
+    if not verificou:  # falha fechada: sem o lint, o Revisor não aprova
+        achados.append({"arquivo": "-", "linha": None, "severidade": "bloqueante", "regra": "contrato",
+                        "descricao": "Análise estática não executada (projeto ou workspace não localizado).",
+                        "correcao_sugerida": "Conferir o contrato da tarefa (especificação e código)."})
     ja_citados = {(a.get("arquivo"), a.get("linha"), (a.get("regra") or "").split()[-1]) for a in achados}
     for e in erros:
         if (e["arquivo"], e["linha"], e["codigo"]) not in ja_citados:

@@ -49,7 +49,7 @@ LEITURAS: dict[str, set[str]] = {
     "gerador": {"demanda", "especificacao", "arquitetura", "pareceres", "consenso"},
     "revisor": {"especificacao", "arquitetura", "codigo"},
     "qa": {"especificacao", "codigo"},
-    "seguranca": {"codigo"},
+    "seguranca": {"demanda", "codigo"},
     "documentacao": {"especificacao", "arquitetura", "codigo"},
     "avaliador_auditor": {"demanda", "especificacao", "codigo", "pareceres", "consenso", "documentacao"},
     "entrega": {"especificacao", "estimativa", "codigo", "documentacao", "aprovacoes"},

@@ -46,8 +46,9 @@ Regras (MAN-02):
 - Escreva código E testes para cada critério de aceite.
 - Edições pontuais com substituir_trecho_workspace; arquivos novos ou reescritas com escrever_arquivo_workspace.
 - Mexa só na pasta do projeto indicada.
-Skill aplicar_ajustes: os achados do Revisor vêm listados no texto da instrução e, completos, em
-entradas -> pareceres -> revisor -> achados no JSON da tarefa. Corrija TODOS os achados bloqueantes
+Skill aplicar_ajustes: a crítica da rodada anterior (consenso, achados do Revisor, testes falhando do QA e achados da
+Segurança) vem listada no texto da instrução e, completa, em entradas -> consenso e entradas -> pareceres no JSON da
+tarefa. Corrija TODOS os bloqueantes, as falhas de teste e os achados críticos ou altos
 e importantes, na ordem, lendo de novo cada arquivo antes de alterar. Não reescreva o que não foi apontado e diga em
 `decisoes` como tratou cada achado (ou por que discordou).
 Fora do seu escopo: rodar os testes (é do QA), fazer commit (o sistema faz ao final) e abrir pull request."""
@@ -74,9 +75,12 @@ def preparar_workspace(estado: EstadoEspecialista) -> dict:
     if not pasta:
         raise ValueError(f"O projeto {projeto!r} não tem repositório no sandbox: o Gerador só atende {sorted(repo.PASTAS_DOS_PROJETOS)}.")
     tarefa = estado.get("tarefa") or {}
-    if tarefa.get("skill") == "aplicar_ajustes" and not (((tarefa.get("entradas") or {}).get("pareceres") or {}).get("revisor") or {}).get("achados"):
+    entradas = tarefa.get("entradas") or {}
+    critica = (entradas.get("consenso") or {}).get("decisao") == "ajustar" or any(
+        (p or {}).get("achados") or (p or {}).get("falhas_suite") for p in (entradas.get("pareceres") or {}).values())
+    if tarefa.get("skill") == "aplicar_ajustes" and not critica:
         # contrato violado: ajustar sem a crítica seria reescrever às cegas
-        raise ValueError("Tarefa aplicar_ajustes sem os achados do Revisor (entradas.pareceres.revisor.achados).")
+        raise ValueError("Tarefa aplicar_ajustes sem a crítica da qualidade (entradas.consenso e entradas.pareceres).")
     branch = repo.nome_branch(demanda_id, demanda.get("texto", "demanda"))
     ws = repo.preparar_workspace(demanda_id, branch)
     if modo_demo():

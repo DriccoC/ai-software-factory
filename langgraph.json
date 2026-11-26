@@ -8,7 +8,10 @@
     "arquiteto": "./fabrica_agentica/agentes/arquiteto/agente.py:grafo",
     "estimador": "./fabrica_agentica/agentes/estimador/agente.py:grafo",
     "gerador": "./fabrica_agentica/agentes/gerador/agente.py:grafo",
-    "revisor": "./fabrica_agentica/agentes/revisor/agente.py:grafo"
+    "revisor": "./fabrica_agentica/agentes/revisor/agente.py:grafo",
+    "qa": "./fabrica_agentica/agentes/qa/agente.py:grafo",
+    "seguranca": "./fabrica_agentica/agentes/seguranca/agente.py:grafo",
+    "documentacao": "./fabrica_agentica/agentes/documentacao/agente.py:grafo"
   },
   "env": ".env"
 }

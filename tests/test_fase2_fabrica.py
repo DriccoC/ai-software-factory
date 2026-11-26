@@ -118,14 +118,18 @@ def test_ferramentas_de_escrita_nao_saem_do_workspace(sandbox_falso):
 # ------------------------------------------------------------------ supervisor
 def test_supervisor_delega_aos_quatro_especialistas_e_compoe(fabrica):
     r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-fluxo")
-    # fase 3: o código passa pelo Revisor; a versão demo do Gerador traz um erro de lint na 1ª iteração
-    assert [x["decisao"] for x in r["rotas"]] == ["requisitos", "arquiteto", "estimador", "gerador", "revisor", "gerador", "revisor", "concluir"]
+    # fases 3 e 4: o código passa pela qualidade (Revisor, QA e Segurança em paralelo); a versão demo do Gerador traz um
+    # erro de lint na 1ª iteração, corrigido na 2ª; aprovado, segue para a Documentação
+    assert [x["decisao"] for x in r["rotas"]] == ["requisitos", "arquiteto", "estimador", "gerador", "qualidade", "gerador", "qualidade",
+                                                  "documentacao", "concluir"]
     q = r["quadro"]
     assert all(q[s] for s in ("demanda", "triagem", "especificacao", "arquitetura", "estimativa", "codigo"))
     from fabrica_agentica.grafo.estado import PERMISSOES
 
     assert all(h["autor"] in PERMISSOES[h["secao"]] or "*" in PERMISSOES[h["secao"]] for h in q["historico"])
-    assert [c["agente"] for c in q["custos"]] == ["requisitos", "arquiteto", "estimador", "gerador", "revisor", "gerador", "revisor"]
+    agentes = [c["agente"] for c in q["custos"]]
+    assert agentes[:4] == ["requisitos", "arquiteto", "estimador", "gerador"] and sorted(agentes[4:7]) == ["qa", "revisor", "seguranca"]
+    assert agentes[7] == "gerador" and sorted(agentes[8:11]) == ["qa", "revisor", "seguranca"] and agentes[11:] == ["documentacao"]
     assert q["codigo"]["branch"] in r["resposta"] and "Especificação (Requisitos)" in r["resposta"]
 
 
@@ -158,7 +162,7 @@ def test_agent_router_corrige_escolha_nao_executavel(fabrica, monkeypatch):
     primeira = r["rotas"][0]
     assert primeira["sugerido"] == "gerador" and primeira["decisao"] == "requisitos" and primeira["corrigida"]
     sem_codigo = {"preenchidas": [], "ja_atuaram": [], "tem_repositorio": True, "iteracao": 0, "limite_iteracoes": 3,
-                  "codigo_revisado": False, "codigo_aprovado": None, "aceito_com_ressalvas": False}
+                  "codigo_revisado": False, "decisao_consenso": None, "codigo_aprovado": None, "documentado": False, "aceito_com_ressalvas": False}
     assert supervisor.executavel("concluir", sem_codigo) and not supervisor.executavel("gerador", sem_codigo)
 
 
