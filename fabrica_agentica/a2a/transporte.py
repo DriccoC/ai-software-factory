@@ -63,7 +63,9 @@ class TransporteLocal:
             pergunta = valor.get("pergunta") if isinstance(valor, dict) else str(valor)
             return RespostaAgente(estado="input-required", pergunta=pergunta, **base)
         if estado.get("resultado"):
-            return RespostaAgente(estado="completed", artefato=estado["resultado"], texto=json.dumps(estado["resultado"], ensure_ascii=False)[:2000], **base)
+            uso = estado.get("uso") or {}
+            return RespostaAgente(estado="completed", artefato=estado["resultado"], texto=json.dumps(estado["resultado"], ensure_ascii=False)[:2000],
+                                  tokens=int(uso.get("tokens") or 0), tokens_estimados=bool(uso.get("estimado")), **base)
         return RespostaAgente(estado="failed", erro="O especialista terminou sem artefato.", **base)
 
     def _executar(self, agente: str, entrada: Any, context_id: str, callbacks: Optional[list], ao_evento: Optional[Callable]) -> dict:
@@ -147,6 +149,14 @@ class TransporteA2A:
                 ao_evento({"no": "a2a", "detalhe": f"{tipo}: {(resultado.get('status') or {}).get('state', '')}".rstrip(": ")})
         return {"result": tarefa}
 
+    def _uso(self, context_id: str) -> dict:
+        """Tokens da tarefa, lidos do estado da thread no Agent Server (o contextId do A2A é o thread_id)."""
+        try:
+            estado = httpx.get(f"{self.base_url}/threads/{context_id}/state", timeout=30).raise_for_status().json()
+            return (estado.get("values") or {}).get("uso") or {}
+        except (httpx.HTTPError, ValueError):
+            return {}  # custo desconhecido não impede a entrega do artefato
+
     def _converter(self, agente: str, context_id: str, resposta: dict, inicio: float) -> RespostaAgente:
         base = {"agente": agente, "context_id": context_id, "duracao_s": round(time.perf_counter() - inicio, 2), "transporte": self.nome}
         if "error" in resposta:
@@ -167,7 +177,9 @@ class TransporteA2A:
                     except (TypeError, ValueError):
                         continue
                     if isinstance(artefato, dict):
-                        return RespostaAgente(estado="completed", task_id=tarefa.get("id"), artefato=artefato, texto=parte["text"][:2000], **base)
+                        uso = self._uso(context_id)
+                        return RespostaAgente(estado="completed", task_id=tarefa.get("id"), artefato=artefato, texto=parte["text"][:2000],
+                                              tokens=int(uso.get("tokens") or 0), tokens_estimados=bool(uso.get("estimado")), **base)
             return RespostaAgente(estado="failed", task_id=tarefa.get("id"), erro="Tarefa concluída sem artefato JSON.", **base)
         return RespostaAgente(estado="failed", task_id=tarefa.get("id"), erro=f"Estado A2A inesperado: {estado}", **base)
 

@@ -49,6 +49,7 @@ from fabrica_agentica.agentes.tech_lead.grafo import construir_grafo
 from fabrica_agentica.config import criar_llm, texto_de
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import repositorio
+from fabrica_agentica.grafo import orcamento
 from fabrica_agentica.grafo.consenso import calcular_consenso
 from fabrica_agentica.grafo.estado import HUMANO, NOVO_QUADRO, QuadroFabrica, escrever_no_quadro, escrita, fatia_para, ler_quadro
 from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
@@ -92,6 +93,7 @@ class EstadoSupervisor(TypedDict):
     limite_iteracoes: NotRequired[int]
     paralelo: NotRequired[bool]  # só na carga do Send (fan-out da qualidade); nunca gravado no estado
     saida: NotRequired[dict]  # saída estruturada final (EntregaFabrica), escrita só pelo consolidar
+    orcamento: NotRequired[dict]  # limites de tokens e tempo da demanda (ampliados só pela pessoa)
 
 
 class TermosBusca(BaseModel):
@@ -164,6 +166,8 @@ def situacao(estado: EstadoSupervisor) -> dict:
         "auditado": auditorias > 0 and ultima("auditoria") > referencia,
         "entrega_autorizada": (autorizacao or {}).get("decisao") if autorizacao and autorizacao.get("auditoria_n") == auditorias else None,
         "entregue": ultima("entrega") >= 0,
+        "gasto": orcamento.gasto(q.custos),
+        "orcamento_estourado": orcamento.estouro(orcamento.gasto(q.custos), estado.get("orcamento") or orcamento.limites_padrao()),
     }
 
 
@@ -274,6 +278,10 @@ def no_triagem(estado: EstadoSupervisor) -> Command:
 def no_roteador(estado: EstadoSupervisor) -> Command:
     s = situacao(estado)
     demanda_id = estado.get("demanda_id")
+    if s["orcamento_estourado"] and not s["entregue"]:
+        rota = {"demanda_id": demanda_id, "agente": None, "decisao": "orcamento", "skill": "", "sugerido": None, "corrigida": True,
+                "justificativa": f"orçamento da demanda estourado ({s['orcamento_estourado']})"}
+        return Command(goto="decidir_orcamento", update={"rotas": [rota]})
     if precisa_escalar(s):
         rota = {"demanda_id": demanda_id, "agente": None, "decisao": "escalar", "skill": "", "sugerido": None, "corrigida": False,
                 "justificativa": f"consenso '{s['decisao_consenso']}' na iteração {s['iteracao']} (limite {s['limite_iteracoes']})"}
@@ -314,7 +322,8 @@ def no_roteador(estado: EstadoSupervisor) -> Command:
 
 
 def _aplicar_resposta(resposta: RespostaAgente, cartao, paralelo: bool = False) -> Command:
-    custo = escrita(resposta.agente, "custos", {"agente": resposta.agente, "duracao_s": resposta.duracao_s, "transporte": resposta.transporte, "estado": resposta.estado})
+    custo = escrita(resposta.agente, "custos", {"agente": resposta.agente, "duracao_s": resposta.duracao_s, "transporte": resposta.transporte,
+                                                "estado": resposta.estado, "tokens": resposta.tokens, "tokens_estimados": resposta.tokens_estimados})
     if paralelo:
         # ramo do fan-out: não escreve chaves sem reducer (ex.: "pendente"), e todos convergem no consenso
         atualizacao: dict = {"quadro": [custo]}
@@ -487,6 +496,34 @@ def no_escalar_humano(estado: EstadoSupervisor) -> Command:
     return Command(goto=destino, update={"escalonamentos": [registro], "quadro": [decisao], "messages": conversa})
 
 
+def no_decidir_orcamento(estado: EstadoSupervisor) -> Command:
+    """Guardrail de custo (F5.8): com o orçamento estourado, a demanda para e a pessoa decide ampliar ou encerrar."""
+    s = situacao(estado)
+    limites = estado.get("orcamento") or orcamento.limites_padrao()
+    resposta = interrupt({"tipo": "orcamento", "motivo": s["orcamento_estourado"], "gasto": s["gasto"], "limites": limites,
+                          "por_agente": _gasto_por_agente(_quadro(estado)), "opcoes": ["ampliar", "encerrar"]})
+    decisao = _decisao(resposta, "encerrar")
+    decisao = decisao if decisao in ("ampliar", "encerrar") else "encerrar"
+    registro = {"tipo": "orcamento", "decisao": decisao, "responsavel": _responsavel(resposta), "motivo": s["orcamento_estourado"],
+                "gasto": s["gasto"], "limites_anteriores": limites}
+    conversa = [AIMessage(content=f"[Tech Lead] Orçamento da demanda estourado ({s['orcamento_estourado']})."), HumanMessage(content=f"Orçamento: {decisao}")]
+    atualizacao: dict = {"quadro": [escrita(HUMANO, "aprovacoes", registro)], "messages": conversa}
+    if decisao == "ampliar":
+        atualizacao["orcamento"] = orcamento.ampliado(s["gasto"], limites)
+        return Command(goto="roteador", update=atualizacao)
+    return Command(goto="consolidar", update=atualizacao)
+
+
+def _gasto_por_agente(q: QuadroFabrica) -> dict:
+    por_agente: dict = {}
+    for c in q.custos:
+        atual = por_agente.setdefault(c.get("agente"), {"tokens": 0, "tempo_s": 0.0, "chamadas": 0})
+        atual["tokens"] += int(c.get("tokens") or 0)
+        atual["tempo_s"] = round(atual["tempo_s"] + float(c.get("duracao_s") or 0), 2)
+        atual["chamadas"] += 1
+    return por_agente
+
+
 def _no_perguntar_usuario(obter_transporte):
     def perguntar(estado: EstadoSupervisor) -> Command:
         pendente = estado["pendente"]
@@ -558,6 +595,9 @@ def consolidar(estado: EstadoSupervisor) -> dict:
                       + (f" (sprint {backlog['sprint']})" if backlog.get("sprint") else " (backlog)") + "; "
                       f"{len(backlog.get('issues') or [])} issue(s).")
     saida = saida_estruturada(estado)
+    custo = saida["custo"]
+    linhas.append(f"**Custo da demanda:** {custo['tokens']} tokens{' (estimados)' if custo['tokens_estimados'] else ''}, "
+                  f"{custo['tempo_s']} s; orçamento {custo['limites']['tokens']} tokens e {custo['limites']['tempo_s']} s.")
     if saida["status"] != "entregue":
         linhas.append(f"Situação: {saida['status']}.")
     memorizado = memorizar_demanda(estado, saida)
@@ -614,7 +654,7 @@ class EntregaFabrica(BaseModel):
     """Saída estruturada final de uma demanda (para quem consome a API, não só o texto)."""
 
     demanda_id: Optional[str]
-    status: Literal["entregue", "plano_rejeitado", "entrega_rejeitada", "encerrada", "duplicada", "falhou"]
+    status: Literal["entregue", "plano_rejeitado", "entrega_rejeitada", "orcamento_esgotado", "encerrada", "duplicada", "falhou"]
     projeto: Optional[str] = None
     historias: list[dict] = Field(default_factory=list)
     adr: Optional[str] = None
@@ -625,6 +665,7 @@ class EntregaFabrica(BaseModel):
     aprovacoes: list[dict] = Field(default_factory=list)
     entrega: dict = Field(default_factory=dict)
     tempo_por_agente_s: dict = Field(default_factory=dict)
+    custo: dict = Field(default_factory=dict)  # tokens e tempo da demanda, com o orçamento em vigor
 
 
 def saida_estruturada(estado: EstadoSupervisor) -> dict:
@@ -636,6 +677,8 @@ def saida_estruturada(estado: EstadoSupervisor) -> dict:
         status = "plano_rejeitado"
     elif s["entrega_autorizada"] == "rejeitar":
         status = "entrega_rejeitada"
+    elif (_ultima_aprovacao(q, "orcamento") or {}).get("decisao") == "encerrar":
+        status = "orcamento_esgotado"
     elif (q.triagem or {}).get("duplicada"):
         status = "duplicada"
     elif any(c.get("estado") == "failed" for c in q.custos):
@@ -656,6 +699,7 @@ def saida_estruturada(estado: EstadoSupervisor) -> dict:
                    "testes": (revisoes[-1].get("testes") if revisoes else None)},
         auditoria={k: (q.auditoria or {}).get(k) for k in ("fiel", "cumpridas", "total", "criticas_descumpridas", "sem_evidencia")},
         aprovacoes=q.aprovacoes, entrega=q.entrega or {}, tempo_por_agente_s=tempos,
+        custo={**s["gasto"], "limites": estado.get("orcamento") or orcamento.limites_padrao(), "por_agente": _gasto_por_agente(q)},
     ).model_dump(mode="json")
 
 
@@ -715,12 +759,13 @@ def construir_supervisor(transporte: Any = None) -> StateGraph:
     g.add_node("atender_consulta", construir_grafo(primeira_chamada_fixa=True).compile())  # subgrafo com chaves compartilhadas
     g.add_node("triagem", no_triagem, destinations=("roteador", "consolidar"))
     g.add_node("roteador", no_roteador, destinations=tuple(f"delegar_{a}" for a in [*PLANEJAMENTO, "gerador", "documentacao", "avaliador_auditor", "entrega"])
-               + ("despachar_qualidade", "consolidar", "escalar_humano", *PASSOS_HUMANOS.values()))
+               + ("despachar_qualidade", "consolidar", "escalar_humano", "decidir_orcamento", *PASSOS_HUMANOS.values()))
     g.add_node("aprovar_plano", no_aprovar_plano, destinations=("roteador", "consolidar"))
     g.add_node("autorizar_entrega", no_autorizar_entrega, destinations=("roteador", "consolidar"))
     g.add_node("despachar_qualidade", no_despachar_qualidade, destinations=tuple(f"delegar_{a}" for a in QUALIDADE))
     g.add_node("consenso", no_consenso, destinations=("roteador",))
     g.add_node("escalar_humano", no_escalar_humano, destinations=("roteador", "consolidar"))
+    g.add_node("decidir_orcamento", no_decidir_orcamento, destinations=("roteador", "consolidar"))
     for agente in ESPECIALISTAS:
         g.add_node(f"delegar_{agente}", _no_delegar(agente, obter_transporte), destinations=("roteador", "perguntar_usuario", "consolidar", "consenso"))
     g.add_node("perguntar_usuario", _no_perguntar_usuario(obter_transporte), destinations=("roteador", "perguntar_usuario", "consolidar"))

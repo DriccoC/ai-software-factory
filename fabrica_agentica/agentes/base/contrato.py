@@ -32,6 +32,7 @@ class EstadoEspecialista(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
     tarefa: NotRequired[dict]
     resultado: NotRequired[dict]
+    uso: NotRequired[dict]  # tokens da última tarefa (para o orçamento da demanda)
 
 
 class RespostaAgente(BaseModel):
@@ -46,6 +47,8 @@ class RespostaAgente(BaseModel):
     texto: str = ""
     erro: Optional[str] = None
     duracao_s: float = 0.0
+    tokens: int = 0
+    tokens_estimados: bool = False
     transporte: str = "local"
 
 

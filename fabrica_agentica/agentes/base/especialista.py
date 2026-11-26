@@ -22,6 +22,7 @@ import logging
 import uuid
 from typing import Callable, Optional, Sequence
 
+from langchain_core.callbacks import get_usage_metadata_callback
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -31,6 +32,7 @@ from fabrica_agentica.agentes.base.cartao import CartaoAgente
 from fabrica_agentica.agentes.base.contrato import EstadoEspecialista
 from fabrica_agentica.agentes.tech_lead import historico
 from fabrica_agentica.config import criar_llm
+from fabrica_agentica.grafo.guardrails import conferir_ferramentas
 from fabrica_agentica.memoria import store
 
 log = logging.getLogger(__name__)
@@ -55,6 +57,28 @@ def _rodadas_desde_a_tarefa(mensagens: Sequence) -> int:
     return sum(1 for m in mensagens[inicio:] if isinstance(m, AIMessage) and m.tool_calls)
 
 
+def _caracteres(mensagens: Sequence) -> int:
+    return sum(len(str(m.content)) + len(json.dumps(getattr(m, "tool_calls", None) or [], default=str)) for m in mensagens)
+
+
+def uso_da_tarefa(mensagens: Sequence, sistema: str) -> dict:
+    """Tokens das chamadas ao modelo desde a última tarefa: usage_metadata quando o provedor informa, senão estimativa
+    (contexto de entrada + saída, em caracteres/4)."""
+    inicio = max((i for i, m in enumerate(mensagens) if isinstance(m, HumanMessage)), default=0)
+    tokens, estimado = 0, False
+    for i in range(inicio, len(mensagens)):
+        m = mensagens[i]
+        if not isinstance(m, AIMessage):
+            continue
+        uso = getattr(m, "usage_metadata", None)
+        if uso and uso.get("total_tokens"):
+            tokens += int(uso["total_tokens"])
+        else:
+            estimado = True
+            tokens += (len(sistema) + _caracteres(mensagens[: i + 1])) // 4
+    return {"tokens": tokens, "estimado": estimado}
+
+
 def _contexto_seguro(mensagens: Sequence) -> list:
     """Contexto para a entrega: sem um tool_use pendente no fim (a API exige tool_result depois dele)."""
     contexto = historico.contexto_para_modelo(mensagens)
@@ -74,6 +98,7 @@ def construir_especialista(
 ) -> StateGraph:
     """`memoria`: namespaces compartilhados do Store que o agente lê, como (título, namespace). A memória privada
     (`("agentes", nome)`) é sempre lida e escrita. A leitura filtra pelo projeto da tarefa."""
+    conferir_ferramentas(cartao.nome, ferramentas)  # guardrail: lista de permissão do agente
 
     def receber_tarefa(estado: EstadoEspecialista) -> dict:
         atualizacao = _no_receber_tarefa(estado)
@@ -117,10 +142,18 @@ def construir_especialista(
 
     def entregar(estado: EstadoEspecialista) -> dict:
         estruturador = criar_llm(cartao.papel_modelo).with_structured_output(esquema_saida, method="json_schema")
-        artefato = estruturador.invoke([SystemMessage(content=sistema), *_contexto_seguro(estado["messages"]), HumanMessage(content=INSTRUCAO_ENTREGA)])
+        contexto = [SystemMessage(content=sistema), *_contexto_seguro(estado["messages"]), HumanMessage(content=INSTRUCAO_ENTREGA)]
+        with get_usage_metadata_callback() as medidor:
+            artefato = estruturador.invoke(contexto)
         dados = artefato.model_dump(mode="json") if isinstance(artefato, BaseModel) else dict(artefato)
         guardar_na_memoria_privada(estado, dados)
-        return {"resultado": dados, "messages": [AIMessage(content=json.dumps(dados, ensure_ascii=False))]}
+        uso = uso_da_tarefa(estado["messages"], sistema)
+        tokens_entrega = sum(int(u.get("total_tokens") or 0) for u in medidor.usage_metadata.values())
+        if not tokens_entrega:
+            uso["estimado"] = True
+            tokens_entrega = (_caracteres(contexto) + len(json.dumps(dados, default=str))) // 4
+        uso["tokens"] += tokens_entrega
+        return {"resultado": dados, "uso": uso, "messages": [AIMessage(content=json.dumps(dados, ensure_ascii=False))]}
 
     g = StateGraph(EstadoEspecialista)
     g.add_node("receber_tarefa", receber_tarefa)

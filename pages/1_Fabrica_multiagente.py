@@ -116,6 +116,15 @@ if pendente:
             motivo = st.text_input("Motivo (obrigatório para rejeitar)", key="motivo_humano")
             if st.button("Enviar decisão", type="primary"):
                 enviar_decisao({"decisao": decisao, "responsavel": "pessoa usuária (interface)", "motivo": motivo})
+        elif pendente.get("tipo") == "orcamento":
+            gasto, limites = pendente.get("gasto") or {}, pendente.get("limites") or {}
+            st.warning(f"🙋 Orçamento da demanda estourado ({pendente.get('motivo')})")
+            st.caption(f"Gasto: {gasto.get('tokens')} tokens{' (estimados)' if gasto.get('tokens_estimados') else ''}, {gasto.get('tempo_s')} s · "
+                       f"orçamento: {limites.get('tokens')} tokens, {limites.get('tempo_s')} s")
+            st.dataframe(pd.DataFrame([{"agente": a, **v} for a, v in (pendente.get("por_agente") or {}).items()]), hide_index=True, width="stretch")
+            decisao = st.radio("Decisão", pendente.get("opcoes") or ["ampliar", "encerrar"], horizontal=True, key="decisao_humana")
+            if st.button("Enviar decisão", type="primary"):
+                enviar_decisao({"decisao": decisao, "responsavel": "pessoa usuária (interface)"})
         elif pendente.get("tipo") == "escalonamento":
             st.warning(f"🙋 Escalonamento: {pendente.get('motivo')}")
             for b in pendente.get("bloqueantes") or []:

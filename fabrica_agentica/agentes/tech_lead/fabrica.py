@@ -32,6 +32,7 @@ RESPOSTA_DE_CANCELAMENTO = {
     "aprovacao_plano": {"decisao": "rejeitar", "responsavel": "pessoa usuária", "observacoes": "demanda cancelada"},
     "autorizacao_entrega": {"decisao": "rejeitar", "responsavel": "pessoa usuária", "motivo": "demanda cancelada"},
     "escalonamento": {"escolha": "encerrar"},
+    "orcamento": {"decisao": "encerrar", "responsavel": "pessoa usuária"},
     "pergunta_de_especialista": "__cancelar__",
 }
 
