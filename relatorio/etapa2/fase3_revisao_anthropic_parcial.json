@@ -1,0 +1,50 @@
+{
+  "provedor": "anthropic",
+  "parcial": true,
+  "gerado_em": "2026-11-26 14:55",
+  "motivo_da_interrupcao": "Crédito da API da Anthropic esgotado durante a 2ª demanda (erro 400 'credit balance is too low'); a 3ª falhou no classificar.",
+  "demandas": [
+    {
+      "demanda": "Quero listar os pagamentos de um pagador específico no PagaFacil, com paginação.",
+      "demanda_id": "0e16a5d5e40f",
+      "revisoes": 3,
+      "aprovado_final": true,
+      "duracao_s": 422.3,
+      "sem_revisor": {
+        "commit": "d5c9a50",
+        "lint_erros": 0,
+        "testes_passaram": 20,
+        "testes_falharam": 0
+      },
+      "com_revisor": {
+        "commit": "91b71b4",
+        "lint_erros": 0,
+        "testes_passaram": 23,
+        "testes_falharam": 2,
+        "testes_falhando": [
+          "test_token_invalido_401",
+          "test_finalidade_invalida_422"
+        ]
+      },
+      "observacao": "Na iteração 2 o Gerador registrou que o parecer do Revisor não veio com a tarefa (defeito corrigido depois: achados no texto da instrução e recusa de ajuste sem parecer). A iteração 3 corrigiu uma função chamada e inexistente (_auditar) e um import faltante em teste, mas adicionou 2 testes que falham: ninguém executou os testes (o QA entra na fase 4)."
+    },
+    {
+      "demanda": "Precisamos de um endpoint de resumo no PagaFacil com o total pago e o total pendente, em centavos.",
+      "demanda_id": "839d922fe76a",
+      "revisoes": 1,
+      "aprovado_final": false,
+      "duracao_s": 233.8,
+      "sem_revisor": {
+        "lint_erros": 0,
+        "testes_passaram": 22,
+        "testes_falharam": 0
+      },
+      "com_revisor": {
+        "lint_erros": 0,
+        "testes_passaram": 22,
+        "testes_falharam": 0
+      },
+      "observacao": "Reprovado na 1ª revisão; o ajuste do Gerador falhou por falta de crédito da API, e o supervisor encerrou a demanda com o aviso de falha."
+    }
+  ]
+}

@@ -270,6 +270,19 @@ def _registro_de_revisao(estado: EstadoSupervisor, artefato: dict, iteracao: int
                           "commit": (_quadro(estado).codigo or {}).get("commit")}]}
 
 
+def achados_para_instrucao(parecer: dict, iteracao: int) -> str:
+    achados = parecer.get("achados") or []
+    linhas = [f"PARECER DO REVISOR (iteração {iteracao - 1}): {'aprovado' if parecer.get('aprovado') else 'reprovado'}. "
+              f"{parecer.get('resumo', '')}", "ACHADOS A CORRIGIR (mais graves primeiro):"]
+    ordem = {"bloqueante": 0, "importante": 1, "sugestao": 2}
+    for a in sorted(achados, key=lambda a: ordem.get(a.get("severidade"), 3)):
+        local = f"{a.get('arquivo')}" + (f":{a['linha']}" if a.get("linha") else "")
+        linhas.append(f"- [{a.get('severidade')}] {local} ({a.get('regra')}): {a.get('descricao')} → {a.get('correcao_sugerida')}")
+    if parecer.get("criterios_sem_teste"):
+        linhas.append("CRITÉRIOS SEM TESTE: " + "; ".join(parecer["criterios_sem_teste"]))
+    return "\n".join(linhas)
+
+
 def _no_delegar(agente: str, obter_transporte):
     def delegar(estado: EstadoSupervisor) -> Command:
         quadro = _quadro(estado)
@@ -282,6 +295,9 @@ def _no_delegar(agente: str, obter_transporte):
             entradas["iteracao"] = iteracao  # o roteador já registrou o Gerador desta rodada
         tarefa = TarefaA2A(demanda_id=estado["demanda_id"], skill=skill, entradas=entradas)
         instrucao = f"Skill {skill}. Demanda: {(quadro.demanda or {}).get('texto', '')}"
+        if skill == "aplicar_ajustes":
+            # a crítica vai também no texto da instrução, não só aninhada no JSON da tarefa (entradas.pareceres.revisor)
+            instrucao += "\n\n" + achados_para_instrucao(quadro.pareceres.get("revisor") or {}, iteracao)
         escritor = get_stream_writer()  # eventos internos do especialista sobem pelo stream "custom" do supervisor
         resposta = obter_transporte().enviar(agente, instrucao, tarefa, ao_evento=lambda ev: escritor({"agente": agente, **ev}))
         extra = _registro_de_revisao(estado, resposta.artefato or {}, iteracao) if agente == "revisor" and resposta.estado == "completed" else None
@@ -332,7 +348,8 @@ def consolidar(estado: EstadoSupervisor) -> dict:
         historias = plano.get("historias") or []
         linhas.append(f"**Especificação (Requisitos):** épico \"{plano.get('epico', '')}\", {len(historias)} histórias, "
                       f"{sum(h.get('pontos', 0) for h in historias)} pontos.")
-        linhas += [f"  - {h['titulo']} ({h.get('pontos', '?')} pts)" for h in historias]
+        if historias:
+            linhas.append("\n".join(f"- {h['titulo']} ({h.get('pontos', '?')} pts)" for h in historias))
     if q.arquitetura:
         linhas.append(f"**Arquitetura (Arquiteto):** {q.arquitetura.get('titulo', '')}. {q.arquitetura.get('decisao', '')}")
     if q.estimativa:
@@ -350,7 +367,7 @@ def consolidar(estado: EstadoSupervisor) -> dict:
     for e in _da_demanda(estado, "escalonamentos"):
         linhas.append(f"**Escalonamento:** depois de {e.get('iteracao')} iterações, a pessoa escolheu \"{e.get('escolha')}\".")
     linhas.append("Próximos passos: testes e segurança, e aprovação humana antes do pull request.")
-    return {"messages": [AIMessage(content="\n".join(linhas))]}
+    return {"messages": [AIMessage(content="\n\n".join(linhas))]}
 
 
 def evento_do_supervisor(no: str, atualizacao: Any) -> Optional[dict]:

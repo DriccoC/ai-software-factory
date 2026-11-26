@@ -96,3 +96,30 @@ def test_streaming_mostra_supervisor_e_especialistas(fabrica):
     assert roteamentos[0].startswith("→ requisitos") and roteamentos[-1] == "→ concluir"
     assert any(ev["agente"] == "revisor" and "artefato pronto" in ev["detalhe"] for tipo, ev in eventos if tipo == "especialista")
     assert eventos[-1][1]["resposta"].startswith("**Demanda**")
+
+
+def test_ajuste_recebe_os_achados_no_texto_e_recusa_tarefa_sem_parecer(fabrica, sandbox_falso, banco_temporario):
+    """Defeito achado na execução real: o Gerador disse que o parecer não veio. Agora os achados vão também no
+    texto da instrução, e um ajuste sem parecer falha explicitamente."""
+    from fabrica_agentica.a2a.transporte import TransporteLocal
+    from fabrica_agentica.agentes.base.contrato import TarefaA2A
+
+    instrucoes = []
+    original = TransporteLocal.enviar
+
+    def espiao(self, agente, instrucao, tarefa, **kw):
+        if agente == "gerador":
+            instrucoes.append((tarefa.skill, instrucao))
+        return original(self, agente, instrucao, tarefa, **kw)
+
+    TransporteLocal.enviar = espiao
+    try:
+        fabrica.enviar(DEMANDA_PAGAFACIL, "t-instrucao")
+    finally:
+        TransporteLocal.enviar = original
+    ajuste = [texto for skill, texto in instrucoes if skill == "aplicar_ajustes"][0]
+    assert "ACHADOS A CORRIGIR" in ajuste and "[bloqueante]" in ajuste and "ruff F401" in ajuste
+
+    vazia = TarefaA2A(demanda_id="d-vazia", skill="aplicar_ajustes", entradas={"demanda": {"texto": "x", "projeto": "PagaFacil"}})
+    r = TransporteLocal(checkpointer=InMemorySaver()).enviar("gerador", "Ajuste.", vazia)
+    assert r.estado == "failed" and "sem os achados do Revisor" in r.erro

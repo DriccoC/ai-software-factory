@@ -46,7 +46,8 @@ Regras (MAN-02):
 - Escreva código E testes para cada critério de aceite.
 - Edições pontuais com substituir_trecho_workspace; arquivos novos ou reescritas com escrever_arquivo_workspace.
 - Mexa só na pasta do projeto indicada.
-Skill aplicar_ajustes: a tarefa traz o parecer do Revisor (pareceres.revisor). Corrija TODOS os achados bloqueantes
+Skill aplicar_ajustes: os achados do Revisor vêm listados no texto da instrução e, completos, em
+entradas -> pareceres -> revisor -> achados no JSON da tarefa. Corrija TODOS os achados bloqueantes
 e importantes, na ordem, lendo de novo cada arquivo antes de alterar. Não reescreva o que não foi apontado e diga em
 `decisoes` como tratou cada achado (ou por que discordou).
 Fora do seu escopo: rodar os testes (é do QA), fazer commit (o sistema faz ao final) e abrir pull request."""
@@ -72,6 +73,10 @@ def preparar_workspace(estado: EstadoEspecialista) -> dict:
     pasta = repo.pasta_do_projeto(projeto)
     if not pasta:
         raise ValueError(f"O projeto {projeto!r} não tem repositório no sandbox: o Gerador só atende {sorted(repo.PASTAS_DOS_PROJETOS)}.")
+    tarefa = estado.get("tarefa") or {}
+    if tarefa.get("skill") == "aplicar_ajustes" and not (((tarefa.get("entradas") or {}).get("pareceres") or {}).get("revisor") or {}).get("achados"):
+        # contrato violado: ajustar sem a crítica seria reescrever às cegas
+        raise ValueError("Tarefa aplicar_ajustes sem os achados do Revisor (entradas.pareceres.revisor.achados).")
     branch = repo.nome_branch(demanda_id, demanda.get("texto", "demanda"))
     ws = repo.preparar_workspace(demanda_id, branch)
     if modo_demo():

@@ -1,0 +1,300 @@
+{
+  "provedor": "demo",
+  "gerado_em": "2026-11-26 14:58",
+  "resumo": {
+    "demandas": 5,
+    "aprovadas_ao_final": 5,
+    "media_revisoes": 2.0,
+    "com_erro": 0,
+    "bloqueantes_na_1a_revisao": 10,
+    "lint_sem_revisor": 10,
+    "lint_com_revisor": 0,
+    "testes_falhando_sem_revisor": 0,
+    "testes_falhando_com_revisor": 0,
+    "demandas_com_pytest_ok_sem_revisor": 5,
+    "demandas_com_pytest_ok_com_revisor": 5,
+    "aprovacoes_corrigidas_pelo_lint": 5
+  },
+  "demandas": [
+    {
+      "demanda": "Quero listar os pagamentos de um pagador específico no PagaFacil, com paginação.",
+      "demanda_id": "a37531cfc678",
+      "duracao_s": 14.4,
+      "rotas": [
+        "requisitos",
+        "arquiteto",
+        "estimador",
+        "gerador",
+        "revisor",
+        "gerador",
+        "revisor",
+        "concluir"
+      ],
+      "revisoes": [
+        {
+          "demanda_id": "a37531cfc678",
+          "iteracao": 1,
+          "aprovado": false,
+          "bloqueantes": 2,
+          "lint_erros": 2,
+          "aprovacao_corrigida_pelo_lint": true,
+          "commit": "f67bfd9"
+        },
+        {
+          "demanda_id": "a37531cfc678",
+          "iteracao": 2,
+          "aprovado": true,
+          "bloqueantes": 0,
+          "lint_erros": 0,
+          "aprovacao_corrigida_pelo_lint": false,
+          "commit": "05868d5"
+        }
+      ],
+      "escalonado": null,
+      "aprovado_final": true,
+      "sem_revisor": {
+        "commit": "f67bfd9",
+        "lint_erros": 2,
+        "lint_codigos": [
+          "F401",
+          "I001"
+        ],
+        "testes_passaram": 7,
+        "testes_falharam": 0,
+        "pytest_ok": true
+      },
+      "com_revisor": {
+        "commit": "05868d5",
+        "lint_erros": 0,
+        "lint_codigos": [],
+        "testes_passaram": 7,
+        "testes_falharam": 0,
+        "pytest_ok": true
+      }
+    },
+    {
+      "demanda": "Precisamos de um endpoint de resumo no PagaFacil com o total pago e o total pendente, em centavos.",
+      "demanda_id": "b2cafd9be8ec",
+      "duracao_s": 0.7,
+      "rotas": [
+        "requisitos",
+        "arquiteto",
+        "estimador",
+        "gerador",
+        "revisor",
+        "gerador",
+        "revisor",
+        "concluir"
+      ],
+      "revisoes": [
+        {
+          "demanda_id": "b2cafd9be8ec",
+          "iteracao": 1,
+          "aprovado": false,
+          "bloqueantes": 2,
+          "lint_erros": 2,
+          "aprovacao_corrigida_pelo_lint": true,
+          "commit": "f6eab7c"
+        },
+        {
+          "demanda_id": "b2cafd9be8ec",
+          "iteracao": 2,
+          "aprovado": true,
+          "bloqueantes": 0,
+          "lint_erros": 0,
+          "aprovacao_corrigida_pelo_lint": false,
+          "commit": "fc5b883"
+        }
+      ],
+      "escalonado": null,
+      "aprovado_final": true,
+      "sem_revisor": {
+        "commit": "f6eab7c",
+        "lint_erros": 2,
+        "lint_codigos": [
+          "F401",
+          "I001"
+        ],
+        "testes_passaram": 7,
+        "testes_falharam": 0,
+        "pytest_ok": true
+      },
+      "com_revisor": {
+        "commit": "fc5b883",
+        "lint_erros": 0,
+        "lint_codigos": [],
+        "testes_passaram": 7,
+        "testes_falharam": 0,
+        "pytest_ok": true
+      }
+    },
+    {
+      "demanda": "Quero permitir o pagamento parcial de uma cobrança no PagaFacil, registrando o valor já pago.",
+      "demanda_id": "51c66446f6f6",
+      "duracao_s": 0.6,
+      "rotas": [
+        "requisitos",
+        "arquiteto",
+        "estimador",
+        "gerador",
+        "revisor",
+        "gerador",
+        "revisor",
+        "concluir"
+      ],
+      "revisoes": [
+        {
+          "demanda_id": "51c66446f6f6",
+          "iteracao": 1,
+          "aprovado": false,
+          "bloqueantes": 2,
+          "lint_erros": 2,
+          "aprovacao_corrigida_pelo_lint": true,
+          "commit": "68f92fd"
+        },
+        {
+          "demanda_id": "51c66446f6f6",
+          "iteracao": 2,
+          "aprovado": true,
+          "bloqueantes": 0,
+          "lint_erros": 0,
+          "aprovacao_corrigida_pelo_lint": false,
+          "commit": "6cc6517"
+        }
+      ],
+      "escalonado": null,
+      "aprovado_final": true,
+      "sem_revisor": {
+        "commit": "68f92fd",
+        "lint_erros": 2,
+        "lint_codigos": [
+          "F401",
+          "I001"
+        ],
+        "testes_passaram": 7,
+        "testes_falharam": 0,
+        "pytest_ok": true
+      },
+      "com_revisor": {
+        "commit": "6cc6517",
+        "lint_erros": 0,
+        "lint_codigos": [],
+        "testes_passaram": 7,
+        "testes_falharam": 0,
+        "pytest_ok": true
+      }
+    },
+    {
+      "demanda": "Precisamos que cobranças pendentes há mais de 30 dias possam ser marcadas como expiradas no PagaFacil.",
+      "demanda_id": "71c4c3d3e6cd",
+      "duracao_s": 0.6,
+      "rotas": [
+        "requisitos",
+        "arquiteto",
+        "estimador",
+        "gerador",
+        "revisor",
+        "gerador",
+        "revisor",
+        "concluir"
+      ],
+      "revisoes": [
+        {
+          "demanda_id": "71c4c3d3e6cd",
+          "iteracao": 1,
+          "aprovado": false,
+          "bloqueantes": 2,
+          "lint_erros": 2,
+          "aprovacao_corrigida_pelo_lint": true,
+          "commit": "262cc5f"
+        },
+        {
+          "demanda_id": "71c4c3d3e6cd",
+          "iteracao": 2,
+          "aprovado": true,
+          "bloqueantes": 0,
+          "lint_erros": 0,
+          "aprovacao_corrigida_pelo_lint": false,
+          "commit": "98a0127"
+        }
+      ],
+      "escalonado": null,
+      "aprovado_final": true,
+      "sem_revisor": {
+        "commit": "262cc5f",
+        "lint_erros": 2,
+        "lint_codigos": [
+          "F401",
+          "I001"
+        ],
+        "testes_passaram": 7,
+        "testes_falharam": 0,
+        "pytest_ok": true
+      },
+      "com_revisor": {
+        "commit": "98a0127",
+        "lint_erros": 0,
+        "lint_codigos": [],
+        "testes_passaram": 7,
+        "testes_falharam": 0,
+        "pytest_ok": true
+      }
+    },
+    {
+      "demanda": "Quero registrar uma descrição de motivo ao cancelar uma cobrança no PagaFacil e consultá-la depois.",
+      "demanda_id": "1c3ebcfddf08",
+      "duracao_s": 0.6,
+      "rotas": [
+        "requisitos",
+        "arquiteto",
+        "estimador",
+        "gerador",
+        "revisor",
+        "gerador",
+        "revisor",
+        "concluir"
+      ],
+      "revisoes": [
+        {
+          "demanda_id": "1c3ebcfddf08",
+          "iteracao": 1,
+          "aprovado": false,
+          "bloqueantes": 2,
+          "lint_erros": 2,
+          "aprovacao_corrigida_pelo_lint": true,
+          "commit": "51f5974"
+        },
+        {
+          "demanda_id": "1c3ebcfddf08",
+          "iteracao": 2,
+          "aprovado": true,
+          "bloqueantes": 0,
+          "lint_erros": 0,
+          "aprovacao_corrigida_pelo_lint": false,
+          "commit": "b969f82"
+        }
+      ],
+      "escalonado": null,
+      "aprovado_final": true,
+      "sem_revisor": {
+        "commit": "51f5974",
+        "lint_erros": 2,
+        "lint_codigos": [
+          "F401",
+          "I001"
+        ],
+        "testes_passaram": 7,
+        "testes_falharam": 0,
+        "pytest_ok": true
+      },
+      "com_revisor": {
+        "commit": "b969f82",
+        "lint_erros": 0,
+        "lint_codigos": [],
+        "testes_passaram": 7,
+        "testes_falharam": 0,
+        "pytest_ok": true
+      }
+    }
+  ]
+}
