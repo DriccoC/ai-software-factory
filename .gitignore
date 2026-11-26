@@ -9,6 +9,7 @@
 __pycache__/
 dados/checkpoints.db
 dados/checkpoints.db*
+dados/checkpoints_*.db*
 dados/historico_conversas.db
 dados/memoria.db
 logs/

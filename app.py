@@ -50,8 +50,9 @@ with st.sidebar:
     if modo_demo():
         st.warning("Modo demonstração: modelo roteirizado, sem chave de API e sem custo.")
     usuario = st.text_input("Usuário (escopo da memória de longo prazo)", value="adriano", disabled=processando)
-    motor = st.radio("Motor do agente", ["executor", "langgraph"], format_func={
-        "executor": "AgentExecutor + RunnableWithMessageHistory", "langgraph": "LangGraph (create_agent + HITL)"}.get,
+    motor = st.radio("Motor do agente", ["grafo", "executor", "langgraph"], format_func={
+        "grafo": "StateGraph explícito (etapa 2)", "executor": "AgentExecutor + RunnableWithMessageHistory",
+        "langgraph": "LangGraph (create_agent + HITL)"}.get,
         disabled=processando)
     verificar = st.toggle("Verificar respostas (NLI + coerência)", value=True, disabled=processando)
     configuracao = (usuario, motor, verificar)

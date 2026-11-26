@@ -92,7 +92,8 @@ def corrigir_resposta(rascunho: str, evidencias: list[str], relatorio: Relatorio
 
 
 class TechLeadAgentico:
-    """O agente único do projeto. `motor` = "executor" (padrão) ou "langgraph"."""
+    """O agente único do projeto. `motor` = "executor" (padrão), "langgraph" (create_agent, etapa 1) ou
+    "grafo" (StateGraph explícito, etapa 2)."""
 
     def __init__(self, usuario: str = "adriano", sessao_id: str | None = None, motor: str = "executor",
                  verificar_respostas: bool = True, gravar_memorias: bool = True, callbacks: list | None = None) -> None:
@@ -113,6 +114,10 @@ class TechLeadAgentico:
             from fabrica_agentica.agentes.langgraph_agente import AgenteLangGraph
 
             self.langgraph = AgenteLangGraph()
+        elif motor == "grafo":
+            from fabrica_agentica.agentes.tech_lead.grafo import TechLeadGrafo
+
+            self.langgraph = TechLeadGrafo()
         else:
             self.agente = criar_executor_com_historico()
 
@@ -152,9 +157,10 @@ class TechLeadAgentico:
         contexto = f"intenção atual: {reconhecido.intencao}; entidades acumuladas: {self.estado}"
         self._avisar("decidir")
 
-        if self.motor == "langgraph":
+        if self.motor in ("langgraph", "grafo"):
             entrada = f"{mensagem}\n\n[Contexto da sessão: {contexto}]\n[Memórias de longo prazo: {texto_memorias}]"
-            saida = self.langgraph.invocar(entrada, self.sessao_id, self.callbacks)
+            extras = {"intencao": reconhecido.intencao, "entidades": dict(self.estado)} if self.motor == "grafo" else {}
+            saida = self.langgraph.invocar(entrada, self.sessao_id, self.callbacks, **extras)
             rascunho, passos = saida["resposta"], saida["passos"]
             pendencias = [saida["pendente"]] if saida["pendente"] else []
         else:
