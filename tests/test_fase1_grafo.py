@@ -146,12 +146,13 @@ def test_plan_and_execute_planeja_executa_e_responde(banco_temporario):
 
 # ------------------------------------------------------------------ Blackboard
 def test_quadro_grava_com_permissao_e_recusa_fora_da_secao():
-    from fabrica_agentica.grafo.estado import EscritaNaoPermitida, EscritaQuadro, escrever_no_quadro, fatia_para
+    from fabrica_agentica.grafo.estado import EscritaNaoPermitida, EscritaQuadro, escrever_no_quadro, fatia_para, ler_quadro
 
     q = escrever_no_quadro(None, EscritaQuadro(autor="tech_lead", secao="demanda", valor={"texto": "login com Google"}))
     q = escrever_no_quadro(q, [EscritaQuadro(autor="revisor", secao="pareceres.revisor", valor={"aprovado": False}),
                                EscritaQuadro(autor="qa", secao="custos", valor={"tokens": 10}),
                                EscritaQuadro(autor="revisor", secao="custos", valor={"tokens": 5})])
+    q = ler_quadro(q)
     assert q.pareceres["revisor"] == {"aprovado": False} and len(q.custos) == 2
     assert [h.autor for h in q.historico] == ["tech_lead", "revisor", "qa", "revisor"]
     with pytest.raises(EscritaNaoPermitida):
@@ -173,7 +174,7 @@ def test_quadro_funciona_como_estado_de_um_stategraph():
     g.add_edge("triagem", "requisitos")
     g.add_edge("requisitos", END)
     final = g.compile().invoke({"messages": [], "quadro": QuadroFabrica()})
-    assert final["quadro"].triagem == {"duplicada": False} and final["quadro"].especificacao == {"historias": 3}
+    assert final["quadro"]["triagem"] == {"duplicada": False} and final["quadro"]["especificacao"] == {"historias": 3}
 
 
 # ------------------------------------------------------------------ integração com o agente da etapa 1

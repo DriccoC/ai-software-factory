@@ -97,20 +97,35 @@ def autorizar(escrita: EscritaQuadro) -> None:
         raise EscritaNaoPermitida(f"{escrita.autor!r} não pode escrever em {escrita.secao!r} (dono: {', '.join(sorted(donos))})")
 
 
-def escrever_no_quadro(
-    atual: Optional[QuadroFabrica],
-    novas: Union[QuadroFabrica, EscritaQuadro, list[EscritaQuadro], None],
-) -> QuadroFabrica:
-    """Reducer da chave "quadro". Aceita um quadro inteiro (inicialização) ou escritas."""
-    atual = atual or QuadroFabrica()
+NOVO_QUADRO = {"_novo_quadro": True}  # marcador: numa lista de escritas, recomeça o quadro (demanda nova)
+
+
+def escrita(autor: str, secao: str, valor: Any) -> dict:
+    """Escrita no quadro como dicionário (o checkpoint guarda só tipos simples)."""
+    return EscritaQuadro(autor=autor, secao=secao, valor=valor).model_dump(mode="json")
+
+
+def ler_quadro(valor: Union[QuadroFabrica, dict, None]) -> QuadroFabrica:
+    if isinstance(valor, QuadroFabrica):
+        return valor
+    return QuadroFabrica.model_validate(valor or {})
+
+
+def escrever_no_quadro(atual: Union[QuadroFabrica, dict, None], novas: Any) -> dict:
+    """Reducer da chave "quadro". Aceita escritas (dict ou EscritaQuadro), um quadro inteiro ou uma lista que
+    comece com NOVO_QUADRO. Devolve o quadro validado como dicionário: o checkpoint (local ou do Agent
+    Server) guarda só tipos simples."""
+    dados = ler_quadro(atual).model_dump(mode="json")
     if novas is None:
-        return atual
+        return dados
     if isinstance(novas, QuadroFabrica):
-        return novas
-    escritas = [novas] if isinstance(novas, EscritaQuadro) else list(novas)
-    dados = atual.model_dump()
-    for e in escritas:
-        e = e if isinstance(e, EscritaQuadro) else EscritaQuadro.model_validate(e)
+        return novas.model_dump(mode="json")
+    itens = list(novas) if isinstance(novas, list) else [novas]
+    for item in itens:
+        if isinstance(item, QuadroFabrica) or item == NOVO_QUADRO:
+            dados = (item if isinstance(item, QuadroFabrica) else QuadroFabrica()).model_dump(mode="json")
+            continue
+        e = item if isinstance(item, EscritaQuadro) else EscritaQuadro.model_validate(item)
         autorizar(e)
         if e.secao in SECOES_ACUMULATIVAS:
             dados[e.secao].append(e.valor)
@@ -119,15 +134,16 @@ def escrever_no_quadro(
         else:
             dados[e.secao] = e.valor
         dados["historico"].append({"autor": e.autor, "secao": e.secao, "em": datetime.now(timezone.utc).isoformat(timespec="seconds")})
-    return QuadroFabrica.model_validate(dados)
+    return QuadroFabrica.model_validate(dados).model_dump(mode="json")
 
 
-def fatia_para(quadro: QuadroFabrica, agente: str) -> dict:
+def fatia_para(quadro: Union[QuadroFabrica, dict, None], agente: str) -> dict:
     """Só as seções que o contrato do agente permite ler (o supervisor manda isto na mensagem A2A)."""
-    return {s: getattr(quadro, s) for s in sorted(LEITURAS.get(agente, set())) if getattr(quadro, s) not in (None, [], {})}
+    q = ler_quadro(quadro)
+    return {s: getattr(q, s) for s in sorted(LEITURAS.get(agente, set())) if getattr(q, s) not in (None, [], {})}
 
 
 class EstadoFabrica(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
-    quadro: Annotated[QuadroFabrica, escrever_no_quadro]
+    quadro: Annotated[dict, escrever_no_quadro]
     demanda_id: NotRequired[str]

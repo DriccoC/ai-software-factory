@@ -1,0 +1,152 @@
+"""Como o supervisor fala com os especialistas: subgrafo local ou A2A, com a mesma interface.
+
+- `TransporteLocal`: o especialista roda como subgrafo no mesmo processo, com checkpointer e thread
+  próprios (a memória privada dele). Atende ao "supervisor com subgraphs" do enunciado, aos testes e ao
+  modo demonstração.
+- `TransporteA2A`: o especialista é um assistant do LangGraph Agent Server e recebe a tarefa por A2A
+  (JSON-RPC `message/send`): TextPart com a instrução e DataPart `{"tarefa": ...}`. O `contextId` é o UUID
+  da demanda para aquele agente; `input-required` vem de um interrupt() do especialista e é retomado
+  com a DataPart `{"resume": ...}` e o mesmo taskId.
+
+Os dois devolvem `RespostaAgente` (agentes/base/contrato.py). `criar_transporte()` escolhe pelo ambiente:
+FABRICA_TRANSPORTE=local (padrão) ou a2a, com FABRICA_A2A_URL (padrão http://127.0.0.1:2024).
+"""
+
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import sqlite3
+import time
+import uuid
+from typing import Any, Optional
+
+import httpx
+from langchain_core.messages import HumanMessage
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.types import Command
+
+from fabrica_agentica.agentes.base.contrato import RespostaAgente, TarefaA2A, contexto_a2a
+from fabrica_agentica.config import DADOS
+
+ESPECIALISTAS = ["requisitos", "arquiteto", "estimador", "gerador"]
+CAMINHO_CHECKPOINTS_AGENTES = DADOS / "checkpoints_agentes.db"
+
+
+def modulo_do_agente(agente: str):
+    if agente not in ESPECIALISTAS:
+        raise ValueError(f"Agente desconhecido: {agente}")
+    return importlib.import_module(f"fabrica_agentica.agentes.{agente}.agente")
+
+
+class TransporteLocal:
+    nome = "local"
+
+    def __init__(self, checkpointer: Any = None) -> None:
+        self.checkpointer = checkpointer or SqliteSaver(sqlite3.connect(CAMINHO_CHECKPOINTS_AGENTES, check_same_thread=False))
+        self._grafos: dict[str, Any] = {}
+
+    def _grafo(self, agente: str):
+        if agente not in self._grafos:
+            self._grafos[agente] = modulo_do_agente(agente).construir().compile(checkpointer=self.checkpointer)
+        return self._grafos[agente]
+
+    @staticmethod
+    def _config(context_id: str, callbacks: Optional[list]) -> dict:
+        return {"configurable": {"thread_id": context_id}, "recursion_limit": 60, "callbacks": callbacks or []}
+
+    def _converter(self, agente: str, context_id: str, estado: dict, inicio: float) -> RespostaAgente:
+        base = {"agente": agente, "context_id": context_id, "task_id": context_id, "duracao_s": round(time.perf_counter() - inicio, 2), "transporte": self.nome}
+        if estado.get("__interrupt__"):
+            valor = estado["__interrupt__"][0].value
+            pergunta = valor.get("pergunta") if isinstance(valor, dict) else str(valor)
+            return RespostaAgente(estado="input-required", pergunta=pergunta, **base)
+        if estado.get("resultado"):
+            return RespostaAgente(estado="completed", artefato=estado["resultado"], texto=json.dumps(estado["resultado"], ensure_ascii=False)[:2000], **base)
+        return RespostaAgente(estado="failed", erro="O especialista terminou sem artefato.", **base)
+
+    def enviar(self, agente: str, instrucao: str, tarefa: TarefaA2A, callbacks: Optional[list] = None) -> RespostaAgente:
+        context_id = contexto_a2a(tarefa.demanda_id, agente)
+        inicio = time.perf_counter()
+        try:
+            estado = self._grafo(agente).invoke({"messages": [HumanMessage(content=instrucao)], "tarefa": tarefa.model_dump()},
+                                                config=self._config(context_id, callbacks), version="v1")
+        except Exception as erro:  # o supervisor decide o que fazer com a falha
+            return RespostaAgente(agente=agente, estado="failed", context_id=context_id, erro=f"{type(erro).__name__}: {erro}"[:500],
+                                  duracao_s=round(time.perf_counter() - inicio, 2), transporte=self.nome)
+        return self._converter(agente, context_id, estado, inicio)
+
+    def retomar(self, agente: str, resposta: Any, context_id: str, task_id: Optional[str] = None, callbacks: Optional[list] = None) -> RespostaAgente:
+        inicio = time.perf_counter()
+        estado = self._grafo(agente).invoke(Command(resume=resposta), config=self._config(context_id, callbacks), version="v1")
+        return self._converter(agente, context_id, estado, inicio)
+
+
+class TransporteA2A:
+    nome = "a2a"
+
+    def __init__(self, base_url: Optional[str] = None, timeout: float = 600) -> None:
+        self.base_url = (base_url or os.getenv("FABRICA_A2A_URL", "http://127.0.0.1:2024")).rstrip("/")
+        self.timeout = timeout
+        self._ids: dict[str, str] = {}
+
+    def assistant_id(self, agente: str) -> str:
+        if agente not in self._ids:
+            achados = httpx.post(f"{self.base_url}/assistants/search", json={"graph_id": agente, "limit": 5}, timeout=30).raise_for_status().json()
+            if not achados:
+                raise LookupError(f"Nenhum assistant para o grafo {agente!r} em {self.base_url}")
+            self._ids[agente] = achados[0]["assistant_id"]
+        return self._ids[agente]
+
+    def cartao(self, agente: str) -> dict:
+        return httpx.get(f"{self.base_url}/.well-known/agent-card.json", params={"assistant_id": self.assistant_id(agente)}, timeout=30).raise_for_status().json()
+
+    def _enviar_mensagem(self, agente: str, mensagem: dict) -> dict:
+        corpo = {"jsonrpc": "2.0", "id": uuid.uuid4().hex[:12], "method": "message/send", "params": {"message": mensagem}}
+        return httpx.post(f"{self.base_url}/a2a/{self.assistant_id(agente)}", json=corpo, timeout=self.timeout).raise_for_status().json()
+
+    def _converter(self, agente: str, context_id: str, resposta: dict, inicio: float) -> RespostaAgente:
+        base = {"agente": agente, "context_id": context_id, "duracao_s": round(time.perf_counter() - inicio, 2), "transporte": self.nome}
+        if "error" in resposta:
+            return RespostaAgente(estado="failed", erro=json.dumps(resposta["error"], ensure_ascii=False)[:500], **base)
+        tarefa = resposta.get("result", {})
+        estado = tarefa.get("status", {}).get("state")
+        partes = [p for a in tarefa.get("artifacts", []) for p in a.get("parts", [])]
+        if estado == "input-required":
+            valores = [p["data"].get("value") for p in partes if p.get("kind") == "data" and isinstance(p.get("data"), dict) and "value" in p["data"]]
+            valor = valores[-1] if valores else {}
+            pergunta = valor.get("pergunta") if isinstance(valor, dict) else str(valor)
+            return RespostaAgente(estado="input-required", task_id=tarefa.get("id"), pergunta=pergunta, **base)
+        if estado == "completed":
+            for parte in reversed(partes):
+                if parte.get("kind") == "text":
+                    try:
+                        artefato = json.loads(parte["text"])
+                    except (TypeError, ValueError):
+                        continue
+                    if isinstance(artefato, dict):
+                        return RespostaAgente(estado="completed", task_id=tarefa.get("id"), artefato=artefato, texto=parte["text"][:2000], **base)
+            return RespostaAgente(estado="failed", task_id=tarefa.get("id"), erro="Tarefa concluída sem artefato JSON.", **base)
+        return RespostaAgente(estado="failed", task_id=tarefa.get("id"), erro=f"Estado A2A inesperado: {estado}", **base)
+
+    def enviar(self, agente: str, instrucao: str, tarefa: TarefaA2A, callbacks: Optional[list] = None) -> RespostaAgente:
+        context_id = contexto_a2a(tarefa.demanda_id, agente)
+        mensagem = {"role": "user", "messageId": uuid.uuid4().hex, "contextId": context_id,
+                    "parts": [{"kind": "text", "text": instrucao}, {"kind": "data", "data": {"tarefa": tarefa.model_dump()}}]}
+        inicio = time.perf_counter()
+        try:
+            return self._converter(agente, context_id, self._enviar_mensagem(agente, mensagem), inicio)
+        except httpx.HTTPError as erro:
+            return RespostaAgente(agente=agente, estado="failed", context_id=context_id, erro=f"{type(erro).__name__}: {erro}"[:500], transporte=self.nome)
+
+    def retomar(self, agente: str, resposta: Any, context_id: str, task_id: Optional[str] = None, callbacks: Optional[list] = None) -> RespostaAgente:
+        mensagem = {"role": "user", "messageId": uuid.uuid4().hex, "contextId": context_id, "taskId": task_id,
+                    "parts": [{"kind": "data", "data": {"resume": resposta}}]}
+        inicio = time.perf_counter()
+        return self._converter(agente, context_id, self._enviar_mensagem(agente, mensagem), inicio)
+
+
+def criar_transporte():
+    escolhido = os.getenv("FABRICA_TRANSPORTE", "local").strip().lower()
+    return TransporteA2A() if escolhido == "a2a" else TransporteLocal()
