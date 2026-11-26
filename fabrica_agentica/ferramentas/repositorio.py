@@ -11,9 +11,11 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
+import sys
 import unicodedata
 from pathlib import Path
 from typing import Annotated, Optional
@@ -132,6 +134,25 @@ def _workspace_da_tarefa(tarefa: dict) -> Path:
     return ws
 
 
+def pasta_da_tarefa(tarefa: dict) -> Optional[str]:
+    entradas = (tarefa or {}).get("entradas") or {}
+    projeto = (entradas.get("especificacao") or {}).get("projeto") or (entradas.get("demanda") or {}).get("projeto")
+    return pasta_do_projeto(projeto)
+
+
+def lint(ws: Path, pasta: str) -> list[dict]:
+    """Roda o ruff na pasta do projeto (com a configuração do próprio projeto) e devolve os erros."""
+    alvo = ws / pasta
+    feito = subprocess.run([sys.executable, "-m", "ruff", "check", "--output-format", "json", "--no-cache", "."],
+                           cwd=alvo, capture_output=True, text=True, timeout=120)
+    try:
+        erros = json.loads(feito.stdout or "[]")
+    except ValueError:
+        return [{"arquivo": pasta, "linha": None, "codigo": "ruff", "mensagem": feito.stderr.strip()[:300]}]
+    return [{"arquivo": f"{pasta}/{Path(e['filename']).resolve().relative_to(alvo.resolve())}", "linha": (e.get("location") or {}).get("row"),
+             "codigo": e.get("code"), "mensagem": e.get("message")} for e in erros]
+
+
 # ------------------------------------------------------------------------------- ferramentas de leitura (main do espelho)
 @tool
 def listar_arquivos_repositorio(pasta: str = "") -> str:
@@ -201,5 +222,23 @@ def substituir_trecho_workspace(caminho: str, trecho_atual: str, trecho_novo: st
     return f"Alterado: {caminho}"
 
 
+@tool
+def diff_da_branch(tarefa: Annotated[dict, InjectedState("tarefa")]) -> str:
+    """Mostra o que a branch de trabalho da demanda mudou em relação à main (estatística e patch)."""
+    d = diff(_workspace_da_tarefa(tarefa))
+    return json.dumps({"arquivos": d["arquivos"], "estatistica": d["estatistica"], "patch": d["patch"], "patch_truncado": d["patch_truncado"]}, ensure_ascii=False)
+
+
+@tool
+def analisar_lint_workspace(tarefa: Annotated[dict, InjectedState("tarefa")]) -> str:
+    """Roda o ruff (análise estática exigida pelo MAN-02) na pasta do projeto da demanda e lista os erros."""
+    pasta = pasta_da_tarefa(tarefa)
+    if not pasta:
+        return "Projeto sem repositório no sandbox."
+    erros = lint(_workspace_da_tarefa(tarefa), pasta)
+    return json.dumps({"erros": len(erros), "detalhes": erros[:40]}, ensure_ascii=False)
+
+
 FERRAMENTAS_LEITURA = [listar_arquivos_repositorio, ler_arquivo_repositorio]
+FERRAMENTAS_REVISAO = [diff_da_branch, listar_arquivos_workspace, ler_arquivo_workspace, analisar_lint_workspace]
 FERRAMENTAS_WORKSPACE = [listar_arquivos_workspace, ler_arquivo_workspace, escrever_arquivo_workspace, substituir_trecho_workspace]

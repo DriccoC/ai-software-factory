@@ -118,13 +118,14 @@ def test_ferramentas_de_escrita_nao_saem_do_workspace(sandbox_falso):
 # ------------------------------------------------------------------ supervisor
 def test_supervisor_delega_aos_quatro_especialistas_e_compoe(fabrica):
     r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-fluxo")
-    assert [x["decisao"] for x in r["rotas"]] == ["requisitos", "arquiteto", "estimador", "gerador", "concluir"]
+    # fase 3: o código passa pelo Revisor; a versão demo do Gerador traz um erro de lint na 1ª iteração
+    assert [x["decisao"] for x in r["rotas"]] == ["requisitos", "arquiteto", "estimador", "gerador", "revisor", "gerador", "revisor", "concluir"]
     q = r["quadro"]
     assert all(q[s] for s in ("demanda", "triagem", "especificacao", "arquitetura", "estimativa", "codigo"))
     from fabrica_agentica.grafo.estado import PERMISSOES
 
     assert all(h["autor"] in PERMISSOES[h["secao"]] or "*" in PERMISSOES[h["secao"]] for h in q["historico"])
-    assert [c["agente"] for c in q["custos"]] == ["requisitos", "arquiteto", "estimador", "gerador"]
+    assert [c["agente"] for c in q["custos"]] == ["requisitos", "arquiteto", "estimador", "gerador", "revisor", "gerador", "revisor"]
     assert q["codigo"]["branch"] in r["resposta"] and "Especificação (Requisitos)" in r["resposta"]
 
 
@@ -156,7 +157,9 @@ def test_agent_router_corrige_escolha_nao_executavel(fabrica, monkeypatch):
     r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-router")
     primeira = r["rotas"][0]
     assert primeira["sugerido"] == "gerador" and primeira["decisao"] == "requisitos" and primeira["corrigida"]
-    assert supervisor.executavel("concluir", supervisor.QuadroFabrica(), [])
+    sem_codigo = {"preenchidas": [], "ja_atuaram": [], "tem_repositorio": True, "iteracao": 0, "limite_iteracoes": 3,
+                  "codigo_revisado": False, "codigo_aprovado": None, "aceito_com_ressalvas": False}
+    assert supervisor.executavel("concluir", sem_codigo) and not supervisor.executavel("gerador", sem_codigo)
 
 
 # ------------------------------------------------------------------ transporte A2A (conversão das respostas)

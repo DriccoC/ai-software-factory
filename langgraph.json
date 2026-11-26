@@ -1,11 +1,14 @@
 {
-  "dependencies": ["."],
+  "dependencies": [
+    "."
+  ],
   "graphs": {
     "tech_lead": "./fabrica_agentica/agentes/tech_lead/supervisor.py:grafo",
     "requisitos": "./fabrica_agentica/agentes/requisitos/agente.py:grafo",
     "arquiteto": "./fabrica_agentica/agentes/arquiteto/agente.py:grafo",
     "estimador": "./fabrica_agentica/agentes/estimador/agente.py:grafo",
-    "gerador": "./fabrica_agentica/agentes/gerador/agente.py:grafo"
+    "gerador": "./fabrica_agentica/agentes/gerador/agente.py:grafo",
+    "revisor": "./fabrica_agentica/agentes/revisor/agente.py:grafo"
   },
   "env": ".env"
 }

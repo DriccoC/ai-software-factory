@@ -22,6 +22,7 @@ python-dotenv==1.2.4
 pandas==3.1.1
 streamlit==1.66.1
 pytest==9.2.0
+ruff==0.14.10                   # análise estática usada pelo agente Revisor (MAN-02)
 jupyter==1.1.1
 nbconvert==7.17.2
 ipykernel==7.4.0

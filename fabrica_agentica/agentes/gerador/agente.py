@@ -46,6 +46,9 @@ Regras (MAN-02):
 - Escreva código E testes para cada critério de aceite.
 - Edições pontuais com substituir_trecho_workspace; arquivos novos ou reescritas com escrever_arquivo_workspace.
 - Mexa só na pasta do projeto indicada.
+Skill aplicar_ajustes: a tarefa traz o parecer do Revisor (pareceres.revisor). Corrija TODOS os achados bloqueantes
+e importantes, na ordem, lendo de novo cada arquivo antes de alterar. Não reescreva o que não foi apontado e diga em
+`decisoes` como tratou cada achado (ou por que discordou).
 Fora do seu escopo: rodar os testes (é do QA), fazer commit (o sistema faz ao final) e abrir pull request."""
 
 
@@ -72,7 +75,7 @@ def preparar_workspace(estado: EstadoEspecialista) -> dict:
     branch = repo.nome_branch(demanda_id, demanda.get("texto", "demanda"))
     ws = repo.preparar_workspace(demanda_id, branch)
     if modo_demo():
-        _implementar_demo(ws, pasta, especificacao)
+        _implementar_demo(ws, pasta, especificacao, ajustar=(estado.get("tarefa") or {}).get("skill") == "aplicar_ajustes")
     return {"messages": [HumanMessage(content=f"WORKSPACE PRONTO: branch {branch}; pasta do projeto: {pasta}/. Implemente aqui.")]}
 
 
@@ -80,9 +83,14 @@ def commitar(estado: EstadoEspecialista) -> dict:
     demanda_id, demanda, _ = _dados(estado)
     ws = repo.caminho_workspace(demanda_id)
     resultado = dict(estado.get("resultado") or {})
-    titulo = (resultado.get("resumo") or demanda.get("texto", "implementação"))[:68].rstrip(".")
+    tarefa = estado.get("tarefa") or {}
+    iteracao = (tarefa.get("entradas") or {}).get("iteracao")
+    if tarefa.get("skill") == "aplicar_ajustes":
+        titulo = f"fix: aplica os ajustes da revisão (iteração {iteracao})"
+    else:
+        titulo = "feat: " + (resultado.get("resumo") or demanda.get("texto", "implementação"))[:62].rstrip(".")
     corpo = "\n".join(f"- {d}" for d in resultado.get("decisoes", []))
-    commit = repo.commitar(ws, f"feat: {titulo}\n\n{corpo}\n\nDemanda {demanda_id}. Gerado pelo agente Gerador (AI Software Factory).")
+    commit = repo.commitar(ws, f"{titulo}\n\n{corpo}\n\nDemanda {demanda_id}. Gerado pelo agente Gerador (AI Software Factory).")
     real = repo.diff(ws)
     declarados = set(resultado.get("arquivos_alterados", []))
     resultado.update({
@@ -94,6 +102,7 @@ def commitar(estado: EstadoEspecialista) -> dict:
         "patch": real["patch"],
         "patch_truncado": real["patch_truncado"],
         "workspace": str(ws),
+        "iteracao": iteracao,
     })
     return {"resultado": resultado, "messages": [AIMessage(content=json.dumps(resultado, ensure_ascii=False))]}
 
@@ -107,8 +116,11 @@ grafo = construir().compile()
 
 
 # ------------------------------------------------------------------- modo demonstração (sem chave)
-def _implementar_demo(ws, pasta: str, especificacao: dict) -> None:
-    """Implementação roteirizada: um módulo e um teste que passa, para o fluxo rodar sem LLM."""
+def _implementar_demo(ws, pasta: str, especificacao: dict, ajustar: bool = False) -> None:
+    """Implementação roteirizada: um módulo e um teste que passa, para o fluxo rodar sem LLM.
+
+    A primeira versão traz um import sem uso (ruff F401), de propósito: o Revisor reprova pela análise estática
+    e a versão de ajuste corrige. Assim o laço de reflexão é exercitado de forma determinística no modo demo."""
     historias = (especificacao.get("plano") or {}).get("historias") or [{"titulo": "Funcionalidade demonstrativa"}]
     nome = repo.slug(historias[0]["titulo"], palavras=3).replace("-", "_") or "funcionalidade"
     for sub in ("app", "tests"):  # pastas vazias não vão para o git: garante que existam no clone
@@ -117,7 +129,7 @@ def _implementar_demo(ws, pasta: str, especificacao: dict) -> None:
         """{historias[0]["titulo"]} (gerado em modo demonstração)."""
 
         from __future__ import annotations
-
+        {"" if ajustar else "import os"}
 
         def descrever() -> str:
             return {historias[0]["titulo"]!r}

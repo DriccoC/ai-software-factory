@@ -1,0 +1,98 @@
+"""Fase 3 da etapa 2: Revisor, laço de reflexão Gerador ↔ Revisor, escalonamento e streaming (modo demo)."""
+
+import pytest
+from langgraph.checkpoint.memory import InMemorySaver
+
+from tests.test_fase2_fabrica import DEMANDA_PAGAFACIL, fabrica, sandbox_falso  # noqa: F401  (fixtures)
+
+
+def _situacao(**sobrescritas):
+    base = {"preenchidas": ["especificacao", "arquitetura", "estimativa"], "ja_atuaram": ["requisitos", "arquiteto", "estimador"],
+            "tem_repositorio": True, "iteracao": 0, "limite_iteracoes": 3, "codigo_revisado": False, "codigo_aprovado": None,
+            "aceito_com_ressalvas": False}
+    return base | sobrescritas
+
+
+def test_guardrails_do_roteador():
+    from fabrica_agentica.agentes.tech_lead.supervisor import executavel, precisa_escalar, proximo_padrao
+
+    s = _situacao()
+    assert proximo_padrao(s) == "gerador" and not executavel("revisor", s)
+    com_codigo = _situacao(preenchidas=["especificacao", "arquitetura", "estimativa", "codigo"], ja_atuaram=[*s["ja_atuaram"], "gerador"], iteracao=1)
+    assert not executavel("concluir", com_codigo) and proximo_padrao(com_codigo) == "revisor"  # não conclui sem revisão
+    reprovado = com_codigo | {"codigo_revisado": True, "codigo_aprovado": False}
+    assert executavel("gerador", reprovado) and not executavel("concluir", reprovado)
+    no_limite = reprovado | {"iteracao": 3}
+    assert not executavel("gerador", no_limite) and precisa_escalar(no_limite)
+    assert executavel("concluir", com_codigo | {"codigo_revisado": True, "codigo_aprovado": True})
+
+
+def test_revisor_reprova_pelo_lint_mesmo_quando_o_modelo_aprova(sandbox_falso, banco_temporario):
+    from fabrica_agentica.a2a.transporte import TransporteLocal
+    from fabrica_agentica.agentes.base.contrato import TarefaA2A
+
+    t = TransporteLocal(checkpointer=InMemorySaver())
+    especificacao = {"projeto": "PagaFacil", "plano": {"historias": [{"titulo": "Como operador, quero estornar um pagamento, para devolver o valor"}]}}
+    entradas = {"demanda": {"texto": DEMANDA_PAGAFACIL, "projeto": "PagaFacil"}, "especificacao": especificacao, "iteracao": 1}
+    codigo = t.enviar("gerador", "Implemente.", TarefaA2A(demanda_id="d-rev", skill="implementar_spec", entradas=entradas)).artefato
+    parecer = t.enviar("revisor", "Revise.", TarefaA2A(demanda_id="d-rev", skill="revisar_diff", entradas={**entradas, "codigo": codigo})).artefato
+    assert parecer["aprovado"] is False and parecer["aprovacao_corrigida_pelo_lint"] is True
+    assert parecer["lint"]["erros"] >= 1 and any(a["regra"].startswith("ruff F401") for a in parecer["achados"])
+
+
+def test_laco_de_reflexao_converge_na_segunda_iteracao(fabrica):
+    r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-laco")
+    assert [(x["decisao"], x["skill"]) for x in r["rotas"]][3:] == [
+        ("gerador", "implementar_spec"), ("revisor", "revisar_diff"), ("gerador", "aplicar_ajustes"), ("revisor", "revisar_diff"), ("concluir", "")]
+    revisoes = fabrica.estado("t-laco")["revisoes"]
+    assert [(v["iteracao"], v["aprovado"]) for v in revisoes] == [(1, False), (2, True)]
+    assert revisoes[0]["bloqueantes"] >= 1 and revisoes[1]["bloqueantes"] == 0
+    assert "aprovado na iteração 2" in r["resposta"]
+
+
+@pytest.fixture()
+def gerador_que_nao_corrige(monkeypatch):
+    from fabrica_agentica.agentes.gerador import agente as gerador
+
+    original = gerador._implementar_demo
+    monkeypatch.setattr(gerador, "_implementar_demo", lambda ws, pasta, esp, ajustar=False: original(ws, pasta, esp, ajustar=False))
+
+
+def test_escala_ao_humano_depois_de_tres_iteracoes(fabrica, gerador_que_nao_corrige):
+    r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-escala")
+    assert r["pendente"]["tipo"] == "escalonamento" and r["pendente"]["bloqueantes"]
+    assert [x["decisao"] for x in r["rotas"]].count("gerador") == 3 and r["rotas"][-1]["decisao"] == "escalar"
+
+    r = fabrica.responder("t-escala", {"escolha": "mais_uma_iteracao"})  # a pessoa concede mais uma rodada
+    assert r["pendente"]["tipo"] == "escalonamento" and [x["decisao"] for x in r["rotas"]].count("gerador") == 4
+
+    r = fabrica.responder("t-escala", "aceitar")
+    assert not r["pendente"] and "a pessoa escolheu \"aceitar\"" in r["resposta"]
+    assert r["quadro"]["aprovacoes"][-1] == {"tipo": "escalonamento", "escolha": "aceitar", "iteracao": 4}
+
+
+def test_roteador_nao_conclui_sem_revisao(fabrica, monkeypatch):
+    from fabrica_agentica.agentes.tech_lead import supervisor
+    from fabrica_agentica.demo import roteiro
+
+    original = roteiro.ESTRUTURADORES["DecisaoRoteamento"]
+
+    def conclui_cedo(texto):
+        resposta = original(texto)
+        return {**resposta, "proximo": "concluir", "skill": ""} if resposta["proximo"] == "revisor" else resposta
+
+    monkeypatch.setitem(roteiro.ESTRUTURADORES, "DecisaoRoteamento", conclui_cedo)
+    r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-cedo")
+    corrigidas = [x for x in r["rotas"] if x["corrigida"]]
+    assert corrigidas and all(x["sugerido"] == "concluir" and x["decisao"] == "revisor" for x in corrigidas)
+    assert supervisor.LIMITE_ITERACOES == 3
+
+
+def test_streaming_mostra_supervisor_e_especialistas(fabrica):
+    eventos = list(fabrica.transmitir("t-stream", mensagem=DEMANDA_PAGAFACIL))
+    tipos = {tipo for tipo, _ in eventos}
+    assert tipos == {"supervisor", "especialista", "fim"} and eventos[-1][0] == "fim"
+    roteamentos = [ev["detalhe"] for tipo, ev in eventos if tipo == "supervisor" and ev["titulo"] == "Agent Router"]
+    assert roteamentos[0].startswith("→ requisitos") and roteamentos[-1] == "→ concluir"
+    assert any(ev["agente"] == "revisor" and "artefato pronto" in ev["detalhe"] for tipo, ev in eventos if tipo == "especialista")
+    assert eventos[-1][1]["resposta"].startswith("**Demanda**")

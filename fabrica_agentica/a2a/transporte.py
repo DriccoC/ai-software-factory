@@ -20,7 +20,7 @@ import os
 import sqlite3
 import time
 import uuid
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import httpx
 from langchain_core.messages import HumanMessage
@@ -30,7 +30,7 @@ from langgraph.types import Command
 from fabrica_agentica.agentes.base.contrato import RespostaAgente, TarefaA2A, contexto_a2a
 from fabrica_agentica.config import DADOS
 
-ESPECIALISTAS = ["requisitos", "arquiteto", "estimador", "gerador"]
+ESPECIALISTAS = ["requisitos", "arquiteto", "estimador", "gerador", "revisor"]
 CAMINHO_CHECKPOINTS_AGENTES = DADOS / "checkpoints_agentes.db"
 
 
@@ -66,20 +66,36 @@ class TransporteLocal:
             return RespostaAgente(estado="completed", artefato=estado["resultado"], texto=json.dumps(estado["resultado"], ensure_ascii=False)[:2000], **base)
         return RespostaAgente(estado="failed", erro="O especialista terminou sem artefato.", **base)
 
-    def enviar(self, agente: str, instrucao: str, tarefa: TarefaA2A, callbacks: Optional[list] = None) -> RespostaAgente:
+    def _executar(self, agente: str, entrada: Any, context_id: str, callbacks: Optional[list], ao_evento: Optional[Callable]) -> dict:
+        """Roda o subgrafo em modo stream ("updates") e repassa cada passo a `ao_evento`."""
+        grafo, config = self._grafo(agente), self._config(context_id, callbacks)
+        for parte in grafo.stream(entrada, config=config, stream_mode="updates"):
+            for no, atualizacao in parte.items():
+                if ao_evento and no != "__interrupt__":
+                    ao_evento(evento_de_passo(no, atualizacao))
+        foto = grafo.get_state(config)
+        estado = dict(foto.values)
+        interrupcoes = [i for tarefa in foto.tasks for i in tarefa.interrupts]
+        if interrupcoes:
+            estado["__interrupt__"] = interrupcoes
+        return estado
+
+    def enviar(self, agente: str, instrucao: str, tarefa: TarefaA2A, callbacks: Optional[list] = None,
+               ao_evento: Optional[Callable] = None) -> RespostaAgente:
         context_id = contexto_a2a(tarefa.demanda_id, agente)
         inicio = time.perf_counter()
         try:
-            estado = self._grafo(agente).invoke({"messages": [HumanMessage(content=instrucao)], "tarefa": tarefa.model_dump()},
-                                                config=self._config(context_id, callbacks), version="v1")
+            estado = self._executar(agente, {"messages": [HumanMessage(content=instrucao)], "tarefa": tarefa.model_dump()},
+                                    context_id, callbacks, ao_evento)
         except Exception as erro:  # o supervisor decide o que fazer com a falha
             return RespostaAgente(agente=agente, estado="failed", context_id=context_id, erro=f"{type(erro).__name__}: {erro}"[:500],
                                   duracao_s=round(time.perf_counter() - inicio, 2), transporte=self.nome)
         return self._converter(agente, context_id, estado, inicio)
 
-    def retomar(self, agente: str, resposta: Any, context_id: str, task_id: Optional[str] = None, callbacks: Optional[list] = None) -> RespostaAgente:
+    def retomar(self, agente: str, resposta: Any, context_id: str, task_id: Optional[str] = None, callbacks: Optional[list] = None,
+                ao_evento: Optional[Callable] = None) -> RespostaAgente:
         inicio = time.perf_counter()
-        estado = self._grafo(agente).invoke(Command(resume=resposta), config=self._config(context_id, callbacks), version="v1")
+        estado = self._executar(agente, Command(resume=resposta), context_id, callbacks, ao_evento)
         return self._converter(agente, context_id, estado, inicio)
 
 
@@ -102,9 +118,34 @@ class TransporteA2A:
     def cartao(self, agente: str) -> dict:
         return httpx.get(f"{self.base_url}/.well-known/agent-card.json", params={"assistant_id": self.assistant_id(agente)}, timeout=30).raise_for_status().json()
 
-    def _enviar_mensagem(self, agente: str, mensagem: dict) -> dict:
-        corpo = {"jsonrpc": "2.0", "id": uuid.uuid4().hex[:12], "method": "message/send", "params": {"message": mensagem}}
-        return httpx.post(f"{self.base_url}/a2a/{self.assistant_id(agente)}", json=corpo, timeout=self.timeout).raise_for_status().json()
+    def _enviar_mensagem(self, agente: str, mensagem: dict, ao_evento: Optional[Callable] = None) -> dict:
+        url = f"{self.base_url}/a2a/{self.assistant_id(agente)}"
+        if ao_evento is None:
+            corpo = {"jsonrpc": "2.0", "id": uuid.uuid4().hex[:12], "method": "message/send", "params": {"message": mensagem}}
+            return httpx.post(url, json=corpo, timeout=self.timeout).raise_for_status().json()
+        # message/stream: eventos SSE (task, status-update, artifact-update) remontados numa tarefa final
+        corpo = {"jsonrpc": "2.0", "id": uuid.uuid4().hex[:12], "method": "message/stream", "params": {"message": mensagem}}
+        tarefa: dict = {"artifacts": [], "status": {}}
+        with httpx.stream("POST", url, json=corpo, timeout=self.timeout, headers={"Accept": "text/event-stream"}) as r:
+            r.raise_for_status()
+            for linha in r.iter_lines():
+                if not linha.startswith("data:"):
+                    continue
+                evento = json.loads(linha[5:].strip())
+                if "error" in evento:
+                    return evento
+                resultado = evento.get("result", {})
+                tipo = resultado.get("kind")
+                if tipo == "task":
+                    tarefa.update({k: v for k, v in resultado.items() if k in ("id", "contextId", "status")})
+                    tarefa["artifacts"] += resultado.get("artifacts") or []
+                elif tipo == "status-update":
+                    tarefa["status"] = resultado.get("status", {})
+                    tarefa.setdefault("id", resultado.get("taskId"))
+                elif tipo == "artifact-update":
+                    tarefa["artifacts"].append(resultado.get("artifact", {}))
+                ao_evento({"no": "a2a", "detalhe": f"{tipo}: {(resultado.get('status') or {}).get('state', '')}".rstrip(": ")})
+        return {"result": tarefa}
 
     def _converter(self, agente: str, context_id: str, resposta: dict, inicio: float) -> RespostaAgente:
         base = {"agente": agente, "context_id": context_id, "duracao_s": round(time.perf_counter() - inicio, 2), "transporte": self.nome}
@@ -130,21 +171,34 @@ class TransporteA2A:
             return RespostaAgente(estado="failed", task_id=tarefa.get("id"), erro="Tarefa concluída sem artefato JSON.", **base)
         return RespostaAgente(estado="failed", task_id=tarefa.get("id"), erro=f"Estado A2A inesperado: {estado}", **base)
 
-    def enviar(self, agente: str, instrucao: str, tarefa: TarefaA2A, callbacks: Optional[list] = None) -> RespostaAgente:
+    def enviar(self, agente: str, instrucao: str, tarefa: TarefaA2A, callbacks: Optional[list] = None,
+               ao_evento: Optional[Callable] = None) -> RespostaAgente:
         context_id = contexto_a2a(tarefa.demanda_id, agente)
         mensagem = {"role": "user", "messageId": uuid.uuid4().hex, "contextId": context_id,
                     "parts": [{"kind": "text", "text": instrucao}, {"kind": "data", "data": {"tarefa": tarefa.model_dump()}}]}
         inicio = time.perf_counter()
         try:
-            return self._converter(agente, context_id, self._enviar_mensagem(agente, mensagem), inicio)
+            return self._converter(agente, context_id, self._enviar_mensagem(agente, mensagem, ao_evento), inicio)
         except httpx.HTTPError as erro:
             return RespostaAgente(agente=agente, estado="failed", context_id=context_id, erro=f"{type(erro).__name__}: {erro}"[:500], transporte=self.nome)
 
-    def retomar(self, agente: str, resposta: Any, context_id: str, task_id: Optional[str] = None, callbacks: Optional[list] = None) -> RespostaAgente:
+    def retomar(self, agente: str, resposta: Any, context_id: str, task_id: Optional[str] = None, callbacks: Optional[list] = None,
+                ao_evento: Optional[Callable] = None) -> RespostaAgente:
         mensagem = {"role": "user", "messageId": uuid.uuid4().hex, "contextId": context_id, "taskId": task_id,
                     "parts": [{"kind": "data", "data": {"resume": resposta}}]}
         inicio = time.perf_counter()
-        return self._converter(agente, context_id, self._enviar_mensagem(agente, mensagem), inicio)
+        return self._converter(agente, context_id, self._enviar_mensagem(agente, mensagem, ao_evento), inicio)
+
+
+def evento_de_passo(no: str, atualizacao: Any) -> dict:
+    """Resumo legível de um passo do especialista, para a interface acompanhar em tempo real."""
+    mensagens = (atualizacao or {}).get("messages") or [] if isinstance(atualizacao, dict) else []
+    chamadas = [tc["name"] for m in mensagens for tc in (getattr(m, "tool_calls", None) or [])]
+    if chamadas:
+        return {"no": no, "detalhe": "chamando " + ", ".join(chamadas)}
+    nomes = {"receber_tarefa": "tarefa recebida", "entregar": "artefato pronto", "pos_entrega": "conferência final",
+             "ferramentas": "ferramentas executadas", "raciocinar": "raciocinando"}
+    return {"no": no, "detalhe": nomes.get(no, no)}
 
 
 def criar_transporte():

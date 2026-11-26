@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import sqlite3
 import time
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
-from fabrica_agentica.agentes.tech_lead.supervisor import construir_supervisor
+from fabrica_agentica.agentes.tech_lead.supervisor import construir_supervisor, evento_do_supervisor
 from fabrica_agentica.config import DADOS, texto_de
 
 CAMINHO_CHECKPOINTS_FABRICA = DADOS / "checkpoints_fabrica.db"
@@ -51,3 +51,25 @@ class Fabrica:
         inicio = time.perf_counter()
         estado = self.grafo.invoke(Command(resume=resposta), config=self._config(thread_id, callbacks), version="v1")
         return self._resultado(estado, inicio)
+
+    def transmitir(self, thread_id: str, mensagem: Optional[str] = None, resposta: Any = None,
+                   callbacks: Optional[list] = None) -> Iterator[tuple[str, dict]]:
+        """Executa em streaming: gera ("supervisor", evento) e ("especialista", evento) enquanto trabalha e,
+        no fim, ("fim", resultado). Com `mensagem`, começa um turno; sem ela, retoma com `resposta`."""
+        inicio = time.perf_counter()
+        config = self._config(thread_id, callbacks)
+        entrada = {"messages": [HumanMessage(content=mensagem)]} if mensagem is not None else Command(resume=resposta)
+        for modo, parte in self.grafo.stream(entrada, config=config, stream_mode=["updates", "custom"]):
+            if modo == "custom":
+                yield "especialista", parte
+                continue
+            for no, atualizacao in parte.items():
+                evento = evento_do_supervisor(no, atualizacao) if no != "__interrupt__" else None
+                if evento:
+                    yield "supervisor", evento
+        foto = self.grafo.get_state(config)
+        estado = dict(foto.values)
+        interrupcoes = [i for tarefa in foto.tasks for i in tarefa.interrupts]
+        if interrupcoes:
+            estado["__interrupt__"] = interrupcoes
+        yield "fim", self._resultado(estado, inicio)
