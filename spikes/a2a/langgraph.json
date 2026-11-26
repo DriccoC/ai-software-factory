@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "eco": "./grafos.py:eco",
+    "pergunta": "./grafos.py:pergunta"
+  }
+}

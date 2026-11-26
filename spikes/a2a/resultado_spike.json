@@ -1,0 +1,107 @@
+{
+  "servidor": "http://127.0.0.1:2024",
+  "assistants": {
+    "pergunta": "c3bcd03c-e1fb-508b-b3f7-a0e0752dfd6b",
+    "eco": "351c60ff-cc7e-5743-8921-54a06f8620da"
+  },
+  "verificacoes": {
+    "agent_card": {
+      "name": "eco",
+      "url": "http://127.0.0.1:2024/a2a/351c60ff-cc7e-5743-8921-54a06f8620da",
+      "streaming": true,
+      "protocolos": [
+        {
+          "url": "http://127.0.0.1:2024/a2a/351c60ff-cc7e-5743-8921-54a06f8620da",
+          "protocolBinding": "JSONRPC",
+          "protocolVersion": "1.0"
+        }
+      ],
+      "skills": [
+        {
+          "id": "351c60ff-cc7e-5743-8921-54a06f8620da-main",
+          "name": "eco Capabilities",
+          "description": "eco assistant",
+          "tags": [
+            "assistant",
+            "langgraph"
+          ],
+          "examples": [],
+          "inputModes": [
+            "application/json",
+            "text/plain"
+          ],
+          "outputModes": [
+            "application/json",
+            "text/plain"
+          ],
+          "metadata": {
+            "inputSchema": {
+              "required": [
+                "messages"
+              ],
+              "properties": [
+                "messages",
+                "tarefa"
+              ],
+              "supportsA2A": true
+            }
+          }
+        }
+      ]
+    },
+    "send_text_e_data": {
+      "kind": "task",
+      "estado": "completed",
+      "taskId": "48c47a03-46e1-5f2b-bb84-74cdd0ffaed9:01a21837-56d5-77fb-8f26-f6c48ee6194a",
+      "contextId": "48c47a03-46e1-5f2b-bb84-74cdd0ffaed9",
+      "artefatos": [
+        "{\"agente\": \"eco\", \"recebido\": {\"tipo\": \"human\", \"content\": \"Especifique a demanda.\", \"tarefa\": {\"skill\": \"especificar_demanda\", \"projeto\": \"Portal\", \"pontos_max\": 8}}}"
+      ],
+      "erro": null,
+      "duracao_s": 0.182
+    },
+    "stream": {
+      "eventos": 4,
+      "tipos": [
+        "task",
+        "status-update",
+        "artifact-update",
+        "status-update"
+      ],
+      "estados": [
+        "submitted",
+        "working",
+        "completed"
+      ]
+    },
+    "input_required": {
+      "kind": "task",
+      "estado": "input-required",
+      "taskId": "567f4b66-10e9-58c1-b517-9cd92805f5bb:01a21837-57ac-73de-8ac8-f209221c3e7f",
+      "contextId": "567f4b66-10e9-58c1-b517-9cd92805f5bb",
+      "artefatos": [
+        {
+          "id": "436fe161d6592c6101de3277e50678b9",
+          "value": {
+            "pergunta": "Qual é o projeto: Portal, PagaFacil ou AppCampo?"
+          }
+        }
+      ],
+      "erro": null
+    },
+    "retomada_com_resume": {
+      "kind": "task",
+      "estado": "completed",
+      "taskId": "567f4b66-10e9-58c1-b517-9cd92805f5bb:01a21837-57ac-73de-8ac8-f209221c3e7f",
+      "contextId": "567f4b66-10e9-58c1-b517-9cd92805f5bb",
+      "artefatos": [
+        "Projeto recebido: Portal"
+      ],
+      "erro": null
+    },
+    "contextId_nao_uuid": {
+      "code": -32603,
+      "message": "Internal server error"
+    }
+  }
+}

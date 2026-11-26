@@ -13,7 +13,7 @@ Este planejamento segue as 6 fases do [Plano de Evolução](plano-evolucao.md) e
 | Total no sistema final | 13 agentes, cada um publicado como *assistant* no LangGraph Agent Server |
 | Comunicação agente ↔ agente | A2A (JSON-RPC, `message/send` e `message/stream`) pelo endpoint nativo `/a2a/{assistant_id}` do Agent Server |
 | Comunicação agente ↔ ferramenta | MCP (3 servidores: backlog, GitHub, conhecimento) |
-| Infraestrutura | Tudo local em Docker: Agent Server, Postgres e Redis, Supabase com PGVector e sandbox de testes |
+| Infraestrutura | Tudo local: Agent Server pelo `langgraph dev` (conta gratuita do LangSmith, sem licença), Supabase com PGVector e sandbox de testes em Docker |
 | Código gerado | Branches e PRs reais no repositório `DriccoC/fabrica-agentica-sandbox`, sempre depois de aprovação humana |
 | Fases | 8: as 6 do plano de evolução e mais 2 exigidas pelo enunciado (redesenho pattern-first e entregáveis) |
 | Marco do MVP | 04/12, ao fim da fase 3 |
@@ -22,7 +22,7 @@ Este planejamento segue as 6 fases do [Plano de Evolução](plano-evolucao.md) e
 
 1. Cada agente é um *assistant* próprio no Agent Server, com Agent Card e endpoint A2A nativos.
 2. O plano cobre os 10 especialistas do plano de evolução, com um ponto de corte definido no MVP.
-3. A produção roda local em Docker, com custo zero e reprodutível pelo professor.
+3. A produção roda local, com custo zero e reprodutível pelo professor. Atualização de 26/11: a conta do LangSmith é gratuita, e o Agent Server em Docker (`langgraph up`) exige plano Plus. Por isso o Agent Server roda com `langgraph dev`, e o Docker fica para o Supabase e o sandbox.
 4. O Gerador abre PRs reais no repositório sandbox.
 
 ### Ajustes em relação ao plano de evolução
@@ -44,7 +44,7 @@ flowchart LR
     U(["Pessoa usuária"]) --> UI["Streamlit<br/>chat · progresso por agente · aprovações"]
     UI -->|"LangGraph SDK: threads, runs, stream"| TL
 
-    subgraph AS["LangGraph Agent Server (Docker)"]
+    subgraph AS["LangGraph Agent Server (langgraph dev)"]
         TL["Tech Lead<br/>supervisor"]
         subgraph ESP["Especialistas autônomos: 1 assistant, 1 Agent Card e 1 endpoint /a2a cada"]
             REQ["Requisitos"]
@@ -69,7 +69,7 @@ flowchart LR
     ESP -->|MCP| MCP
     TL -->|MCP| M1
 
-    PG[("Postgres + Redis<br/>checkpoints, store, filas de runs")]
+    PG[("Persistência do Agent Server<br/>threads, checkpoints, filas de runs")]
     SB[("Supabase + PGVector<br/>MAN-01 a MAN-07 e código")]
     SX["Sandbox Docker<br/>sem rede, com timeout"]
     GH["GitHub<br/>fabrica-agentica-sandbox"]
@@ -386,7 +386,7 @@ Objetivo do plano: adicionar human-in-the-loop, memória, MCP e o agente de Entr
 
 Objetivo do plano: montar o dataset de casos, ativar o Avaliador e comparar com o agente único. Mais a infraestrutura de produção do bloco 4.
 
-- F6.1 Deployment local em Docker: `langgraph build` e `langgraph up` (ou `docker-compose`) com Agent Server, Postgres e Redis. Usar assistants, threads e runs pela API.
+- F6.1 Deployment local: Agent Server com `langgraph dev` (persistência em disco), usando assistants, threads, runs e A2A pela API. Gerar também a imagem de produção com `langgraph build`, para mostrar que o sistema está pronto para implantação. Rodar essa imagem exige licença (plano Plus do LangSmith), por isso ela não é o caminho principal.
 - F6.2 Supabase local (Supabase CLI) com PGVector. Migrar o índice FAISS do manual para lá e indexar o código do sandbox para o RAG do Gerador e do Arquiteto.
 - F6.3 LangSmith em todo o sistema: o `contextId` do A2A vira thread no tracing, com uma tag por agente.
 - F6.4 Dataset `fabrica-demandas` com cerca de 20 demandas: casos com duplicidade conhecida, demandas simples e médias, uma dependência com CVE plantada e uma demanda ambígua (que gera `input-required`).
@@ -474,7 +474,7 @@ Tech Lead, Requisitos, Gerador, Revisor, QA, Segurança, Auditor e os dois coord
 | 3 | Checkpoint humano (interrupt, authorize e resume) | F5.1 | H1 e H2 em execução real |
 | 3 | Double-texting | F5.6 | teste com mensagem sobreposta |
 | 3 | Guardrails e riscos específicos | F5.8 e F5.9 | guardrail acionado e análise |
-| 4 | Deployment no LangGraph Platform | F6.1 | `langgraph up`, assistants, threads e runs |
+| 4 | Deployment no LangGraph Platform | F6.1 | Agent Server (`langgraph dev`) com assistants, threads e runs; imagem gerada com `langgraph build` |
 | 4 | LangSmith | F6.3 | projeto de tracing |
 | 4 | Supabase com PGVector | F6.2 | RAG migrado |
 | 4 | Dataset e avaliadores multiagente | F6.4 e F6.5 | experimento no LangSmith |
@@ -492,7 +492,7 @@ Tech Lead, Requisitos, Gerador, Revisor, QA, Segurança, Auditor e os dois coord
 ```
 ai-software-factory/
 ├── langgraph.json                 # 11 grafos (13 na fase 7), um por agente
-├── docker-compose.yml             # Agent Server, Postgres, Redis, servidores MCP
+├── docker-compose.yml             # servidores MCP e sandbox de testes (Supabase sobe pelo CLI)
 ├── supabase/                      # configuração do Supabase local (CLI)
 ├── fabrica_agentica/
 │   ├── agentes/
@@ -522,7 +522,8 @@ ai-software-factory/
 | Latência e custo de cerca de 10 saltos A2A por demanda | Médio | Haiku nos agentes simples, orçamento por demanda, paralelismo e cache |
 | Recursos da máquina (Agent Server, Postgres, Redis, Supabase e sandbox) | Médio | `langgraph dev` em memória no dia a dia; Docker completo só nas fases 6 a 8 |
 | Código gerado inseguro | Alto | Sandbox sem rede, agente Segurança, H2 antes do PR e repositório sandbox isolado |
-| Agent Server local exigir licença ou chave | Baixo | Verificar no spike F1.6; `langgraph dev` atende ao "pronto para implantação" |
+| Agent Server em Docker exige licença (plano Plus); a conta é gratuita | Resolvido em 26/11 | Agent Server com `langgraph dev`, mais imagem gerada com `langgraph build` |
+| O double-texting (`multitask_strategy`) é recurso do LangSmith Deployment | Médio | Validar no `langgraph dev` na F5.6; se faltar, implementar a estratégia no supervisor (fila por thread) |
 
 ## 9. Pré-requisitos e pendências
 

@@ -9,6 +9,7 @@ langchain-huggingface==1.2.3    # embeddings locais
 langchain-text-splitters
 langgraph==1.2.20
 langgraph-checkpoint-sqlite
+langgraph-cli[inmem]==0.4.44   # Agent Server local (langgraph dev): assistants, threads, runs e A2A
 langsmith==0.14.17
 faiss-cpu==1.15.1
 sentence-transformers==6.2.0

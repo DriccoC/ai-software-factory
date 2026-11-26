@@ -1,0 +1,504 @@
+{
+  "provedor": "anthropic",
+  "gerado_em": "2026-11-26 11:29",
+  "por_arquitetura": {
+    "react": {
+      "execucoes": 10,
+      "corretas": 10,
+      "latencia_media_s": 10.1,
+      "chamadas_llm_media": 2.7,
+      "ferramentas_media": 3.6,
+      "tokens_medio": 18500
+    },
+    "react_primeira_fixa": {
+      "execucoes": 2,
+      "corretas": 2,
+      "latencia_media_s": 23.4,
+      "chamadas_llm_media": 5.0,
+      "ferramentas_media": 8.0,
+      "tokens_medio": 38610
+    },
+    "plan_execute": {
+      "execucoes": 10,
+      "corretas": 10,
+      "latencia_media_s": 44.5,
+      "chamadas_llm_media": 10.4,
+      "ferramentas_media": 5.9,
+      "tokens_medio": 55412
+    }
+  },
+  "so_planejamento": {
+    "react": {
+      "execucoes": 2,
+      "corretas": 2,
+      "latencia_media_s": 27.1,
+      "chamadas_llm_media": 5.0,
+      "ferramentas_media": 11.0,
+      "tokens_medio": 42526
+    },
+    "react_primeira_fixa": {
+      "execucoes": 2,
+      "corretas": 2,
+      "latencia_media_s": 23.4,
+      "chamadas_llm_media": 5.0,
+      "ferramentas_media": 8.0,
+      "tokens_medio": 38610
+    },
+    "plan_execute": {
+      "execucoes": 2,
+      "corretas": 2,
+      "latencia_media_s": 113.4,
+      "chamadas_llm_media": 21.0,
+      "ferramentas_media": 18.0,
+      "tokens_medio": 141389
+    }
+  },
+  "execucoes": [
+    {
+      "caso": "capacidade",
+      "arquitetura": "react",
+      "resposta": "**O saldo da sprint 13 do Portal é de 14 pontos.** Esse valor vem de `calcular_capacidade_sprint` (MAN-06 §3).\n\n- **Período:** 09/11/2026 a 20/11/2026, com 9 dias úteis. O dia 20/11 (Consciência Negra) é feriado e foi descontado (BrasilAPI).\n- **Capacidade bruta:** 31,25 pontos.\n- **Reserva de 20% para defeitos:** 6,25 pontos.\n- **Capacidade líquida:** 25 pontos.\n- **Já comprometido:** 11 pontos.\n- **Saldo disponível:** 25 − 11 = **14 pontos**.\n\n**Contribuição por integrante** (dias disponíveis × fator de foco):\n\n| Integrante | Dias disponíveis | Fator de foco | Pontos |\n|---|---|---|---|\n| Ana Souza | 9 | 0,7 | 6,3 |\n| Bruno Lima | 7 | 0,8 | 5,6 |\n| Carla Mendes | 9 | 0,8 | 7,2 |\n| Diego Rocha | 9 | 0,6 | 5,4 |\n| Eduarda Nunes | 9 | 0,75 | 6,75 |\n\nBruno tem 2 dias de ausência, e por isso conta com 7 dias.\n\nSe quiser, simulo a saída de alguém da sprint ou verifico se uma história específica cabe no saldo.",
+      "ferramentas": [
+        "calcular_capacidade_sprint"
+      ],
+      "duracao_s": 7.41,
+      "chamadas_llm": 2,
+      "tokens": 11474,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "capacidade",
+      "arquitetura": "plan_execute",
+      "resposta": "**Conclusão:** o saldo da sprint 13 do Portal é de **14 pontos**: capacidade líquida de 25 pontos menos 11 já comprometidos (fonte: calcular_capacidade_sprint, MAN-06 §3).\n\n**Fundamentos**\n- **Período e dias úteis:** a sprint vai de 09/11 a 20/11/2026 e tem 10 dias úteis. O feriado de 20/11 (Consciência Negra, sexta-feira) é descontado e restam 9 dias úteis. O feriado de 15/11 cai num domingo e não afeta o cálculo (fonte: BrasilAPI; MAN-06 §1).\n- **Equipe e ausências:** 5 integrantes. Só Bruno tem ausência, de 2 dias (fonte: backlog SQL).\n- **Capacidade bruta:** 31,25 pontos. Ana 9 dias × 0,70 = 6,30. Bruno 7 × 0,80 = 5,60. Carla 9 × 0,80 = 7,20. Diego 9 × 0,60 = 5,40. Eduarda 9 × 0,75 = 6,75 (fonte: MAN-06 §3; backlog SQL).\n- **Reserva de 20% para defeitos e imprevistos:** 6,25 pontos. A capacidade líquida é 80% da bruta, arredondada para baixo: 25 pontos (fonte: MAN-06 §3).\n- **Pontos comprometidos:** 11, somando as histórias já alocadas à sprint (fonte: backlog SQL).\n- **Saldo:** 25 − 11 = 14 pontos (fonte: calcular_capacidade_sprint).\n\n**Premissas:** 1 ponto por dia ideal, com os fatores de foco por integrante conforme o backlog. A sprint está com status planejada, então ausências ou mudanças de escopo posteriores alteram o saldo. Não há dado ausente.",
+      "ferramentas": [
+        "buscar_manual_engenharia",
+        "consultar_backlog_sql",
+        "consultar_backlog_sql",
+        "consultar_feriados",
+        "calcular_capacidade_sprint"
+      ],
+      "plano": [
+        "Buscar no Manual de Engenharia (MAN-06) a fórmula de capacidade da sprint e os parâmetros exigidos (dias úteis, feriados, equipe, fator de foco).",
+        "Consultar o backlog via SQL (SELECT) para obter as datas de início e fim da sprint 13 do Portal, os membros alocados (com dias de ausência e fator de foco) e a soma dos pontos das histórias comprometidas.",
+        "Consultar os feriados nacionais de 2026 (BrasilAPI) para identificar os que caem em dias úteis entre 2026-11-09 e 2026-11-20, verificando em especial 2026-11-20 (Consciência Negra).",
+        "Executar calcular_capacidade_sprint (projeto Portal, sprint 13) com os dados já obtidos: 9 dias úteis (10 menos o feriado de 20/11/2026), equipe de 5 integrantes com fatores de foco Ana 0,70, Bruno 0,80, Carla 0,80, Diego 0,60 e Eduarda 0,75, e ausências de 2 dias só para Bruno. Aplicar a fórmula do MAN-06 §3: soma de (dias úteis − ausências) × fator de foco, e capacidade líquida = 80% da bruta arredondada para baixo."
+      ],
+      "duracao_s": 51.57,
+      "chamadas_llm": 13,
+      "tokens": 62304,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "simulacao",
+      "arquitetura": "react",
+      "resposta": "**Sem o Bruno, o saldo da sprint 13 do Portal fica em 9 pontos.** Com ele, o saldo é de 14 pontos, então a saída reduz 5 pontos.\n\n| | Com Bruno | Sem Bruno |\n|---|---|---|\n| Capacidade bruta | 31,25 | 25,65 |\n| Reserva de 20% para defeitos | 6,25 | 5,13 |\n| Capacidade líquida | 25 | 20 |\n| Pontos já comprometidos | 11 | 11 |\n| **Saldo disponível** | **14** | **9** |\n\n- O Bruno Lima contribuía com 5,6 pontos brutos: 7 dias disponíveis e fator de foco 0,8.\n- A sprint vai de 09/11 a 20/11/2026 e tem 9 dias úteis. O dia 20/11 (Consciência Negra) foi descontado como feriado.\n- Fontes: calcular_capacidade_sprint (MAN-06 §3) e BrasilAPI para o feriado.\n\nSe quiser, posso verificar se alguma nova história cabe nesses 9 pontos.",
+      "ferramentas": [
+        "calcular_capacidade_sprint",
+        "calcular_capacidade_sprint"
+      ],
+      "duracao_s": 4.66,
+      "chamadas_llm": 2,
+      "tokens": 12116,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "simulacao",
+      "arquitetura": "plan_execute",
+      "resposta": "**Conclusão:** sem o Bruno, a sprint 13 do Portal fica com **20 pontos de capacidade líquida**. Como 11 pontos já estão comprometidos, o **saldo livre é de 9 pontos**. Com a equipe completa, a capacidade líquida é 25 e o saldo é 14, então a saída dele tira 5 pontos.\n\n| Cenário | Capacidade bruta | Reserva de 20% | Capacidade líquida | Já comprometido | Saldo |\n|---|---|---|---|---|---|\n| Equipe completa (5 pessoas) | 31,25 | 6,25 | 25 | 11 | 14 |\n| Sem o Bruno (4 pessoas) | 25,65 | 5,13 | 20 | 11 | 9 |\n\n**Fundamentos:**\n- **Fórmula:** capacidade bruta = soma de (dias úteis − ausências) × fator de foco × 1 ponto por dia. A reserva é de 20% e a líquida é arredondada para baixo. Saldo = líquida − comprometido (MAN-06 §3, CHK_033).\n- **Dias úteis:** são 9, de 09/11 a 20/11/2026. O feriado de 20/11 (Dia da consciência negra) é descontado. O de 15/11 cai num domingo e não altera a conta (consultar_feriados, BrasilAPI; MAN-06 §1).\n- **Contribuição do Bruno:** 5,6 pontos brutos, com 7 dias disponíveis (9 menos 2 de ausência) e fator de foco 0,8 (banco de backlog).\n- **Contribuição dos demais:** Ana 6,3, Carla 7,2, Diego 5,4 e Eduarda 6,75, somando 25,65 (calcular_capacidade_sprint).\n- **Arredondamento:** 25,65 × 0,8 = 20,52, que vira 20. Por isso a queda líquida é de 5 pontos, e não de 4,5.\n- **Comprometimento:** os 11 pontos já comprometidos são os mesmos nos dois cenários (calcular_capacidade_sprint).\n\n**Próximo passo:** se o Bruno sair, qualquer nova história precisa caber nos 9 pontos de saldo. Se passar disso, uma opção é remover histórias já planejadas.",
+      "ferramentas": [
+        "consultar_backlog_sql",
+        "buscar_manual_engenharia",
+        "consultar_feriados",
+        "calcular_capacidade_sprint",
+        "calcular_capacidade_sprint"
+      ],
+      "plano": [
+        "Consultar no banco de backlog (consultar_backlog_sql, SELECT) os dados da sprint 13 do Portal: datas de início e fim, membros, alocação/disponibilidade de cada um (incluindo o Bruno) e fator de foco, se existirem.",
+        "Buscar no Manual de Engenharia (buscar_manual_engenharia) a fórmula de capacidade do MAN-06 para confirmar parâmetros como pontos por dia, fator de foco e tratamento de ausências.",
+        "Consultar os feriados nacionais de 2026 (consultar_feriados) e descontar os que caem entre 09/11/2026 e 20/11/2026 para definir os dias úteis da sprint 13 (verificar 15/11, que cai num domingo, e 20/11, sexta-feira).",
+        "Chamar calcular_capacidade_sprint (projeto Portal, sprint 13) com a equipe completa, para obter capacidade bruta, líquida (reserva de 20%) e saldo, confirmando os 9 dias úteis."
+      ],
+      "duracao_s": 44.12,
+      "chamadas_llm": 13,
+      "tokens": 65027,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "vulnerabilidade",
+      "arquitetura": "react",
+      "resposta": "**Não, a authlib 1.3.0 não é segura para usar no Portal. O MAN-04 bloqueia a adoção dessa versão.**\n\n**Fundamentos**\n- **Vulnerabilidades:** o OSV.dev lista 34 vulnerabilidades conhecidas para a 1.3.0, e o maior CVSS é 9,1 (crítico). O MAN-04 veda componente com CVSS ≥ 7,0 na versão pretendida (MAN-04 §2, item 1, chunk_id CHK_019). As principais são:\n  - **Bypass de verificação de assinatura por injeção de header JWK no JWS** (CVE-2026-27962, CVSS 9,1), corrigido na 1.6.9.\n  - **Validação de assinaturas vazias na desserialização JWS JSON** (CVE-2026-96760, CVSS 9,1), corrigido na 1.9.0.\n  - **PYSEC-2026-4356** (CVE-2026-114616, CVSS 9,1), corrigido na 1.9.1.\n  - **Omissão de vínculo do registration-access-token nos exemplos da RFC 7592** (CVE-2026-116672, CVSS 8,8, alto), corrigido na 1.9.1.\n- **Defasagem de versão:** a versão estável mais recente no PyPI é a 1.9.10. A 1.3.0 está bem mais de uma versão MINOR atrás, então também descumpre o MAN-04 §2, item 3 (CHK_019).\n- **Exceção:** só um aceite formal do time de segurança, com prazo de correção, permitiria usar a 1.3.0 (CHK_019). Não recomendo pedir essa exceção, porque existe versão corrigida.\n\n**Próximos passos**\n1. Adote a **1.9.10**, a mais recente. Ela é superior às versões que corrigem as falhas listadas, mas confirme antes se ela não tem vulnerabilidades próprias.\n2. Consulte o OSV para a 1.9.10 antes de fixar a versão. Eu não fiz essa consulta.\n3. Fixe a versão (pinning) nos arquivos de dependências e mantenha a verificação no pipeline (MAN-04 §4, CHK_022).\n4. Se o Portal já usa a 1.3.0, trate a atualização como prioridade alta. A authlib faz autenticação, então essas falhas de assinatura afetam diretamente a segurança.\n\nPosso consultar as vulnerabilidades da 1.9.10 e planejar a atualização como história no backlog.",
+      "ferramentas": [
+        "consultar_vulnerabilidades",
+        "consultar_pypi",
+        "buscar_manual_engenharia"
+      ],
+      "duracao_s": 10.41,
+      "chamadas_llm": 2,
+      "tokens": 13699,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "vulnerabilidade",
+      "arquitetura": "plan_execute",
+      "resposta": "**Conclusão: a authlib 1.3.0 NÃO é segura para o Portal. Recomendação: bloquear a 1.3.0 e atualizar para uma versão corrigida, com a 1.9.10 como alvo, mas sem verificação prévia (ver ressalva).**\n\n**Fundamentos:**\n- **Vulnerabilidades:** a OSV lista 34 vulnerabilidades para a authlib 1.3.0, com CVSS máximo de 9,1 (crítico). A ferramenta devolveu só 5 dos 34 registros com detalhes, então os outros 29 não têm ID, CVSS nem versão corrigida neste resultado (OSV.dev, consultar_vulnerabilidades).\n- **Registros detalhados:** GHSA-6v38-4h7w-rj9h (CVE-2026-96760, validação de assinaturas vazias no JWS JSON, 9,1, corrigida na 1.9.0); GHSA-wvwj-cvrp-7pv5 / PYSEC-2026-287 (CVE-2026-27962, injeção de cabeçalho JWK com bypass de assinatura, 9,1, corrigida na 1.6.9); PYSEC-2026-4356 (CVE-2026-114616, 9,1, corrigida na 1.9.1); GHSA-c73q-w75p-j82v (CVE-2026-116672, RFC 7592 sem vínculo do registration-access-token ao cliente, 8,8, corrigida na 1.9.1). Os 5 registros equivalem a 4 problemas distintos, pois PYSEC-2026-287 e GHSA-wvwj-cvrp-7pv5 são a mesma falha (OSV.dev).\n- **Severidade (MAN-04):** 9,1 é Crítica e 8,8 é Alta. As faixas são alta de 7,0 a 8,9 e crítica de 9,0 a 10,0 (MAN-04 §3, CHK_021). É vedado adotar componente com CVSS ≥ 7,0 na versão pretendida, salvo exceção formal aprovada pelo time de segurança, com prazo definido nela (MAN-04 §2, item 1, CHK_019). O MAN-04 não fixa prazo padrão para severidade alta ou crítica. O prazo de 30 dias vale só para severidade média (MAN-04 §2, item 2, CHK_019).\n- **Defasagem:** a versão estável mais recente é a 1.9.10, publicada em 2026-11-20 (PyPI, consultar_pypi). A 1.3.0 está 6 versões MINOR atrás (1.3 contra 1.9), e o MAN-04 §2, item 3, permite no máximo uma. Esse cálculo é meu a partir dos números de versão; a execução de comparar_versoes não consta nos resultados.\n\n**Ação recomendada:** não adotar a 1.3.0. Atualizar para a 1.9.10, que está acima da maior correção citada na OSV (1.9.1).\n\n**Ressalvas:**\n- A OSV não foi consultada para a 1.9.10, então não está confirmado que ela esteja sem vulnerabilidades com CVSS ≥ 7,0. Antes de fechar a atualização, consulte a OSV para a 1.9.10.\n- Só 5 dos 34 registros foram detalhados. Os 29 restantes podem ter correções em versões diferentes e devem ser revisados.",
+      "ferramentas": [
+        "consultar_pypi",
+        "consultar_vulnerabilidades",
+        "classificar_cvss",
+        "classificar_cvss",
+        "buscar_manual_engenharia"
+      ],
+      "plano": [
+        "Consultar no PyPI a versão estável mais recente da authlib e as últimas versões publicadas.",
+        "Consultar na OSV.dev (consultar_vulnerabilidades) as vulnerabilidades conhecidas que afetam a authlib 1.3.0 (ecossistema PyPI), anotando IDs, pontuações CVSS e versões corrigidas.",
+        "Rodar classificar_cvss com 9,1 (e 8,8) para confirmar a faixa de severidade do MAN-04 e verificar o prazo de correção exigido."
+      ],
+      "duracao_s": 43.14,
+      "chamadas_llm": 10,
+      "tokens": 48628,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "defasagem",
+      "arquitetura": "react",
+      "resposta": "**Conclusão:** sim, vocês estão defasados e fora da conformidade com o MAN-04.\n\n**Fundamentos**\n- A versão mais recente do fastapi é a **0.165.0** (fonte: PyPI).\n- A versão 0.110.0 está **55 versões MINOR atrás**. A regra do MAN-04 permite no máximo 1 versão MINOR de defasagem (fonte: `comparar_versoes`).\n- A 0.110.0 **não tem vulnerabilidades conhecidas**, com CVSS máximo 0 (fonte: OSV). A não conformidade é só de defasagem, não de segurança.\n\n**Próximos passos**\n- Planejar a atualização para a 0.165.0. Em versões 0.x, mudanças MINOR podem quebrar compatibilidade, então vale ler os changelogs e rodar a suíte de testes.\n- Antes de adotar a 0.165.0, posso checar as vulnerabilidades dela e abrir as issues relacionadas.\n- Posso também decompor a atualização em histórias e tarefas. Para isso, me diga o projeto (Portal, PagaFacil ou AppCampo) e a sprint.",
+      "ferramentas": [
+        "consultar_pypi",
+        "comparar_versoes",
+        "consultar_vulnerabilidades"
+      ],
+      "duracao_s": 7.69,
+      "chamadas_llm": 3,
+      "tokens": 17033,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "defasagem",
+      "arquitetura": "plan_execute",
+      "resposta": "Sim, o fastapi 0.110.0 está defasado e não está conforme a norma de versionamento do time (MAN-04).\n\nFundamentos:\n- Versão em uso: 0.110.0. Versão estável mais recente: 0.165.0, publicada em 2026-11-18 (PyPI, consultar_pypi).\n- Tipo de defasagem: 55 versões MINOR atrás, sem diferença de MAJOR (comparar_versoes).\n- Conformidade: o MAN-04 permite no máximo uma versão MINOR de defasagem, e o resultado foi conforme_MAN_04 = false (comparar_versoes). Ressalva: não consultei o texto do MAN-04 diretamente. A regra vem da descrição da ferramenta e do enunciado do plano.\n- Vulnerabilidades: não foram consultadas, então não dá para afirmar se há risco de segurança associado à 0.110.0. Se houver CVSS >= 7,0, a versão em uso ficaria bloqueada.\n\nRecomendação: planejar a atualização para a 0.165.0. Como a série é 0.x, em que mudanças incompatíveis podem aparecer em versões MINOR, convém atualizar de forma gradual, lendo as notas de lançamento e rodando a suíte de testes. Antes de fechar a versão-alvo, vale checar as vulnerabilidades da 0.110.0 e da 0.165.0 e conferir o trecho do MAN-04 para citar a regra formalmente.",
+      "ferramentas": [
+        "consultar_pypi",
+        "comparar_versoes"
+      ],
+      "plano": [
+        "Consultar no PyPI (consultar_pypi) a versão estável mais recente do pacote fastapi e as últimas versões lançadas.",
+        "Comparar com comparar_versoes a versão em uso (0.110.0) com a mais recente (0.165.0), verificando o tipo de defasagem semântica e a conformidade com a regra do MAN-04."
+      ],
+      "duracao_s": 23.32,
+      "chamadas_llm": 7,
+      "tokens": 26185,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "norma",
+      "arquitetura": "react",
+      "resposta": "**Não.** O ramo principal é protegido, e nenhuma alteração pode entrar nele por envio direto. Tudo precisa passar por pull request.\n\n**Fundamentos**\n- **MAN-03, §1, CHK_012:** o ramo principal é protegido e a integração ao tronco ocorre exclusivamente por pull request. O PR precisa de aprovação conforme a Definição de Pronto (MAN-01) e de todas as verificações automatizadas do pipeline concluídas com sucesso.\n- **MAN-01, §3, CHK_004:** mudanças de autenticação ou autorização exigem revisão adicional do time de segurança. O MAN-05 (§6, CHK_029) diz o mesmo.\n\nOs trechos que encontrei não falam de \"deploy\" em si. Eles tratam da incorporação ao tronco. Se a dúvida for sobre um fluxo de hotfix ou de emergência, não vi exceção no que foi recuperado, e posso buscar mais.\n\n**Próximo passo:** abra um PR com as verificações do pipeline passando e a aprovação exigida pela Definição de Pronto.",
+      "ferramentas": [
+        "buscar_manual_engenharia"
+      ],
+      "duracao_s": 4.54,
+      "chamadas_llm": 2,
+      "tokens": 11869,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "norma",
+      "arquitetura": "plan_execute",
+      "resposta": "**Conclusão:** não. O Manual de Engenharia proíbe integrar código direto na `main`. Toda alteração entra por pull request aprovado e com o pipeline verde.\n\n**Fundamentos**\n- **Ramo principal protegido (MAN-03 §1, CHK_012):** o time usa trunk-based development. Nenhuma alteração pode ir ao ramo principal por envio direto. A integração ocorre só por pull request, com aprovação conforme a Definição de Pronto (MAN-01) e com todas as verificações automatizadas do pipeline concluídas com sucesso.\n- **Revisão de código (MAN-01 §2, item 4, CHK_003):** o pull request precisa de pelo menos dois revisores, e ao menos um deve ser sênior.\n- **Outros critérios da Definição de Pronto (MAN-01 §2, CHK_002 e CHK_003):** cobertura mínima de 80% das linhas alteradas no CI (item 2); testes de contrato atualizados em mudanças de interface pública (item 3); nenhuma vulnerabilidade alta ou crítica nas dependências (item 5, MAN-04); documentação técnica atualizada, com ADR em caso de impacto arquitetural (item 6, MAN-07); implantação bem-sucedida em homologação, com evidência de teste exploratório (item 7).\n- **Critérios adicionais (MAN-01 §3, CHK_004):** mudanças de autenticação ou autorização exigem revisão extra do time de segurança (MAN-05). Funcionalidades com dados pessoais exigem avaliação de impacto conforme a LGPD.\n\n**Exceções:** os trechos encontrados no manual não definem nenhuma exceção, como hotfix emergencial, que permita pular o pull request. Se houver urgência, o caminho não está definido nesses trechos. Vale confirmar com a liderança técnica ou consultar o MAN-03 especificamente sobre hotfix antes de agir.\n\n**Fluxo recomendado:** criar um ramo curto a partir da `main`, abrir o pull request, obter as revisões exigidas (duas, com ao menos um sênior), garantir o pipeline verde e a homologação, e só então integrar e implantar.",
+      "ferramentas": [
+        "buscar_manual_engenharia",
+        "buscar_manual_engenharia"
+      ],
+      "plano": [
+        "Buscar no Manual de Engenharia (buscar_manual_engenharia) regras sobre deploy, branch main, pull request, revisão de código e Definição de Pronto (MAN-01 a MAN-07)."
+      ],
+      "duracao_s": 16.72,
+      "chamadas_llm": 4,
+      "tokens": 17061,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "backlog_sql",
+      "arquitetura": "react",
+      "resposta": "O PagaFacil tem **1 história em andamento**, que soma **8 pontos**.\n\nFonte: consulta ao backlog (SQL) em `historias`, filtrando `status = 'em_andamento'` no projeto PagaFacil.\n\nSe quiser, posso listar o título e o responsável por essa história.",
+      "ferramentas": [
+        "consultar_backlog_sql"
+      ],
+      "duracao_s": 3.43,
+      "chamadas_llm": 2,
+      "tokens": 10878,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "backlog_sql",
+      "arquitetura": "plan_execute",
+      "resposta": "Há 1 história em andamento no projeto PagaFacil.\n\nFundamentos:\n- Critério: histórias do projeto 'PagaFacil' com status = 'em_andamento' (consultar_backlog_sql, contagem em historias com JOIN em projetos pelo projeto_id).\n- O esquema confirmou que projetos.nome inclui 'PagaFacil' e que os valores de historias.status são backlog, a_fazer, em_andamento e concluida (sqlite_master, via consultar_backlog_sql).\n- O resultado não foi zero nem inesperado, então não foi necessária nova conferência dos valores distintos.",
+      "ferramentas": [
+        "consultar_backlog_sql",
+        "consultar_backlog_sql"
+      ],
+      "plano": [
+        "Usar consultar_backlog_sql para inspecionar o esquema (tabelas e colunas de histórias, projeto e status) com uma consulta SELECT de leitura, por exemplo na information_schema ou sqlite_master.",
+        "Executar com consultar_backlog_sql a consulta: SELECT COUNT(*) FROM historias h JOIN projetos p ON p.projeto_id = h.projeto_id WHERE p.nome = 'PagaFacil' AND h.status = 'em_andamento';"
+      ],
+      "duracao_s": 17.29,
+      "chamadas_llm": 7,
+      "tokens": 25506,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "issues",
+      "arquitetura": "react",
+      "resposta": "**Sim, já existe.** Há 3 issues abertas no GitHub, todas do épico \"Login social com Google no Portal\":\n\n| # | Título | Estado |\n|---|--------|--------|\n| [#1](https://github.com/DriccoC/fabrica-agentica-sandbox/issues/1) | Entrar no Portal com a conta Google, sem criar uma nova senha | aberta |\n| [#2](https://github.com/DriccoC/fabrica-agentica-sandbox/issues/2) | Vincular a conta Google à conta interna, para manter um único cadastro | aberta |\n| [#3](https://github.com/DriccoC/fabrica-agentica-sandbox/issues/3) | Exigir MFA em operações sensíveis após o login social | aberta |\n\n**Fundamentos**\n- Encontrei as issues com os termos \"login com Google\" e \"Google OAuth\" (fonte: GitHub, repositório `DriccoC/fabrica-agentica-sandbox`).\n- O objetivo do épico é permitir que pessoas físicas entrem no Portal com a conta Google, vinculada a uma conta interna, com MFA em operações sensíveis. O texto do corpo veio cortado na referência ao manual, então não confirmei qual norma é citada.\n- Não encontrei issues fechadas sobre o tema.\n\n**Próximos passos**\n- Para evitar duplicidade, não crie outro épico igual. Posso verificar no backlog (SQL) se essas histórias já estão numa sprint e quanto pesam.\n- Posso também checar as normas de autenticação (MAN-05) para ver se falta alguma história.",
+      "ferramentas": [
+        "buscar_issues_github",
+        "buscar_issues_github"
+      ],
+      "duracao_s": 6.77,
+      "chamadas_llm": 2,
+      "tokens": 11984,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "issues",
+      "arquitetura": "plan_execute",
+      "resposta": "**Conclusão:** sim, já existem issues sobre login com Google. Foram encontradas 3, todas abertas e nenhuma fechada. Elas pertencem ao épico \"Login social com Google no Portal\".\n\n1. #1 – Como pessoa física, quero entrar no Portal com minha conta Google, para acessar sem criar uma nova senha – aberta – https://github.com/DriccoC/fabrica-agentica-sandbox/issues/1\n2. #2 – Como pessoa física, quero vincular minha conta Google à minha conta interna, para manter um único cadastro – aberta – https://github.com/DriccoC/fabrica-agentica-sandbox/issues/2\n3. #3 – Como pessoa física, quero ser exigido a usar MFA em operações sensíveis após login social, para proteger minha conta – aberta – https://github.com/DriccoC/fabrica-agentica-sandbox/issues/3\n\n**Fundamentos:**\n- Fonte: repositório DriccoC/fabrica-agentica-sandbox, busca pelo termo \"login com Google\", incluindo issues abertas e fechadas (buscar_issues_github).\n- Escopo do épico: login social no Portal para pessoas físicas, com a conta Google vinculada a uma conta interna e MFA em operações sensíveis. O trecho do corpo devolvido pela busca termina em \"conforme MA…\", então não foi possível ver qual norma é citada.\n- Limitação: a busca usou apenas o termo \"login com Google\". Issues escritas com outras variações (por exemplo \"Google OAuth\" ou \"SSO Google\") podem não ter sido capturadas.\n\n**Próximo passo:** se for decompor essa demanda, trate essas issues como trabalho já existente para não duplicar o registro.",
+      "ferramentas": [
+        "buscar_issues_github"
+      ],
+      "plano": [
+        "Buscar issues no GitHub (abertas e fechadas) com o termo 'login com Google'"
+      ],
+      "duracao_s": 12.92,
+      "chamadas_llm": 4,
+      "tokens": 14258,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "feriados",
+      "arquitetura": "react",
+      "resposta": "Em dezembro de 2026 há apenas um feriado nacional: **Natal, em 25/12/2026**, que cai numa sexta-feira. A fonte é a BrasilAPI.\n\nEsse feriado deve ser descontado dos dias úteis no cálculo de capacidade de qualquer sprint que cubra essa data.",
+      "ferramentas": [
+        "consultar_feriados"
+      ],
+      "duracao_s": 2.2,
+      "chamadas_llm": 2,
+      "tokens": 10894,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "feriados",
+      "arquitetura": "plan_execute",
+      "resposta": "Em dezembro de 2026, o único feriado nacional brasileiro é o Natal, em 25/12/2026, que cai numa sexta-feira.\n\nFundamentos:\n- A lista completa de feriados nacionais de 2026 não traz nenhum outro feriado em dezembro (Fonte: consultar_feriados, BrasilAPI, ano 2026).\n- Se você planeja sprints, uma sprint que inclua o dia 25/12 perde esse dia útil. Para medir o impacto em pontos, dá para usar a ferramenta calcular_capacidade_sprint.",
+      "ferramentas": [
+        "consultar_feriados"
+      ],
+      "plano": [
+        "Usar consultar_feriados com o ano 2026 para obter a lista completa de feriados nacionais."
+      ],
+      "duracao_s": 8.75,
+      "chamadas_llm": 4,
+      "tokens": 12375,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "planejar_login",
+      "arquitetura": "react",
+      "resposta": "**Conclusão:** dá para fazer, e o plano cabe na Sprint 13 do Portal. São 13 pontos para um saldo de 14, então sobra 1 ponto. A authlib 1.9.10 está liberada. Já existem as issues #1, #2 e #3 no GitHub para este épico, e as histórias ainda não estão no backlog.\n\n## Fundamentos\n- **Biblioteca:** a authlib 1.9.10 é a versão estável mais recente (PyPI). Não há vulnerabilidades conhecidas, com CVSS máximo 0 (OSV). Ela passa na regra do MAN-04 (CHK_019) e é a biblioteca Python homologada pelo MAN-05 (CHK_026).\n- **Capacidade, Sprint 13 (09 a 20/11/2026):**\n  - Capacidade líquida: 25 pontos.\n  - Já comprometidos: 11 pontos.\n  - Saldo: 14 pontos (calcular_capacidade_sprint, MAN-06 §3).\n  - 20/11 é feriado (Consciência Negra) e já foi descontado do cálculo.\n- **Normas aplicáveis (MAN-05):**\n  - Usar OIDC com fluxo de código e PKCE. O fluxo implícito é proibido (CHK_024).\n  - Login social só vale para pessoa física, com vínculo a uma conta interna e e-mail verificado. Clientes B2B usam SAML ou OIDC do próprio cliente (CHK_025).\n  - Operações sensíveis exigem MFA (CHK_028).\n  - Não se pode implementar validação de tokens por conta própria (CHK_026).\n\n## Plano: login com Google via OIDC/PKCE (13 pontos)\n| História | Pontos | Issue |\n|---|---|---|\n| Entrar com a conta Google (código + PKCE, ID token validado pela authlib, implícito rejeitado) | 5 | #1 |\n| Vincular a conta Google à conta interna (`email_verified`, vínculo por `sub`, sem duplicar cadastro) | 5 | #2 |\n| Exigir MFA em operações sensíveis após o login social | 3 | #3 |\n\nCada história tem critérios de aceite em Gherkin e tarefas de até um dia. Os critérios e as tarefas ficaram no plano gerado e entram no registro.\n\n## Riscos\n- O plano consome quase todo o saldo da sprint, e sobra só 1 ponto. A reserva de 20% para defeitos já está fora desse saldo.\n- Reconfirme a versão da authlib e as vulnerabilidades na data da adoção (MAN-04 §4).\n- O escopo é só pessoa física. Se houver demanda B2B, será outro épico.\n\n## Próximos passos\nQuer que eu registre as 3 histórias na Sprint 13 do Portal? Como as issues #1 a #3 já existem, sugiro registrar **sem abrir novas issues** para não duplicar. A gravação pede sua aprovação antes de ser feita.",
+      "ferramentas": [
+        "calcular_capacidade_sprint",
+        "buscar_manual_engenharia",
+        "buscar_manual_engenharia",
+        "consultar_pypi",
+        "buscar_issues_github",
+        "buscar_issues_github",
+        "consultar_vulnerabilidades",
+        "consultar_backlog_sql",
+        "decompor_demanda"
+      ],
+      "duracao_s": 26.08,
+      "chamadas_llm": 5,
+      "tokens": 42556,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "planejar_login",
+      "arquitetura": "react_primeira_fixa",
+      "resposta": "**Conclusão:** dá para fazer, mas com um ajuste de arquitetura. O Google deve ser configurado como provedor federado no Keycloak. O Portal usa o authlib apenas para falar OIDC com o Keycloak e não se integra diretamente ao Google. O plano soma 13 pontos e cabe no saldo de 14 da sprint 13. Ainda não registrei nada no backlog.\n\n**Fundamentos**\n- **Capacidade:** a sprint 13 do Portal tem capacidade líquida de 25 pontos, 11 já comprometidos e saldo de 14. Sobra 1 ponto depois do plano. O dia 20/11 é feriado e já está descontado (calcular_capacidade_sprint, MAN-06 §3, BrasilAPI).\n- **Arquitetura:** o ADR-012 define o Keycloak como provedor central, com Google e Microsoft federados nele. As aplicações só se integram ao Keycloak via OIDC (MAN-07, CHK_039). Essa busca teve similaridade baixa, então vale confirmar o ADR com a arquitetura.\n- **Protocolo:** OIDC com código de autorização e PKCE. Os fluxos implícito e de senha são proibidos (MAN-05, CHK_024).\n- **Login social:** só para pessoa física, com vinculação a conta interna e verificação de e-mail. Clientes B2B usam SAML ou OIDC do próprio cliente (MAN-05, CHK_025).\n- **MFA:** obrigatório em operações sensíveis (MAN-05, CHK_028).\n- **Biblioteca:** o authlib é homologado na versão estável mais recente, e implementação própria de validação de token é vedada (MAN-05, CHK_026). A versão mais recente é a 1.9.10 (PyPI). Ela não tem vulnerabilidades conhecidas, com CVSS máximo 0, então o MAN-04 não bloqueia (OSV).\n- **Issues já abertas:** as issues #1, #2 e #3 do GitHub cobrem o mesmo épico, \"Login social com Google no Portal\". Cada uma corresponde a uma das histórias abaixo.\n\n**Plano: épico \"Login social com Google no Portal\"**\n| História | Pts |\n|---|---|\n| Entrar com a conta Google via Keycloak, com código de autorização, PKCE, validação de state, nonce e token | 5 |\n| Vincular a conta Google à conta interna, apenas pessoa física e com e-mail verificado | 5 |\n| Exigir MFA em operações sensíveis após o login social | 3 |\n| **Total** | **13** |\n\nCada história tem critérios Gherkin e tarefas de até um dia.\n\n**Riscos**\n- A margem é de apenas 1 ponto.\n- Contas jurídicas (B2B) devem ser recusadas.\n- Se o OSV passar a mostrar alerta no authlib, o build deve ser bloqueado.\n\n**Próximos passos**\n1. Confirmar que o Google será configurado no Keycloak.\n2. Decidir se registro o plano na sprint 13 ou o alinho às issues #1 a #3 existentes. Registrar abriria issues novas e duplicaria essas três.\n\nSe quiser registrar, me diga e eu peço a aprovação antes de gravar.",
+      "ferramentas": [
+        "calcular_capacidade_sprint",
+        "buscar_manual_engenharia",
+        "consultar_pypi",
+        "buscar_issues_github",
+        "buscar_manual_engenharia",
+        "consultar_vulnerabilidades",
+        "decompor_demanda"
+      ],
+      "duracao_s": 22.8,
+      "chamadas_llm": 5,
+      "tokens": 40339,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "planejar_login",
+      "arquitetura": "plan_execute",
+      "resposta": "**Conclusão:** dá para implementar o login com Google no Portal com o authlib 1.9.10. Ele não tem vulnerabilidades conhecidas e está conforme o MAN-04. A decomposição tem 2 histórias novas, com 8 pontos no total, e cabem no saldo de 14 pontos da sprint 13, deixando 6 pontos de folga. Não é preciso criar épico novo: o trabalho entra no épico existente \"Login social com Google no Portal\" (issues #1, #2 e #3).\n\n**Versão da biblioteca**\n- authlib 1.9.10 é a versão estável mais recente, publicada em 2026-11-20 (PyPI).\n- 0 vulnerabilidades, com CVSS máximo 0 (OSV.dev, consultar_vulnerabilidades). O bloqueio por CVSS ≥ 7,0 não se aplica.\n- Está atualizada e atende à regra de no máximo uma MINOR atrás (comparar_versoes, MAN-04, CHK_019).\n- Fixar a versão: authlib==1.9.10 (MAN-04, CHK_022).\n\n**Normas aplicáveis**\n- MAN-05: fluxo OIDC sobre OAuth 2.0 com código de autorização e PKCE. Fluxos implícito e de senha são proibidos (CHK_024). O login com Google vale só para pessoa física, com vínculo a conta interna e verificação de e-mail. Clientes B2B usam SAML 2.0 ou OIDC do próprio cliente (CHK_025). MFA é obrigatória em operações sensíveis (CHK_028). Alterações de autenticação exigem revisão do time de segurança.\n- MAN-04: vedado CVSS ≥ 7,0 sem exceção formal. Vulnerabilidades médias (4,0 a 6,9) vão ao backlog com prazo de 30 dias. Dependências são verificadas no OSV e no GitHub Advisory a cada execução do pipeline.\n- MAN-02: Python 3.12, tipos obrigatórios em funções públicas, ruff, mypy estrito e pytest com fábricas (CHK_007). Segredos, como o client secret, ficam em variáveis de ambiente.\n\n**Reaproveitamento do que já existe**\n- As issues #1 (login), #2 (vínculo de conta) e #3 (MFA após login social) já estão abertas e pertencem ao épico (GitHub, DriccoC/fabrica-agentica-sandbox). Não devem ser duplicadas.\n- A história 113 (bloqueio após 5 tentativas, 5 pontos, sprint 12, em andamento) não é duplicata, mas toca o fluxo de login (backlog SQL).\n\n**Sprint alvo**\n- Sprint 13 do Portal (09/11 a 20/11, planejada), com 9 dias úteis. Capacidade líquida de 25 pontos, 11 já comprometidos e saldo de 14 pontos (calcular_capacidade_sprint, MAN-06 §3).\n- Total de 8 pontos contra 14 de saldo: sobram 6 pontos.\n\n**Histórias novas**\n- A (5 pontos): configurar o authlib 1.9.10 com OIDC, código de autorização e PKCE, com o client secret em variável de ambiente.\n  - Dado o authlib fixado, quando o usuário inicia o login, então o redirecionamento usa OIDC com código de autorização e PKCE S256.\n  - Quando se solicita fluxo implícito ou de senha, então a requisição é rejeitada e nenhum token é emitido.\n  - Dado que o secret é necessário, quando a aplicação inicia, então ele é lido só de variável de ambiente e não aparece em logs nem no código.\n  - Tarefas: fixar no lock e validar no OSV; cliente OIDC com descoberta do Google e validação do issuer; PKCE; validação do secret na inicialização; testes pytest com fábricas.\n- B (3 pontos): verificar o e-mail do Google e vincular à conta interna da pessoa física.\n  - Se email_verified não for verdadeiro, o acesso é negado.\n  - Dado e-mail verificado que corresponde a conta de pessoa física, a conta Google é vinculada à conta interna.\n  - Se a conta for B2B ou pessoa jurídica, o acesso é recusado e o usuário é orientado a usar SAML ou OIDC do cliente (MAN-05, CHK_025).\n  - Tarefas: validar email_verified e tipo de conta; tabela de vínculo com sub único; tratar conflito de e-mail sem duplicar conta; testes de integração.\n\n**Riscos e alinhamentos**\n- História 113: propõe-se contar para o bloqueio só as falhas de senha local e registrar o login social à parte. Precisa ser confirmado com o responsável pela 113, que está na sprint 12.\n- Revisão de segurança obrigatória (MAN-05) pode atrasar a sprint.\n- LGPD: avaliação pendente, cobrindo nome, e-mail e foto recebidos do Google e a base legal.\n- ADR: pode ser necessária para o vínculo de contas e a política de bloqueio.\n- Issue #3 (MFA) depende da história B e não está nos 8 pontos. Os 6 pontos de folga cobrem ela, a revisão de segurança, a LGPD e a ADR. A ferramenta não gerou histórias separadas para esses três últimos itens.\n\n**Ressalvas**\n- O changelog e o OSV das releases 1.9.7, 1.9.8 e 1.9.9 não foram verificados. Só a 1.9.6 e a 1.9.10 foram consultadas no OSV, ambas com 0. Como saíram cinco releases em uma semana, vale ler o changelog antes de fixar.\n- Os corpos das issues #1 a #3 vieram truncados, então não vi critérios de aceite nem estimativas delas.\n- É preciso confirmar que o Portal atende clientes pessoa física, pois o login com Google só é permitido para esse público (MAN-05).\n- Escolhi a sprint 13 por ser a próxima planejada. Se preferir a 12, é preciso recalcular a capacidade.",
+      "ferramentas": [
+        "consultar_pypi",
+        "consultar_vulnerabilidades",
+        "comparar_versoes",
+        "consultar_vulnerabilidades",
+        "buscar_manual_engenharia",
+        "buscar_manual_engenharia",
+        "buscar_manual_engenharia",
+        "buscar_manual_engenharia",
+        "resumir_texto_tecnico",
+        "buscar_issues_github",
+        "buscar_issues_github",
+        "buscar_issues_github",
+        "buscar_issues_github",
+        "consultar_backlog_sql",
+        "consultar_backlog_sql",
+        "consultar_backlog_sql",
+        "calcular_capacidade_sprint",
+        "decompor_demanda"
+      ],
+      "plano": [
+        "Consultar no PyPI a versão estável mais recente do authlib e suas últimas versões, para definir qual versão adotar.",
+        "Consultar na OSV.dev as vulnerabilidades conhecidas do authlib 1.9.10 (versão candidata, mais recente no PyPI) e, se houver alguma, classificar o CVSS pela faixa de severidade do MAN-04 (CVSS ≥ 7,0 bloqueia a adoção) para decidir se a versão é aceitável; confirmar também com comparar_versoes a regra de no máximo uma MINOR atrás e olhar o histórico de correções das releases recentes (1.9.6 a 1.9.10).",
+        "Buscar no Manual de Engenharia (MAN-01 a MAN-07) as normas aplicáveis a autenticação (incluindo MAN-05), segurança de dependências (MAN-04), padrões de código e Definição de Pronto, e resumir os pontos relevantes com resumir_texto_tecnico.",
+        "Buscar issues no GitHub do time e consultar o backlog SQL por itens do Portal que mencionem login, Google, OAuth ou authlib, para evitar duplicidade e identificar dependências.",
+        "Confirmar qual sprint do Portal é a alvo (a sprint 12 está em andamento) e rodar calcular_capacidade_sprint para obter o saldo de pontos.",
+        "Usar decompor_demanda partindo das issues #1, #2 e #3 do GitHub (DriccoC/fabrica-agentica-sandbox), sem criar novo épico nem histórias duplicadas. Decompor apenas o que falta: configuração do authlib 1.9.10 com OIDC, código de autorização e PKCE, armazenamento seguro do client secret do Google em variável de ambiente, verificação de e-mail, revisão de segurança, avaliação LGPD e possível ADR. Incluir critérios de aceite em Gherkin e alinhar com a história 113 (bloqueio após 5 tentativas de login), respeitando o saldo de 14 pontos da sprint 13 do Portal."
+      ],
+      "duracao_s": 114.9,
+      "chamadas_llm": 22,
+      "tokens": 147215,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "planejar_pdf",
+      "arquitetura": "react",
+      "resposta": "**Conclusão:** o plano tem 1 épico e 3 histórias, num total de 10 pontos. Ele não cabe na sprint 5 do AppCampo, que é a única sprint existente. Ela já está estourada e o saldo é de −5 pontos. Não há sprint 6 planejada, então recomendo deixar as histórias no backlog sem sprint até uma sprint nova ser criada.\n\n## Plano: épico \"Exportação de relatórios de vistoria em PDF\"\n| História | Pontos |\n|---|---|\n| Gerar PDF a partir de vistoria concluída (com fotos e bloqueio de vistorias não concluídas) | 5 |\n| PDF acessível: leitor de tela, texto alternativo, metadados pt-BR, botão acessível por teclado e com contraste | 3 |\n| Log JSON de cada exportação, sem dados pessoais, com base legal LGPD documentada | 2 |\n\nCada história tem critérios Gherkin e tarefas de até um dia, geradas por `decompor_demanda`.\n\n## Fundamentos\n- **Capacidade (sprint 5, 02/11 a 13/11, `calcular_capacidade_sprint`, MAN-06 §3):**\n  - A capacidade líquida é 8 pontos, e já há 13 comprometidos.\n  - O saldo é −5. A conta usa 9 dias úteis, porque 02/11 (Finados) é feriado pela BrasilAPI.\n  - O time tem só 2 pessoas: Eduarda Nunes com fator de foco 0,25 e Gabriela Torres com 0,9.\n  - Mesmo sem estourar, 10 pontos excederiam o saldo disponível.\n- **Biblioteca (MAN-04, CHK_019):**\n  - **reportlab 5.1.2** é a recomendada. É a versão mais recente no PyPI e o OSV não registra vulnerabilidades (CVSS máximo 0).\n  - **weasyprint 70.0** é a alternativa. Também é a mais recente e não tem vulnerabilidades.\n  - A versão deve ser fixada (MAN-04, CHK_022). A dependência nova entra no SBOM (MAN-02, CHK_010).\n- **Definição de Pronto (MAN-01, CHK_002, CHK_003, CHK_004):**\n  - Critérios em Gherkin e cobertura de pelo menos 80% das linhas alteradas.\n  - Dois revisores, com pelo menos um sênior.\n  - Testes de contrato se a exportação alterar uma API pública.\n  - WCAG 2.1 AA na interface.\n  - Avaliação LGPD, porque o laudo pode conter dados pessoais.\n- **Duplicidade:** não há issues no GitHub nem histórias no backlog sobre PDF, vistoria ou relatório. Como o backlog não tem nada parecido, vale confirmar com o produto se existe algum fluxo de vistoria que se sobreponha.\n\n## Riscos\n- Mais de 10 pontos de demanda para um time de 2 pessoas, uma delas com foco de 25%.\n- Tratamento de dados pessoais no PDF: precisa da aprovação do encarregado (MAN-01, CHK_004) e de controle de acesso aos arquivos.\n- A escolha da biblioteca pode gerar um Registro de Decisão Arquitetural (MAN-07). Não consultei o MAN-07 nesta análise.\n\n## Próximos passos\n1. Posso registrar o épico e as 3 histórias no backlog do AppCampo sem sprint e abrir as issues no GitHub. A gravação exige a sua aprovação. Quer que eu registre?\n2. Decidir se a capacidade do AppCampo será reforçada ou se a sprint 5 será renegociada.\n3. Confirmar com o produto o escopo do PDF: campos, fotos e dados pessoais.",
+      "ferramentas": [
+        "calcular_capacidade_sprint",
+        "buscar_manual_engenharia",
+        "buscar_manual_engenharia",
+        "buscar_issues_github",
+        "buscar_issues_github",
+        "consultar_pypi",
+        "consultar_pypi",
+        "consultar_backlog_sql",
+        "consultar_backlog_sql",
+        "consultar_vulnerabilidades",
+        "consultar_vulnerabilidades",
+        "calcular_capacidade_sprint",
+        "decompor_demanda"
+      ],
+      "duracao_s": 28.16,
+      "chamadas_llm": 5,
+      "tokens": 42497,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "planejar_pdf",
+      "arquitetura": "react_primeira_fixa",
+      "resposta": "**Conclusão:** o plano tem 11 pontos em 3 histórias, mas não cabe na Sprint 5 do AppCampo. O saldo dela é de −5 pontos. Recomendo planejar o épico para a próxima sprint, ou deixá-lo no backlog sem sprint. Não registrei nada.\n\n**Capacidade (calcular_capacidade_sprint, MAN-06 §3)**\n- A Sprint 5 está em andamento, de 02/11 a 13/11, com 9 dias úteis. Finados (02/11) foi descontado (BrasilAPI).\n- A capacidade líquida é de 8 pontos e já há 13 comprometidos, então o saldo é −5.\n- A equipe tem só 2 pessoas alocadas. Eduarda Nunes tem fator de foco 0,25 e Gabriela Torres, 0,9.\n- O AppCampo só tem a Sprint 5 cadastrada, então ainda não há sprint seguinte para planejar.\n\n**Normas (Manual de Engenharia)**\n- Não há norma específica sobre exportação de PDF. A busca retornou apenas trechos de similaridade baixa.\n- Aplica-se a Definição de Pronto (MAN-01, CHK_003 e CHK_004):\n  - dois revisores, sendo ao menos um sênior;\n  - nenhuma vulnerabilidade alta ou crítica nas dependências;\n  - WCAG 2.1 AA para interfaces;\n  - avaliação de impacto da LGPD se houver dados pessoais.\n\n**Biblioteca (PyPI e OSV)**\n- A opção sugerida é o `reportlab` 5.1.2, a versão mais recente. Ela não tem vulnerabilidades conhecidas (CVSS máximo 0), então o MAN-04 não bloqueia.\n- Antes de adotar, falta validar a licença. Verifiquei só a versão mais recente e as vulnerabilidades.\n\n**Issues no GitHub:** nenhuma issue para \"PDF\" ou \"vistoria\", então não há duplicidade.\n\n**Plano (decompor_demanda, MAN-06)**\n\nÉpico: Exportação de relatórios de vistoria em PDF.\n\n| História | Pontos |\n|---|---|\n| Gerar PDF a partir de vistoria concluída (botão, nome do arquivo, download) | 5 |\n| PDF com itens vistoriados e fotos | 3 |\n| PDF acessível, com minimização de dados pessoais (LGPD) e controle de permissão | 3 |\n| **Total** | **11** |\n\nCada história tem critérios de aceite em Gherkin e tarefas técnicas.\n\n**Riscos**\n- A capacidade da equipe é baixa. Mesmo uma sprint nova com a equipe atual dificilmente comporta os 11 pontos.\n- A acessibilidade de PDF gerado por código pode não atingir WCAG AA por completo.\n- A LGPD exige definir com o encarregado quais campos pessoais entram no relatório.\n- Relatórios com muitas fotos geram arquivos grandes, então é preciso medir o tempo de geração e definir limites.\n\n**Próximos passos**\n1. Você decide o destino: backlog sem sprint, ou uma sprint futura depois que ela for criada.\n2. Se quiser, registro o épico e abro as issues. A execução pausa para a sua aprovação antes de gravar.\n3. Posso também simular a capacidade com mudanças na alocação da equipe.",
+      "ferramentas": [
+        "calcular_capacidade_sprint",
+        "buscar_manual_engenharia",
+        "consultar_backlog_sql",
+        "buscar_issues_github",
+        "buscar_issues_github",
+        "consultar_pypi",
+        "consultar_vulnerabilidades",
+        "calcular_capacidade_sprint",
+        "decompor_demanda"
+      ],
+      "duracao_s": 24.03,
+      "chamadas_llm": 5,
+      "tokens": 36880,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    },
+    {
+      "caso": "planejar_pdf",
+      "arquitetura": "plan_execute",
+      "resposta": "**Conclusão:** a demanda de exportação de relatórios de vistoria em PDF no AppCampo vira um épico com 5 histórias e 19 pontos (decompor_demanda). Nenhuma história cabe na sprint 5, que tem saldo de -5 pontos (calcular_capacidade_sprint, MAN-06 §3). O épico deve ir para uma sprint futura, que ainda precisa ser criada, ou para o backlog.\n\n**Decomposição (decompor_demanda)**\n1. ADR (MAN-07): comparar reportlab 5.1.2, weasyprint 70.0 e geração no cliente Flutter (Dart), que é opção não validada. 3 pontos.\n2. Avaliação de impacto da LGPD com aprovação do encarregado (MAN-01, CHK_004). 2 pontos.\n3. Autorização de acesso aos PDFs exportados, cobrindo a lacuna do MAN-05, que não trata de autorização de documentos. 3 pontos.\n4. Gerar o PDF do relatório de vistoria no backend FastAPI. A geração no backend é hipótese até o ADR ser aprovado. 8 pontos.\n5. Botão de exportação acessível em Flutter, seguindo WCAG 2.1 AA. 3 pontos.\n\nCada história tem critérios de aceite em Gherkin (Dado/Quando/Então) e tarefas técnicas. As estimativas seguem Fibonacci e nenhuma precisa de nova decomposição.\n\n**Resumo dos achados**\n- **Normas:** a Definição de Pronto exige Gherkin validado pelo responsável de produto, cobertura mínima de 80% das linhas alteradas, testes de contrato se a API mudar, 2 revisores (ao menos 1 sênior), nenhuma vulnerabilidade alta ou crítica, documentação atualizada, deploy em homologação com teste exploratório, LGPD se houver dados pessoais e WCAG 2.1 AA na interface (MAN-01, MAN-04, MAN-07). O manual não tem norma específica sobre geração de PDF, e o MAN-05 não trata de autorização de documentos.\n- **Backlog e issues:** não há item duplicado no backlog SQL nem nas issues. A busca de issues foi feita no repositório sandbox DriccoC/fabrica-agentica-sandbox, não em novaforja/app-campo, então não prova ausência no repositório real.\n- **Stack:** Flutter (cliente, Dart), Firebase (dados e serviços) e FastAPI (backend, Python), conforme o cadastro de projetos (projeto_id 3).\n- **Capacidade:** a sprint 5 (02/11 a 13/11/2026, em andamento) tem 9 dias úteis, capacidade bruta de 10,35 pontos, reserva de 20% para defeitos e capacidade líquida de 8 pontos. Há 13 pontos comprometidos, logo o saldo é -5 (calcular_capacidade_sprint).\n- **Bibliotecas (PyPI/OSV):** reportlab 5.1.2 (publicada em 25/11/2026) e weasyprint 70.0 (08/09/2026) não têm vulnerabilidades conhecidas (CVSS 0) e estão liberadas pelo MAN-04. Só foi consultada a versão mais recente de cada uma.\n\n**Riscos**\n- A reportlab 5.1.2 é muito recente, e o ADR deve decidir entre fixá-la e esperar maturação.\n- A geração no cliente Flutter (Dart) não tem fonte de vulnerabilidades definida, pois PyPI e OSV não se aplicam. Nenhuma biblioteca Dart foi consultada.\n- A comparação técnica entre reportlab e weasyprint (abordagem, dependências nativas, desempenho) ainda não foi feita e fica para o ADR.\n- Há lacuna normativa sobre autorização de acesso a documentos e sobre geração de PDF.\n- A sprint 5 já está acima da capacidade.\n\n**Próximos passos**\n1. Confirmar com o time as alocações (fator de foco 0,25 da Eduarda) e os 13 pontos comprometidos na sprint 5. Se houver sobrecarga, revisar o plano da sprint.\n2. Criar e planejar uma sprint futura, ou manter o épico no backlog.\n3. Repetir a busca de issues no repositório real novaforja/app-campo.\n4. Executar primeiro o ADR (MAN-07) e a avaliação de LGPD, que destravam a história de geração do PDF.\n5. Definir com o responsável de produto a regra de autorização de acesso aos PDFs.",
+      "ferramentas": [
+        "buscar_manual_engenharia",
+        "buscar_manual_engenharia",
+        "buscar_manual_engenharia",
+        "buscar_manual_engenharia",
+        "consultar_backlog_sql",
+        "consultar_backlog_sql",
+        "consultar_backlog_sql",
+        "buscar_issues_github",
+        "buscar_issues_github",
+        "buscar_issues_github",
+        "calcular_capacidade_sprint",
+        "consultar_backlog_sql",
+        "calcular_capacidade_sprint",
+        "consultar_pypi",
+        "consultar_pypi",
+        "consultar_vulnerabilidades",
+        "consultar_vulnerabilidades",
+        "decompor_demanda"
+      ],
+      "plano": [
+        "Buscar no Manual de Engenharia (buscar_manual_engenharia) a Definição de Pronto, os padrões de código e os requisitos de segurança aplicáveis a uma nova funcionalidade de exportação de documentos.",
+        "Consultar o backlog (consultar_backlog_sql, apenas SELECT) e as issues do GitHub (buscar_issues_github) por termos como 'PDF', 'relatório' e 'vistoria' no AppCampo, para identificar itens duplicados ou relacionados, e confirmar no cadastro do projeto qual stack o AppCampo usa (Python ou Java).",
+        "Calcular a capacidade da sprint do AppCampo (calcular_capacidade_sprint) para dimensionar as histórias antes da decomposição.",
+        "Consultar no PyPI (consultar_pypi) a versão estável mais recente de reportlab e weasyprint, tratando a geração no backend FastAPI (Python) como hipótese a ser confirmada em ADR (MAN-07). Verificar em consultar_vulnerabilidades se há vulnerabilidades na versão escolhida (CVSS < 7,0, conforme MAN-04). Registrar a alternativa de geração no cliente Flutter (Dart), que exigiria outra fonte de validação de dependências.",
+        "Decompor a demanda (decompor_demanda) em épico e histórias de usuário com critérios de aceite em Gherkin e estimativas, sem encaixá-las na sprint 5 (saldo -5 pontos; destinar a sprint futura ou ao backlog). Incorporar a Definição de Pronto (MAN-01), a ausência de duplicidades (ressalvando que a busca de issues foi feita no repositório sandbox e não em novaforja/app-campo), a stack Flutter, Firebase e FastAPI, PDF no backend FastAPI como hipótese, reportlab 5.1.2 e weasyprint 70.0 liberadas pelo MAN-04 (sem vulnerabilidades conhecidas), a história de ADR (MAN-07) comparando reportlab, weasyprint e a opção Flutter não validada, a avaliação de impacto da LGPD, WCAG 2.1 AA e a lacuna de autorização de acesso a documentos (MAN-05)."
+      ],
+      "duracao_s": 111.83,
+      "chamadas_llm": 20,
+      "tokens": 135563,
+      "cobertura_ferramentas": 1.0,
+      "fato_ok": true,
+      "correto": true
+    }
+  ]
+}

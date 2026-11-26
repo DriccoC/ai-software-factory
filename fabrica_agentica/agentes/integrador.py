@@ -117,7 +117,8 @@ class TechLeadAgentico:
         elif motor == "grafo":
             from fabrica_agentica.agentes.tech_lead.grafo import TechLeadGrafo
 
-            self.langgraph = TechLeadGrafo()
+            # ordem de chamada fixa nos planejamentos: -14% de latência medida na F1.5 (docs/fase1-fundacao.md)
+            self.langgraph = TechLeadGrafo(primeira_chamada_fixa=True)
         else:
             self.agente = criar_executor_com_historico()
 
