@@ -7,7 +7,8 @@ como sempre; quem responde é a pessoa que roda o script, pelas opções abaixo,
         --responsavel "Nome de quem decide" [--h1 aprovar] [--h2 autorizar] [--escalonamento aceitar] [--orcamento ampliar]
 
 Isolamento: o backlog é uma cópia em logs/execucao_real/<data>/ (o registro de histórias não altera dados/backlog.db),
-o Store de longo prazo também, e o PR é simulado (push só no espelho local), a menos que GITHUB_ESCRITA_REAL=1.
+o Store de longo prazo também, e o PR é simulado (push só no espelho local). O script força GITHUB_ESCRITA_REAL=0,
+mesmo que o .env diga 1; só `--escrita-real` publica no GitHub (e abre issues de verdade).
 Saídas: eventos.jsonl (streaming) e resultado.json na mesma pasta.
 """
 
@@ -66,7 +67,10 @@ def main() -> None:
     parser.add_argument("--escalonamento", default="aceitar", choices=["aceitar", "mais_uma_iteracao", "encerrar"])
     parser.add_argument("--orcamento", default="ampliar", choices=["ampliar", "encerrar"])
     parser.add_argument("--max-pausas", type=int, default=12)
+    parser.add_argument("--escrita-real", action="store_true", help="publica no GitHub do sandbox (push, PR e issues reais)")
     args = parser.parse_args()
+    # antes de importar a fábrica: o load_dotenv não sobrescreve variável já definida
+    os.environ["GITHUB_ESCRITA_REAL"] = "1" if args.escrita_real else "0"
 
     pasta = RAIZ / "logs" / "execucao_real" / datetime.now().strftime("%Y%m%d-%H%M%S")
     pasta.mkdir(parents=True, exist_ok=True)

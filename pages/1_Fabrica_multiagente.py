@@ -113,7 +113,9 @@ if pendente:
                 st.caption(f"• [{'descumprida' if item.get('cumprida') is False else 'sem evidência'}] {item.get('instrucao')}: {item.get('evidencia')}")
             st.caption(f"PR: {pendente.get('pr')}")
             decisao = st.radio("Decisão", pendente.get("opcoes") or ["autorizar", "rejeitar"], horizontal=True, key="decisao_humana")
-            motivo = st.text_input("Motivo (obrigatório para rejeitar)", key="motivo_humano")
+            rotulo = ("Justificativa (obrigatória: a auditoria não é fiel, e autorizar sem justificar vale como rejeição)"
+                      if pendente.get("exige_justificativa_para_autorizar") else "Motivo (obrigatório para rejeitar)")
+            motivo = st.text_input(rotulo, key="motivo_humano")
             if st.button("Enviar decisão", type="primary"):
                 enviar_decisao({"decisao": decisao, "responsavel": "pessoa usuária (interface)", "motivo": motivo})
         elif pendente.get("tipo") == "orcamento":

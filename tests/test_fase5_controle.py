@@ -142,3 +142,42 @@ def test_estimador_mantem_numero_que_veio_da_ferramenta():
               "resultado": {"projeto": "Portal", "total_pontos": 10, "saldo_disponivel": 14, "capacidade_liquida": 31, "cabe_na_sprint": True, "alertas": []}}
     e = estimador.conferir_origem_dos_numeros(estado)["resultado"]
     assert e["numeros_conferidos"] is True and e["saldo_disponivel"] == 14 and e["alertas"] == []
+
+
+# ------------------------------------------------------------------ achados da execução real com o Qwen
+def test_confianca_zero_conta_como_zero_e_porcentagem_e_normalizada():
+    from fabrica_agentica.grafo.consenso import calcular_consenso, normalizar_confianca
+
+    assert normalizar_confianca(0.0) == 0.0 and normalizar_confianca(None) == 0.5 and normalizar_confianca(80) == 0.8
+    assert normalizar_confianca(100.0) == 1.0 and normalizar_confianca("x") == 0.5
+    execucao = {"executou": True, "passaram": 0, "falharam": 1}
+    # os pareceres da execução real: Revisor reprova (100), Segurança aprova (100), QA reprova (0)
+    c = calcular_consenso({"revisor": {"aprovado": False, "confianca": 100.0}, "seguranca": {"aprovado": True, "confianca": 100.0},
+                           "qa": {"aprovado": False, "confianca": 0.0, "execucao": execucao}}, 1)
+    assert c["placar"] == -0.1 and c["decisao"] == "indeciso"  # antes: QA 0 virava 0,5 e o placar dava -0,3 (ajustar)
+
+
+def test_entrega_nao_publica_branch_sem_commit_do_gerador(sandbox_falso):
+    from fabrica_agentica.agentes.entrega.agente import publicar_codigo
+
+    estado = {"tarefa": {"demanda_id": "d-sem-commit", "entradas": {"codigo": {"branch": "feat/x", "commit": None}}}}
+    pr = publicar_codigo(estado)["resultado"]["pr"]
+    assert pr["modo"] == "nao_publicado" and "não produziu commit" in pr["motivo"]
+
+
+def test_autorizar_auditoria_nao_fiel_sem_justificativa_vale_como_rejeicao(fabrica, sandbox_falso, monkeypatch):
+    from fabrica_agentica.agentes.gerador import agente as gerador
+
+    original = gerador._implementar_demo
+
+    def com_arquivo_fora(ws, pasta, especificacao, ajustar=False):
+        original(ws, pasta, especificacao, ajustar=True)
+        (ws / "NOTAS.md").write_text("fora da pasta do projeto\n", encoding="utf-8")
+
+    monkeypatch.setattr(gerador, "_implementar_demo", com_arquivo_fora)
+    fabrica.enviar(DEMANDA_PAGAFACIL, "t-just")
+    r = fabrica.responder("t-just", {"decisao": "aprovar", "responsavel": "pytest"})
+    assert r["pendente"]["auditoria"]["fiel"] is False and r["pendente"]["exige_justificativa_para_autorizar"] is True
+    r = fabrica.responder("t-just", {"decisao": "autorizar", "responsavel": "pytest"})  # sem motivo
+    assert r["saida"]["status"] == "entrega_rejeitada" and not r["quadro"]["entrega"]
+    assert "sem justificativa" in r["quadro"]["aprovacoes"][-1]["motivo"]

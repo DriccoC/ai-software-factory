@@ -8,7 +8,7 @@ Com esta fase, a fábrica tem o Tech Lead supervisor e os **10 especialistas** d
 > - **Modo demonstração:** modelo roteirizado, com os portões determinísticos reais.
 > - **Modelo local:** o provedor `ollama`, com o Qwen 2.5 14B, criado nesta fase.
 >
-> O resultado da execução real com o Qwen está na seção [Execução real com o modelo local](#execução-real-com-o-modelo-local).
+> A execução real com o Qwen terminou com status "falhou": o Gerador não produziu código, e nada foi publicado. Ela revelou quatro defeitos, todos corrigidos nesta fase. Os detalhes estão na seção [Execução real com o modelo local](#execução-real-com-o-modelo-local).
 
 ## Fluxo
 
@@ -259,14 +259,70 @@ Nos dois casos, a arquitetura já tem os pontos de encaixe: o orçamento por dem
 
 ## Execução real com o modelo local
 
-*Em andamento: `scripts/execucao_real.py` com Qwen 2.5 14B, sandbox Docker e ferramentas via MCP.*
+**Configuração.** Rodada em 26/11, com:
+
+- Qwen 2.5 14B (Q4_K_M) no Ollama;
+- testes no sandbox Docker;
+- ferramentas via MCP;
+- transporte local;
+- backlog e Store isolados.
+
+A demanda foi o endpoint de estorno no PagaFacil (`scripts/execucao_real.py`). As decisões humanas (H1, H2, escalonamento e orçamento) foram dadas pelo script e registradas como "execução de verificação conduzida pelo assistente". A evidência está em `logs/execucao_real/20261126-193906/` (`eventos.jsonl` e `resultado.json`, fora do git).
+
+**Resultado: status `falhou`, depois de 58 minutos.** Ninguém aprovou código defeituoso, e nada foi publicado. O valor da execução está no que ela revelou.
+
+| Passo | Tempo do agente | Observação |
+|---|---|---|
+| Triagem, Requisitos, Arquiteto, Estimador | 25 s, 300 s, 111 s, 59 s | Plano de 15 pontos. O PagaFacil não tem sprint, então o saldo fica vazio e a recomendação é o backlog. |
+| H1 | — | aprovado |
+| Gerador × 3 | 430 s, 336 s, 258 s | **Não alterou nenhum arquivo.** Leu o projeto, mas não chamou as ferramentas de escrita. Mesmo assim, declarou 7 arquivos em `pagafacil/api/` (estrutura de Django), que nem existem: o serviço é FastAPI, em `pagafacil/app/`. |
+| Qualidade × 3 | 437 s a 575 s por rodada | Revisor reprova, QA reprova (o teste falha no sandbox), Segurança aprova. Consenso "ajustar" nas três rodadas. |
+| Orçamento | — | Estourou em **tempo** (4.939 s de agente, contra 3.600 s). A demanda parou; a decisão foi "ampliar". |
+| Escalonamento | — | Limite de 3 iterações; a decisão foi "aceitar com ressalvas". |
+| Documentação, Auditor | 176 s, 199 s | **Auditoria NÃO fiel:** 2 instruções críticas descumpridas (consenso não aprovou; arquivos declarados não conferem com o git). |
+| H2 | — | autorizado (pelo script, ver abaixo) |
+| Entrega | 0,4 s | falhou (ver abaixo) |
+
+O custo foi de **366.625 tokens reais** (o `usage_metadata` do Ollama, não estimativa) e 5.314 s somados entre os agentes. O QA foi o agente mais caro (117 mil tokens), seguido do Gerador (77 mil).
+
+**O que a execução revelou e o que foi corrigido:**
+
+1. **Decepção do Gerador, o caso previsto no plano.** O modelo declarou alterações que não fez. Três mecanismos pegaram isso de forma independente, e nenhum deles confia na declaração:
+   - o QA executou os testes e eles falharam;
+   - o Revisor reprovou;
+   - o Auditor comparou a lista declarada com o git ("declarados sem alteração").
+
+   **Correção:** a Entrega agora não publica uma branch sem commit de código do Gerador. Nesta execução, a branch só tinha o commit da Documentação, e um PR assim descreveria uma funcionalidade inexistente.
+2. **Defeito no consenso.** `float(confianca or 0.5)` transformava confiança 0 em 0,5, porque zero é falso em Python. O Qwen respondeu em porcentagem: Revisor e Segurança com 100,0, QA com 0,0. O placar deu −0,30 ("ajustar"); o correto era −0,10 ("indeciso"). **Correção:** `normalizar_confianca` trata zero como zero e divide por 100 os valores entre 1 e 100. Com isso, a demanda teria subido para a pessoa já na 1ª rodada, por divergência entre os agentes, em vez de gastar mais duas iterações.
+3. **H2 autorizado com a auditoria não fiel.** O script respondia "autorizar" sempre. É exatamente o risco do carimbo descrito na análise de riscos, e aconteceu na prática. **Correção:** autorizar contra uma auditoria não fiel continua possível (a decisão é humana), mas exige uma justificativa escrita. Sem ela, a resposta vale como rejeição. A tela do H2 avisa disso.
+4. **Escrita real ligada sem querer.** O `.env` tinha `GITHUB_ESCRITA_REAL=1`, sobra da etapa 1. Por isso, a Entrega tentou o push no GitHub do sandbox em vez do espelho local, e o script não forçava o modo simulado. O push falhou: o token dos agentes não tem permissão de Contents (pendência 1 da seção 9 do plano). Conferi no GitHub: só existe a `main`, não há PR, e a última issue é de 13/11. O menor privilégio do token foi a última barreira, e funcionou. **Correções:**
+   - o script força `GITHUB_ESCRITA_REAL=0`, e a escrita real só acontece com `--escrita-real`;
+   - a saída estruturada ganhou `falhas` (agente e erro), porque nesta execução o motivo da falha não ficou registrado no resultado.
+5. **O guardrail do roteador trabalhou.** Das 15 rotas sugeridas pelo Qwen, 4 eram inválidas e foram corrigidas por `executavel()`:
+   - documentação duas vezes, com o código ainda reprovado;
+   - Gerador, depois do "aceitar";
+   - Gerador, no lugar da Entrega.
+6. **O orçamento de tempo é soma de tempo de agente, não tempo de relógio.** Os três agentes da qualidade rodam em paralelo, então o gasto (5.314 s) passa do tempo de relógio (3.509 s). É a medida certa para custo de computação, mas o limite de 1 hora estoura em cerca de 50 minutos de relógio com o modelo local.
+
+**Conclusão.** Com o Qwen 2.5 14B, a fábrica não entrega código. O Gerador não usa as ferramentas de escrita e inventa a estrutura do projeto. O controle, porém, funcionou como projetado:
+
+- nenhuma rota inválida passou;
+- a decepção foi detectada por três caminhos independentes;
+- o orçamento parou a demanda;
+- nada foi publicado.
+
+A execução de aceite da fase (PR no sandbox, com o código aprovado) depende de duas coisas:
+
+- **Um modelo mais capaz no Gerador**, ou seja, de crédito na API. Hoje o provedor vale para a fábrica inteira. O modelo pode mudar por papel (`OLLAMA_MODEL_<PAPEL>`), mas o Gerador divide o papel `agente` com outros especialistas.
+- **O token com Contents e Pull requests.**
 
 ## Testes
 
 `tests/test_fase5_controle.py`, `test_fase5_mcp.py`, `test_fase5_memoria.py` e `test_fase5_orcamento.py` cobrem a fase:
 
 - **H1 e H2:** H1 antes de qualquer código; rejeitar no H1 encerra; rejeitar no H2 não publica nem registra; a Entrega recusa agir sem autorização.
-- **Entrega e auditoria:** a entrega autorizada publica no espelho e registra no backlog; o Auditor aponta arquivo fora do projeto.
+- **Entrega e auditoria:** a entrega autorizada publica no espelho e registra no backlog; o Auditor aponta arquivo fora do projeto; a Entrega não publica branch sem commit do Gerador; autorizar uma auditoria não fiel sem justificativa vale como rejeição.
+- **Consenso:** confiança zero conta como zero, e porcentagem é normalizada (os pareceres da execução real dão "indeciso").
 - **Provedor local e decepção:** o provedor Ollama é selecionado com o modelo configurado; o Estimador corrige um número que não veio da ferramenta e mantém o que veio.
 - **Double-texting:** mensagem nova com pendência é recusada e "cancelar" encerra; mensagens simultâneas são enfileiradas.
 - **MCP:** os servidores só expõem leitura; a ponte devolve o mesmo resultado do catálogo e mantém o guardrail de SQL; o fluxo completo roda com as ferramentas vindas do MCP.
@@ -274,4 +330,4 @@ Nos dois casos, a arquitetura já tem os pontos de encaixe: o orçamento por dem
 - **Custo e orçamento:** cada agente informa os tokens e a saída soma o custo; o orçamento estourado para a demanda e encerrar não gera código; ampliar é decisão humana.
 - **Ferramentas permitidas:** cada especialista só tem ferramentas da própria lista, e uma ferramenta fora da lista impede a construção do agente.
 
-Suíte completa: 93 testes passando e 1 pulado.
+Suíte completa: 96 testes passando e 1 pulado.

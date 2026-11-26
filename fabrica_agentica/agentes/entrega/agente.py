@@ -79,6 +79,10 @@ def publicar_codigo(estado: EstadoEspecialista) -> dict:
     if not codigo.get("branch"):
         resultado["pr"] = {"modo": "nao_se_aplica", "motivo": "demanda sem código (projeto sem repositório)"}
         return {"resultado": resultado}
+    if not codigo.get("commit"):  # caso real (Qwen): o Gerador declarou arquivos, mas não commitou nada
+        resultado["pr"] = {"modo": "nao_publicado", "branch": codigo["branch"],
+                           "motivo": "o Gerador não produziu commit de código; um PR só com documentação descreveria algo que não existe"}
+        return {"resultado": resultado}
     ws = repo.caminho_workspace((estado.get("tarefa") or {}).get("demanda_id", ""))
     branch = codigo["branch"]
     titulo = documentacao.get("titulo_pr") or f"feat: {branch.split('/', 1)[-1]}"

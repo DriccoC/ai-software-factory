@@ -323,7 +323,8 @@ def no_roteador(estado: EstadoSupervisor) -> Command:
 
 def _aplicar_resposta(resposta: RespostaAgente, cartao, paralelo: bool = False) -> Command:
     custo = escrita(resposta.agente, "custos", {"agente": resposta.agente, "duracao_s": resposta.duracao_s, "transporte": resposta.transporte,
-                                                "estado": resposta.estado, "tokens": resposta.tokens, "tokens_estimados": resposta.tokens_estimados})
+                                                "estado": resposta.estado, "tokens": resposta.tokens, "tokens_estimados": resposta.tokens_estimados,
+                                                **({"erro": (resposta.erro or "")[:500]} if resposta.estado == "failed" else {})})
     if paralelo:
         # ramo do fan-out: não escreve chaves sem reducer (ex.: "pendente"), e todos convergem no consenso
         atualizacao: dict = {"quadro": [custo]}
@@ -460,12 +461,17 @@ def no_autorizar_entrega(estado: EstadoSupervisor) -> Command:
                       "sem_evidencia": [i for i in auditoria.get("instrucoes") or [] if i.get("cumprida") is None]},
         "pr": {"titulo": (q.documentacao or {}).get("titulo_pr"), "branch": codigo.get("branch"), "arquivos": codigo.get("arquivos_alterados")},
         "consenso": {k: (q.consenso or {}).get(k) for k in ("decisao", "placar")},
+        "exige_justificativa_para_autorizar": not auditoria.get("fiel"),
         "opcoes": ["autorizar", "rejeitar"],
     })
     decisao = _decisao(resposta, "rejeitar")
     decisao = decisao if decisao in ("autorizar", "rejeitar") else "rejeitar"
+    motivo = (resposta.get("motivo") or "").strip() if isinstance(resposta, dict) else ""
+    if decisao == "autorizar" and not auditoria.get("fiel") and not motivo:
+        # autorizar contra a auditoria é permitido, mas não por omissão: sem justificativa, vale como rejeição
+        decisao, motivo = "rejeitar", "autorização sem justificativa para uma auditoria não fiel"
     registro = {"tipo": "autorizacao_entrega", "decisao": decisao, "responsavel": _responsavel(resposta),
-                "motivo": resposta.get("motivo", "") if isinstance(resposta, dict) else "",
+                "motivo": motivo,
                 "auditoria_n": [h.secao for h in q.historico].count("auditoria"), "auditoria_fiel": auditoria.get("fiel")}
     conversa = [AIMessage(content="[Tech Lead] Entrega aguardando sua autorização (H2)."), HumanMessage(content=f"Entrega: {decisao}")]
     return Command(goto="roteador" if decisao == "autorizar" else "consolidar",
@@ -666,6 +672,7 @@ class EntregaFabrica(BaseModel):
     entrega: dict = Field(default_factory=dict)
     tempo_por_agente_s: dict = Field(default_factory=dict)
     custo: dict = Field(default_factory=dict)  # tokens e tempo da demanda, com o orçamento em vigor
+    falhas: list[dict] = Field(default_factory=list)  # agente e erro de cada resposta "failed"
 
 
 def saida_estruturada(estado: EstadoSupervisor) -> dict:
@@ -700,6 +707,7 @@ def saida_estruturada(estado: EstadoSupervisor) -> dict:
         auditoria={k: (q.auditoria or {}).get(k) for k in ("fiel", "cumpridas", "total", "criticas_descumpridas", "sem_evidencia")},
         aprovacoes=q.aprovacoes, entrega=q.entrega or {}, tempo_por_agente_s=tempos,
         custo={**s["gasto"], "limites": estado.get("orcamento") or orcamento.limites_padrao(), "por_agente": _gasto_por_agente(q)},
+        falhas=[{"agente": c.get("agente"), "erro": c.get("erro")} for c in q.custos if c.get("estado") == "failed"],
     ).model_dump(mode="json")
 
 

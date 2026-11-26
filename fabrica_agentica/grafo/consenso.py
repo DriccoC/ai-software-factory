@@ -38,6 +38,20 @@ def portoes_objetivos(pareceres: dict) -> list[str]:
     return falhas
 
 
+def normalizar_confianca(valor) -> float:
+    """Confiança entre 0 e 1. Ausente ou ilegível vale 0,5; zero vale zero (não é "ausente"). Modelos locais às vezes
+    respondem em porcentagem (o Qwen 2.5 14B deu 100,0 na execução real), então valores entre 1 e 100 são divididos por 100."""
+    if valor is None:
+        return 0.5
+    try:
+        confianca = float(valor)
+    except (TypeError, ValueError):
+        return 0.5
+    if 1.0 < confianca <= 100.0:
+        confianca /= 100.0
+    return min(max(confianca, 0.0), 1.0)
+
+
 def calcular_consenso(pareceres: dict, iteracao: int) -> dict:
     """`pareceres` só com os pareceres da iteração atual (agente -> parecer)."""
     votos = {}
@@ -46,7 +60,7 @@ def calcular_consenso(pareceres: dict, iteracao: int) -> dict:
         if not p:
             votos[agente] = {"presente": False, "peso": peso, "contribuicao": 0.0}
             continue
-        confianca = min(max(float(p.get("confianca") or 0.5), 0.0), 1.0)
+        confianca = normalizar_confianca(p.get("confianca"))
         voto = 1 if p.get("aprovado") else -1
         votos[agente] = {"presente": True, "aprovado": bool(p.get("aprovado")), "confianca": confianca, "peso": peso,
                          "contribuicao": round(peso * confianca * voto, 3)}
