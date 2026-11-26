@@ -1,0 +1,322 @@
+{
+  "modo": "servidor",
+  "provedor": "demo",
+  "gerado_em": "2026-11-26 14:20",
+  "agent_cards": [
+    {
+      "grafo": "gerador",
+      "nome": "Gerador de Código",
+      "url": "http://127.0.0.1:2024/a2a/a965bf16-cdaf-55e8-a7ac-12ee7c7666a8",
+      "skills_fabrica": [
+        "implementar_spec",
+        "aplicar_ajustes"
+      ]
+    },
+    {
+      "grafo": "estimador",
+      "nome": "Estimador",
+      "url": "http://127.0.0.1:2024/a2a/f3e0e8a4-3210-5b05-8db7-35190747a744",
+      "skills_fabrica": [
+        "estimar_esforco",
+        "sugerir_alocacao"
+      ]
+    },
+    {
+      "grafo": "arquiteto",
+      "nome": "Arquiteto",
+      "url": "http://127.0.0.1:2024/a2a/7cee8e33-dd97-5f37-866e-2d5508ad2864",
+      "skills_fabrica": [
+        "propor_solucao",
+        "registrar_adr"
+      ]
+    },
+    {
+      "grafo": "requisitos",
+      "nome": "Requisitos",
+      "url": "http://127.0.0.1:2024/a2a/aa2f00a6-eb0c-57b5-a326-7d7cfcaa6a6a",
+      "skills_fabrica": [
+        "especificar_demanda",
+        "esclarecer_requisito"
+      ]
+    }
+  ],
+  "demanda_completa": {
+    "rotas": [
+      {
+        "decisao": "requisitos",
+        "skill": "especificar_demanda",
+        "sugerido": "requisitos",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
+        "decisao": "arquiteto",
+        "skill": "propor_solucao",
+        "sugerido": "arquiteto",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
+        "decisao": "estimador",
+        "skill": "estimar_esforco",
+        "sugerido": "estimador",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
+        "decisao": "gerador",
+        "skill": "implementar_spec",
+        "sugerido": "gerador",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
+        "decisao": "concluir",
+        "skill": "",
+        "sugerido": "concluir",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      }
+    ],
+    "secoes_preenchidas": [
+      "triagem",
+      "especificacao",
+      "arquitetura",
+      "estimativa",
+      "codigo"
+    ],
+    "custos": [
+      {
+        "agente": "requisitos",
+        "duracao_s": 13.12,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "arquiteto",
+        "duracao_s": 0.1,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "estimador",
+        "duracao_s": 0.08,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "gerador",
+        "duracao_s": 0.52,
+        "transporte": "a2a",
+        "estado": "completed"
+      }
+    ],
+    "escritas": [
+      [
+        "tech_lead",
+        "demanda"
+      ],
+      [
+        "tech_lead",
+        "triagem"
+      ],
+      [
+        "requisitos",
+        "especificacao"
+      ],
+      [
+        "requisitos",
+        "custos"
+      ],
+      [
+        "arquiteto",
+        "arquitetura"
+      ],
+      [
+        "arquiteto",
+        "custos"
+      ],
+      [
+        "estimador",
+        "estimativa"
+      ],
+      [
+        "estimador",
+        "custos"
+      ],
+      [
+        "gerador",
+        "codigo"
+      ],
+      [
+        "gerador",
+        "custos"
+      ]
+    ],
+    "codigo": {
+      "branch": "feat/d3cb334-endpoint-estornar-pagamentos-pagos-devolvendo",
+      "commit": "d29841a",
+      "arquivos_alterados": [
+        "pagafacil/app/funcionalidade_principal_demanda.py",
+        "pagafacil/tests/test_funcionalidade_principal_demanda.py"
+      ],
+      "declarados_sem_alteracao": []
+    },
+    "pendente": null,
+    "resposta": "**Demanda** (3cb33431863e): Quero um endpoint para estornar pagamentos já pagos no PagaFacil, devolvendo o valor ao pagador.\n**Triagem (Tech Lead):** nova. Relacionados: nenhum.\n**Especificação (Requisitos):** épico \"Épico: Quero um endpoint para estornar pagamentos já pagos no PagaF\", 2 histórias, 8 pontos.\n  - Como usuário, quero a funcionalidade principal da demanda, para obter o benefício descrito (5 pts)\n  - Como time de qualidade, quero cenários de teste da demanda, para garantir a Definição de Pronto (3 pts)\n**Arquitetura (Arquiteto):** ADR proposta — nova funcionalidade no PagaFacil. Implementar a regra num módulo novo dentro do serviço atual, exposto por rota FastAPI, sem dependência nova.\n**Estimativa (Estimador):** 8 pontos; saldo None. Não cabe no saldo da sprint: registrar no backlog e planejar na próxima.\n**Código (Gerador):** branch `feat/d3cb334-endpoint-estornar-pagamentos-pagos-devolvendo`, commit `d29841a`, 2 arquivos: pagafacil/app/funcionalidade_principal_demanda.py, pagafacil/tests/test_funcionalidade_principal_demanda.py.\nPróximos passos: revisão do código, testes e segurança, e aprovação humana antes do pull request.",
+    "duracao_s": 14.1,
+    "thread_id": "01a218df-c21d-7015-8b5c-9afefd00e7b2"
+  },
+  "pergunta_do_especialista": {
+    "rotas": [
+      {
+        "decisao": "requisitos",
+        "skill": "especificar_demanda",
+        "sugerido": "requisitos",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      }
+    ],
+    "secoes_preenchidas": [
+      "triagem"
+    ],
+    "custos": [
+      {
+        "agente": "requisitos",
+        "duracao_s": 0.04,
+        "transporte": "a2a",
+        "estado": "input-required"
+      }
+    ],
+    "escritas": [
+      [
+        "tech_lead",
+        "demanda"
+      ],
+      [
+        "tech_lead",
+        "triagem"
+      ],
+      [
+        "requisitos",
+        "custos"
+      ]
+    ],
+    "codigo": null,
+    "pendente": {
+      "tipo": "pergunta_de_especialista",
+      "agente": "requisitos",
+      "pergunta": "Para qual projeto é esta demanda: Portal, PagaFacil ou AppCampo?"
+    },
+    "resposta": "",
+    "duracao_s": 0.09,
+    "thread_id": "01a218df-f93c-7288-b5f6-8f5490e2d358"
+  },
+  "apos_resposta": {
+    "rotas": [
+      {
+        "decisao": "requisitos",
+        "skill": "especificar_demanda",
+        "sugerido": "requisitos",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
+        "decisao": "arquiteto",
+        "skill": "propor_solucao",
+        "sugerido": "arquiteto",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
+        "decisao": "estimador",
+        "skill": "estimar_esforco",
+        "sugerido": "estimador",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      },
+      {
+        "decisao": "concluir",
+        "skill": "",
+        "sugerido": "concluir",
+        "corrigida": false,
+        "justificativa": "[modo demonstração] ordem padrão"
+      }
+    ],
+    "secoes_preenchidas": [
+      "triagem",
+      "especificacao",
+      "arquitetura",
+      "estimativa"
+    ],
+    "custos": [
+      {
+        "agente": "requisitos",
+        "duracao_s": 0.04,
+        "transporte": "a2a",
+        "estado": "input-required"
+      },
+      {
+        "agente": "requisitos",
+        "duracao_s": 0.08,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "arquiteto",
+        "duracao_s": 0.07,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "estimador",
+        "duracao_s": 0.05,
+        "transporte": "a2a",
+        "estado": "completed"
+      }
+    ],
+    "escritas": [
+      [
+        "tech_lead",
+        "demanda"
+      ],
+      [
+        "tech_lead",
+        "triagem"
+      ],
+      [
+        "requisitos",
+        "custos"
+      ],
+      [
+        "requisitos",
+        "especificacao"
+      ],
+      [
+        "requisitos",
+        "custos"
+      ],
+      [
+        "arquiteto",
+        "arquitetura"
+      ],
+      [
+        "arquiteto",
+        "custos"
+      ],
+      [
+        "estimador",
+        "estimativa"
+      ],
+      [
+        "estimador",
+        "custos"
+      ]
+    ],
+    "codigo": null,
+    "pendente": null,
+    "resposta": "**Demanda** (e27e062df097): Quero exportar relatórios em PDF.\n**Triagem (Tech Lead):** nova. Relacionados: nenhum.\n**Especificação (Requisitos):** épico \"Épico: Quero exportar relatórios em PDF.\", 2 histórias, 8 pontos.\n  - Como usuário, quero a funcionalidade principal da demanda, para obter o benefício descrito (5 pts)\n  - Como time de qualidade, quero cenários de teste da demanda, para garantir a Definição de Pronto (3 pts)\n**Arquitetura (Arquiteto):** ADR proposta — nova funcionalidade no AppCampo. Implementar a regra num módulo novo dentro do serviço atual, exposto por rota FastAPI, sem dependência nova.\n**Estimativa (Estimador):** 8 pontos; saldo None. Não cabe no saldo da sprint: registrar no backlog e planejar na próxima.\nPróximos passos: revisão do código, testes e segurança, e aprovação humana antes do pull request.",
+    "duracao_s": 0.25,
+    "thread_id": "01a218df-f93c-7288-b5f6-8f5490e2d358"
+  }
+}

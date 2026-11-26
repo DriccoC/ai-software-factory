@@ -1,0 +1,330 @@
+{
+  "modo": "servidor",
+  "provedor": "anthropic",
+  "gerado_em": "2026-11-26 14:21",
+  "agent_cards": [
+    {
+      "grafo": "gerador",
+      "nome": "Gerador de Código",
+      "url": "http://127.0.0.1:2024/a2a/a965bf16-cdaf-55e8-a7ac-12ee7c7666a8",
+      "skills_fabrica": [
+        "implementar_spec",
+        "aplicar_ajustes"
+      ]
+    },
+    {
+      "grafo": "estimador",
+      "nome": "Estimador",
+      "url": "http://127.0.0.1:2024/a2a/f3e0e8a4-3210-5b05-8db7-35190747a744",
+      "skills_fabrica": [
+        "estimar_esforco",
+        "sugerir_alocacao"
+      ]
+    },
+    {
+      "grafo": "arquiteto",
+      "nome": "Arquiteto",
+      "url": "http://127.0.0.1:2024/a2a/7cee8e33-dd97-5f37-866e-2d5508ad2864",
+      "skills_fabrica": [
+        "propor_solucao",
+        "registrar_adr"
+      ]
+    },
+    {
+      "grafo": "requisitos",
+      "nome": "Requisitos",
+      "url": "http://127.0.0.1:2024/a2a/aa2f00a6-eb0c-57b5-a326-7d7cfcaa6a6a",
+      "skills_fabrica": [
+        "especificar_demanda",
+        "esclarecer_requisito"
+      ]
+    }
+  ],
+  "demanda_completa": {
+    "rotas": [
+      {
+        "decisao": "requisitos",
+        "skill": "especificar_demanda",
+        "sugerido": "requisitos",
+        "corrigida": false,
+        "justificativa": "Demanda nova sem especificação no quadro; requisitos deve gerar a especificação antes de qualquer outro agente, pois arquiteto, estimador e gerador dependem dela."
+      },
+      {
+        "decisao": "arquiteto",
+        "skill": "propor_solucao",
+        "sugerido": "arquiteto",
+        "corrigida": false,
+        "justificativa": "Requisitos já atuou e a especificação está preenchida no quadro; o próximo insumo necessário é a arquitetura, que ainda não existe. O arquiteto ainda não atuou, então deve propor a solução antes do gerador implementar, já que há repositório disponível."
+      },
+      {
+        "decisao": "estimador",
+        "skill": "estimar_esforco",
+        "sugerido": "estimador",
+        "corrigida": false,
+        "justificativa": "Requisitos e arquiteto já atuaram e as entradas especificacao e arquitetura estão preenchidas. O próximo passo é o estimador conferir a estimativa das histórias e a capacidade da sprint, antes do gerador implementar. O gerador ainda não atuou, mas depende de uma estimativa validada para planejar a alocação."
+      },
+      {
+        "decisao": "gerador",
+        "skill": "implementar_spec",
+        "sugerido": "gerador",
+        "corrigida": false,
+        "justificativa": "Requisitos, arquitetura e estimativa já estão preenchidos e os agentes requisitos, arquiteto e estimador já atuaram. O repositório existe (TEM_REPOSITORIO: sim), então o gerador pode implementar a especificação e a decisão de arquitetura numa branch nova, com código e testes."
+      },
+      {
+        "decisao": "concluir",
+        "skill": "",
+        "sugerido": "concluir",
+        "corrigida": false,
+        "justificativa": "Todos os quatro agentes especialistas já atuaram uma vez nesta versão (requisitos, arquiteto, estimador, gerador) e as quatro áreas do quadro (especificacao, arquitetura, estimativa, codigo) estão preenchidas. Não há insumo pendente que permita acionar um novo agente, então o trabalho desta etapa está completo."
+      }
+    ],
+    "secoes_preenchidas": [
+      "triagem",
+      "especificacao",
+      "arquitetura",
+      "estimativa",
+      "codigo"
+    ],
+    "custos": [
+      {
+        "agente": "requisitos",
+        "duracao_s": 53.46,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "arquiteto",
+        "duracao_s": 53.8,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "estimador",
+        "duracao_s": 18.82,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "gerador",
+        "duracao_s": 103.62,
+        "transporte": "a2a",
+        "estado": "completed"
+      }
+    ],
+    "escritas": [
+      [
+        "tech_lead",
+        "demanda"
+      ],
+      [
+        "tech_lead",
+        "triagem"
+      ],
+      [
+        "requisitos",
+        "especificacao"
+      ],
+      [
+        "requisitos",
+        "custos"
+      ],
+      [
+        "arquiteto",
+        "arquitetura"
+      ],
+      [
+        "arquiteto",
+        "custos"
+      ],
+      [
+        "estimador",
+        "estimativa"
+      ],
+      [
+        "estimador",
+        "custos"
+      ],
+      [
+        "gerador",
+        "codigo"
+      ],
+      [
+        "gerador",
+        "custos"
+      ]
+    ],
+    "codigo": {
+      "branch": "feat/d7e2206-endpoint-estornar-pagamentos-pagos-devolvendo",
+      "commit": "71e9e02",
+      "arquivos_alterados": [
+        "pagafacil/README.md",
+        "pagafacil/app/devolucao.py",
+        "pagafacil/app/main.py",
+        "pagafacil/app/modelos.py",
+        "pagafacil/app/repositorio.py",
+        "pagafacil/app/seguranca.py",
+        "pagafacil/inventario-dependencias.md",
+        "pagafacil/pyproject.toml",
+        "pagafacil/tests/test_estornos.py",
+        "pagafacil/tests/test_seguranca.py"
+      ],
+      "declarados_sem_alteracao": []
+    },
+    "pendente": null,
+    "resposta": "**Demanda** (7e22069fc50d): Quero um endpoint para estornar pagamentos já pagos no PagaFacil, devolvendo o valor ao pagador.\n**Triagem (Tech Lead):** nova. Relacionados: #4 Como operador do PagaFacil, quero expor uma API REST para cadastrar eventos, para que o Portal possa registrar novos eventos, #5 Como usuário do Portal, quero um formulário de cadastro de eventos, para que eu possa registrar eventos sem auxílio técnico, #6 Como gestor de eventos, quero visualizar a confirmação do cadastro no Portal, para que eu tenha certeza de que o evento foi cadastrado.\n**Especificação (Requisitos):** épico \"Estorno de pagamentos via API REST PagaFacil\", 3 histórias, 11 pontos.\n  - Como operador de pagamentos, quero solicitar o estorno de um pagamento já pago via endpoint REST, para devolver o valor ao pagador (5 pts)\n  - Como sistema de autorização, quero validar tokens OIDC com PKCE via Keycloak central e escopos de estorno, para garantir que apenas clientes autorizados estornem pagamentos (3 pts)\n  - Como operador de pagamentos, quero acompanhar o estorno e obter evidência da devolução, para comprovar ao pagador que o valor foi devolvido (3 pts)\n**Arquitetura (Arquiteto):** ADR proposta — estorno de pagamentos no PagaFacil. 1) Domínio (modelos.py): novo status ESTORNADO em StatusPagamento; novo modelo Estorno (id, pagamento_id, valor_centavos, status solicitado/concluido/falhou, chave_idempotencia, criado_em, concluido_em); método Pagamento.estornar() permitido somente a partir de PAGO, com ValueError nos demais estados (rota devolve 409). O estorno é total nesta versão. 2) Endpoints (main.py): POST /pagamentos/{pagamento_id}/estornos com cabeçalho obrigatório Idempotency-Key, que responde 202 ao registrar, 404 se o pagamento não existe e 409 se não está pago; reenvio com a mesma chave devolve o estorno original sem criar outro; GET /estornos/{estorno_id} retorna id, status, valor e datas sem pagador_id, e um estorno com status falhou permite nova tentativa. 3) Devolução do valor: porta GatewayDevolucao (Protocol) em app/devolucao.py com implementação simulada; a integração real depende da definição do meio de devolução e será objeto de outra ADR. 4) Segurança (app/seguranca.py): dependência FastAPI que valida o JWT emitido pelo Keycloak central (assinatura via JWKS, iss, aud, exp) e exige escopo específico de estorno (pagamentos:estornar no POST e pagamentos:ler-estorno no GET, nomes propostos); 401 para token ausente, expirado ou de emissor não confiável; 403 para escopo ausente, com log sem dados pessoais. Configuração por variáveis de ambiente (PAGAFACIL_OIDC_ISSUER, PAGAFACIL_OIDC_AUDIENCE, PAGAFACIL_OIDC_JWKS_URL), sem segredos no repositório. A API atua apenas como resource server; o PKCE é responsabilidade do cliente configurado no Keycloak, e os fluxos implícito e de senha seguem proibidos. A proteção das rotas existentes fica fora do escopo. 5) Persistência: RepositorioEstornos em memória, no estilo atual, com índice (pagamento_id, chave_idempotencia); chave já usada com outro pagamento retorna 422. 6) Observabilidade: logs JSON com evento, estorno_id, pagamento_id e status (estorno_solicitado, estorno_concluido, estorno_falhou, acesso_negado), sem dados pessoais; publicação em Kafka (ADR-009) fica para etapa posterior. 7) Dependência nova: PyJWT[crypto]>=2.15,<3 para validação de JWT com JWKS. A versão estável consultada no PyPI é 2.15.1, e comparar_versoes a classificou como atualizada e conforme MAN-04. A análise de vulnerabilidades do MAN-04 deve passar antes do merge. O pacote cryptography, trazido pelo extra [crypto], é transitivo e também deve constar no SBOM, com a versão exata obtida do uv.lock (não consultada).\n**Estimativa (Estimador):** 11 pontos; saldo 1. O total de 11 pontos nao cabe no saldo de 1 ponto da sprint 22, que esta em andamento. Recomenda-se enviar as historias ao backlog ou a proxima sprint do PagaFacil, que ainda nao esta planejada. Antes do planejamento, confirmar a capacidade dessa sprint para 11 pontos e a composicao do time.\n**Código (Gerador):** branch `feat/d7e2206-endpoint-estornar-pagamentos-pagos-devolvendo`, commit `71e9e02`, 10 arquivos: pagafacil/README.md, pagafacil/app/devolucao.py, pagafacil/app/main.py, pagafacil/app/modelos.py, pagafacil/app/repositorio.py, pagafacil/app/seguranca.py, pagafacil/inventario-dependencias.md, pagafacil/pyproject.toml, pagafacil/tests/test_estornos.py, pagafacil/tests/test_seguranca.py.\nPróximos passos: revisão do código, testes e segurança, e aprovação humana antes do pull request.",
+    "duracao_s": 257.43,
+    "thread_id": "01a218e0-b62d-729f-b9db-1450da461b25"
+  },
+  "pergunta_do_especialista": {
+    "rotas": [
+      {
+        "decisao": "requisitos",
+        "skill": "especificar_demanda",
+        "sugerido": "requisitos",
+        "corrigida": false,
+        "justificativa": "Demanda nova sem especificação no quadro; o requisitos deve gerar a especificação (épico, histórias Gherkin, estimativa e normas) antes de qualquer outra etapa. Como ainda não há especificacao, nenhum agente posterior pode atuar."
+      }
+    ],
+    "secoes_preenchidas": [
+      "triagem"
+    ],
+    "custos": [
+      {
+        "agente": "requisitos",
+        "duracao_s": 0.07,
+        "transporte": "a2a",
+        "estado": "input-required"
+      }
+    ],
+    "escritas": [
+      [
+        "tech_lead",
+        "demanda"
+      ],
+      [
+        "tech_lead",
+        "triagem"
+      ],
+      [
+        "requisitos",
+        "custos"
+      ]
+    ],
+    "codigo": null,
+    "pendente": {
+      "tipo": "pergunta_de_especialista",
+      "agente": "requisitos",
+      "pergunta": "Para qual projeto é esta demanda: Portal, PagaFacil ou AppCampo?"
+    },
+    "resposta": "",
+    "duracao_s": 10.12,
+    "thread_id": "01a218e4-a3ca-7087-9c31-120041e6be1a"
+  },
+  "apos_resposta": {
+    "rotas": [
+      {
+        "decisao": "requisitos",
+        "skill": "especificar_demanda",
+        "sugerido": "requisitos",
+        "corrigida": false,
+        "justificativa": "Demanda nova sem especificação no quadro; o requisitos deve gerar a especificação (épico, histórias Gherkin, estimativa e normas) antes de qualquer outra etapa. Como ainda não há especificacao, nenhum agente posterior pode atuar."
+      },
+      {
+        "decisao": "arquiteto",
+        "skill": "propor_solucao",
+        "sugerido": "arquiteto",
+        "corrigida": false,
+        "justificativa": "A especificação já está no quadro e o agente requisitos já atuou. O arquiteto é o próximo na sequência e precisa apenas da especificação para propor a solução. O gerador não pode atuar porque TEM_REPOSITORIO é não."
+      },
+      {
+        "decisao": "estimador",
+        "skill": "estimar_esforco",
+        "sugerido": "estimador",
+        "corrigida": false,
+        "justificativa": "A especificação e a arquitetura já estão preenchidas e o estimador ainda não atuou. Ele deve conferir a estimativa das histórias e calcular a capacidade da sprint. O gerador não pode ser acionado porque o projeto não tem repositório (TEM_REPOSITORIO: não)."
+      },
+      {
+        "decisao": "concluir",
+        "skill": "",
+        "sugerido": "concluir",
+        "corrigida": false,
+        "justificativa": "Requisitos, arquiteto e estimador já atuaram e preencheram especificacao, arquitetura e estimativa. O gerador exige repositório e TEM_REPOSITORIO é não, então não pode implementar nesta versão. Trabalho desta etapa concluído."
+      }
+    ],
+    "secoes_preenchidas": [
+      "triagem",
+      "especificacao",
+      "arquitetura",
+      "estimativa"
+    ],
+    "custos": [
+      {
+        "agente": "requisitos",
+        "duracao_s": 0.07,
+        "transporte": "a2a",
+        "estado": "input-required"
+      },
+      {
+        "agente": "requisitos",
+        "duracao_s": 38.26,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "arquiteto",
+        "duracao_s": 36.35,
+        "transporte": "a2a",
+        "estado": "completed"
+      },
+      {
+        "agente": "estimador",
+        "duracao_s": 22.03,
+        "transporte": "a2a",
+        "estado": "completed"
+      }
+    ],
+    "escritas": [
+      [
+        "tech_lead",
+        "demanda"
+      ],
+      [
+        "tech_lead",
+        "triagem"
+      ],
+      [
+        "requisitos",
+        "custos"
+      ],
+      [
+        "requisitos",
+        "especificacao"
+      ],
+      [
+        "requisitos",
+        "custos"
+      ],
+      [
+        "arquiteto",
+        "arquitetura"
+      ],
+      [
+        "arquiteto",
+        "custos"
+      ],
+      [
+        "estimador",
+        "estimativa"
+      ],
+      [
+        "estimador",
+        "custos"
+      ]
+    ],
+    "codigo": null,
+    "pendente": null,
+    "resposta": "**Demanda** (14a2aefb4af7): Quero exportar relatórios em PDF.\n**Triagem (Tech Lead):** nova. Relacionados: História 102: Download de segunda via em PDF (status: concluida).\n**Especificação (Requisitos):** épico \"Exportação de relatórios em PDF\", 3 histórias, 10 pontos.\n  - Como usuário autenticado, quero exportar um relatório em PDF a partir da tela de relatórios, para compartilhar ou arquivar as informações offline (5 pts)\n  - Como gestor, quero filtrar o conteúdo do relatório antes de exportar, para obter apenas as informações relevantes ao meu período de análise (3 pts)\n  - Como usuário com deficiência visual, quero que o botão de exportação e o PDF gerado sejam acessíveis, para utilizar a funcionalidade com leitor de tela (2 pts)\n**Arquitetura (Arquiteto):** ADR proposta — exportação de relatórios em PDF no AppCampo. Gerar o PDF no backend, em um endpoint FastAPI de exportação de relatório (por exemplo GET /relatorios/{id}/exportacao.pdf). (1) Biblioteca: reportlab; o PyPI indica 5.1.2 como versão estável mais recente, que deve ser fixada. A comparação formal de defasagem com comparar_versoes e a varredura de vulnerabilidades (OSV/GitHub Advisory) não foram executadas nesta etapa e ficam como pré-condição no pipeline (MAN-04). (2) Autorização: validar o token OIDC do Keycloak (ADR-012) e a permissão de visualização do relatório antes de gerar qualquer arquivo; sem permissão, responder 403 sem gerar PDF. (3) Filtros: reutilizar a consulta e os filtros da tela; validar o período no backend (422 se inválido); sem dados, gerar PDF com a mensagem 'Sem dados para o período selecionado'. (4) Acessibilidade: PDF com texto selecionável, títulos estruturados e idioma português. (5) Isolamento: a geração fica atrás de uma interface GeradorPdf, permitindo reaproveitar o gerador da história 102 ou trocar a biblioteca sem afetar o endpoint. (6) Observabilidade: falhas registradas em log JSON estruturado via OpenTelemetry (ADR-015), sem dados pessoais em texto aberto, com resposta 500 de mensagem compreensível. (7) LGPD: o PDF inclui somente os campos exibidos na tela (minimização); havendo dados pessoais, a avaliação de impacto com aprovação do encarregado é necessária antes do release.\n**Estimativa (Estimador):** 10 pontos; saldo None. Colocar a demanda 14a2aefb4af7 no backlog e planejá-la em uma próxima sprint do AppCampo, após resolver os pré-requisitos. Não há sprint planejada. A sprint 5, em andamento (02/11 a 13/11/2026), tem capacidade líquida de 8 pontos e 13 pontos comprometidos, saldo de -5, e não comporta os 10 pontos desta demanda.\nPróximos passos: revisão do código, testes e segurança, e aprovação humana antes do pull request.",
+    "duracao_s": 103.0,
+    "thread_id": "01a218e4-a3ca-7087-9c31-120041e6be1a"
+  }
+}

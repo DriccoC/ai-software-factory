@@ -38,6 +38,7 @@ from pydantic import BaseModel, Field
 from typing_extensions import NotRequired
 
 from fabrica_agentica.a2a.transporte import ESPECIALISTAS, criar_transporte, modulo_do_agente
+from fabrica_agentica.agentes.base.cartao import CartaoAgente, Skill
 from fabrica_agentica.agentes.base.contrato import RespostaAgente, TarefaA2A
 from fabrica_agentica.agentes.tech_lead.grafo import construir_grafo
 from fabrica_agentica.config import criar_llm, texto_de
@@ -46,6 +47,17 @@ from fabrica_agentica.ferramentas import repositorio
 from fabrica_agentica.ferramentas.catalogo import buscar_issues_github, consultar_backlog_sql
 from fabrica_agentica.grafo.estado import NOVO_QUADRO, QuadroFabrica, escrever_no_quadro, escrita, fatia_para, ler_quadro
 from fabrica_agentica.memoria import intencao as fluxo
+
+CARTAO = CartaoAgente(
+    nome="tech_lead",
+    titulo="Tech Lead (supervisor)",
+    descricao="Supervisor da AI Software Factory: faz a triagem da demanda, delega aos especialistas por A2A e compõe o resultado. Também responde consultas sobre backlog, normas e dependências.",
+    skills=[
+        Skill(id="atender_demanda", nome="Atender demanda", descricao="Da triagem à especificação, arquitetura, estimativa e código, coordenando os especialistas"),
+        Skill(id="atender_consulta", nome="Atender consulta", descricao="Capacidade de sprint, normas do manual, dependências e backlog (ReAct da fase 1)"),
+    ],
+    secao_quadro="demanda",
+)
 
 INTENCOES_DE_DEMANDA = {"planejar_demanda"}
 PRE_REQUISITOS = {"requisitos": [], "arquiteto": ["especificacao"], "estimador": ["especificacao"], "gerador": ["especificacao", "arquitetura"]}

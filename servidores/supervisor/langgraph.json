@@ -1,0 +1,9 @@
+{
+  "dependencies": [
+    "../.."
+  ],
+  "graphs": {
+    "tech_lead": "../../fabrica_agentica/agentes/tech_lead/supervisor.py:grafo"
+  },
+  "env": "../../.env"
+}

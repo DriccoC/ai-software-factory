@@ -11,7 +11,7 @@ Este planejamento segue as 6 fases do [Plano de Evolução](plano-evolucao.md) e
 | Agentes novos | **12**: 10 especialistas (fases 1 a 6) e 2 coordenadores intermediários (redesenho hierárquico, fase 7) |
 | Agente adaptado | 1: o Tech Lead da etapa 1, que passa a ser o supervisor |
 | Total no sistema final | 13 agentes, cada um publicado como *assistant* no LangGraph Agent Server |
-| Comunicação agente ↔ agente | A2A (JSON-RPC, `message/send` e `message/stream`) pelo endpoint nativo `/a2a/{assistant_id}` do Agent Server |
+| Comunicação agente ↔ agente | A2A (JSON-RPC, `message/send` e `message/stream`) pelo endpoint nativo `/a2a/{assistant_id}` do Agent Server; supervisor e especialistas em Agent Servers separados (:2025 e :2024) |
 | Comunicação agente ↔ ferramenta | MCP (3 servidores: backlog, GitHub, conhecimento) |
 | Infraestrutura | Tudo local: Agent Server pelo `langgraph dev` (conta gratuita do LangSmith, sem licença), Supabase com PGVector e sandbox de testes em Docker |
 | Código gerado | Branches e PRs reais no repositório `DriccoC/fabrica-agentica-sandbox`, sempre depois de aprovação humana |
@@ -523,6 +523,7 @@ ai-software-factory/
 | Recursos da máquina (Agent Server, Postgres, Redis, Supabase e sandbox) | Médio | `langgraph dev` em memória no dia a dia; Docker completo só nas fases 6 a 8 |
 | Código gerado inseguro | Alto | Sandbox sem rede, agente Segurança, H2 antes do PR e repositório sandbox isolado |
 | Agent Server em Docker exige licença (plano Plus); a conta é gratuita | Resolvido em 26/11 | Agent Server com `langgraph dev`, mais imagem gerada com `langgraph build` |
+| No `langgraph dev`, uma execução não espera outra do mesmo servidor (o supervisor travava esperando o especialista) | Resolvido em 26/11 | Dois Agent Servers: especialistas na :2024 e supervisor na :2025 (`servidores/`), ver [fase 2](fase2-especificacao-geracao.md) |
 | O double-texting (`multitask_strategy`) é recurso do LangSmith Deployment | Médio | Validar no `langgraph dev` na F5.6; se faltar, implementar a estratégia no supervisor (fila por thread) |
 
 ## 9. Pré-requisitos e pendências
