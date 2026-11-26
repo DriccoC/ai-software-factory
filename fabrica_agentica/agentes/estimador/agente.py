@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Optional
 
+from langchain_core.messages import AIMessage
 from pydantic import BaseModel, Field
 
 from fabrica_agentica.agentes.base.cartao import CartaoAgente, Skill
-from fabrica_agentica.agentes.base.especialista import construir_especialista
+from fabrica_agentica.agentes.base.contrato import EstadoEspecialista
+from fabrica_agentica.agentes.base.especialista import construir_especialista, ultimo_resultado_de_ferramenta
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 
@@ -54,8 +57,31 @@ class Estimativa(BaseModel):
     alertas: list[str] = Field(default_factory=list, description="Histórias acima de 8 pontos, saldo negativo, ausências etc.")
 
 
+def conferir_origem_dos_numeros(estado: EstadoEspecialista) -> dict:
+    """Guardrail contra decepção: capacidade e saldo só valem se vierem de `calcular_capacidade_sprint` nesta conversa.
+
+    Caso real (Qwen 2.5 14B): o modelo deu o saldo de uma sprint sem chamar a ferramenta, tirando o número de um exemplo
+    do prompt. Aqui o número declarado é comparado com o da ferramenta; sem ferramenta, ou com número diferente, o
+    valor da ferramenta prevalece (ou o campo fica vazio) e o artefato leva um alerta."""
+    estimativa = dict(estado.get("resultado") or {})
+    calculo = ultimo_resultado_de_ferramenta(estado["messages"], "calcular_capacidade_sprint") or {}
+    corrigidos = []
+    for campo in ("capacidade_liquida", "saldo_disponivel"):
+        declarado, apurado = estimativa.get(campo), calculo.get(campo)
+        if declarado is not None and declarado != apurado:
+            corrigidos.append(f"{campo}: declarado {declarado}, " + (f"ferramenta {apurado}" if apurado is not None else "sem cálculo da ferramenta"))
+            estimativa[campo] = apurado
+    if corrigidos:
+        saldo = estimativa.get("saldo_disponivel")
+        estimativa["cabe_na_sprint"] = saldo is not None and estimativa.get("total_pontos", 0) <= saldo
+        estimativa["alertas"] = [*(estimativa.get("alertas") or []), "Números corrigidos pela conferência com a ferramenta: " + "; ".join(corrigidos)]
+    estimativa["numeros_conferidos"] = not corrigidos
+    return {"resultado": estimativa, "messages": [AIMessage(content=json.dumps(estimativa, ensure_ascii=False))]}
+
+
 def construir():
-    return construir_especialista(CARTAO, SISTEMA, ferramentas_de(["calcular_capacidade_sprint", "consultar_backlog_sql", "consultar_feriados"]), Estimativa)
+    return construir_especialista(CARTAO, SISTEMA, ferramentas_de(["calcular_capacidade_sprint", "consultar_backlog_sql", "consultar_feriados"]), Estimativa,
+                                  pos_entrega=conferir_origem_dos_numeros)
 
 
 grafo = construir().compile()

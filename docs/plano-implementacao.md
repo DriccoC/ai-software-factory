@@ -308,6 +308,8 @@ Objetivo do plano: migrar o agente atual para um nó do grafo e criar o estado c
 
 **Aceite:** o comportamento da etapa 1 se mantém no novo grafo. Os testes antigos e os novos passam em modo demo. A troca A2A funciona no spike.
 
+**Resultado:** [fase1-fundacao.md](fase1-fundacao.md).
+
 ### Fase 2: Especificação e geração (29/11 a 02/12)
 
 Objetivo do plano: adicionar Analista de Requisitos e Gerador de Código. Arquiteto e Estimador entram aqui também.
@@ -336,6 +338,8 @@ Objetivo do plano: adicionar Analista de Requisitos e Gerador de Código. Arquit
 
 **Aceite:** uma demanda simples vira spec e código. O fluxo funciona nos dois modos, subgrafo local e A2A.
 
+**Resultado:** [fase2-especificacao-geracao.md](fase2-especificacao-geracao.md).
+
 ### Fase 3: Revisão (03/12 a 04/12) — marco do MVP
 
 Objetivo do plano: adicionar o Revisor e o laço de reflexão com limite de iterações.
@@ -346,6 +350,8 @@ Objetivo do plano: adicionar o Revisor e o laço de reflexão com limite de iter
 - F3.4 Streaming do fluxo no Streamlit: painel por agente, com eventos `updates` e `custom` do grafo e o SSE do A2A.
 
 **Aceite:** o laço converge ou escalona corretamente. Daqui em diante, a maior parte dos blocos 1 e 2 da rubrica já está demonstrável.
+
+**Resultado:** [fase3-revisao.md](fase3-revisao.md).
 
 ### Fase 4: Qualidade em paralelo (05/12 a 06/12)
 
@@ -358,6 +364,8 @@ Objetivo do plano: adicionar Testes, Segurança e Documentação.
 - F4.5 Agente Documentação, chamado depois do consenso.
 
 **Aceite:** os três pareceres (Revisor, QA e Segurança) chegam ao Tech Lead no mesmo ciclo, e o consenso decide.
+
+**Resultado:** [fase4-qualidade.md](fase4-qualidade.md).
 
 ### Fase 5: Controle e entrega (07/12 a 09/12)
 
@@ -381,6 +389,8 @@ Objetivo do plano: adicionar human-in-the-loop, memória, MCP e o agente de Entr
 - F5.10 Avaliação escrita do ACP (protocolo de transação econômica). A conclusão provável é que ele não se aplica hoje, porque nenhum agente compra ou vende serviço. O texto discute quando passaria a se aplicar: compra de computação ou de APIs pagas sob o orçamento por demanda.
 
 **Aceite:** uma demanda completa chega a um PR no sandbox com aprovação humana.
+
+**Resultado:** [fase5-controle-entrega.md](fase5-controle-entrega.md).
 
 ### Fase 6: Avaliação e produção (09/12 a 11/12)
 
@@ -530,7 +540,7 @@ ai-software-factory/
 
 | # | Pendência | Responsável | Quando |
 |---|---|---|---|
-| 1 | Ampliar o token do GitHub do sandbox: hoje só tem Issues, e vai precisar de **Contents** (leitura e escrita) e **Pull requests** (leitura e escrita). Só no repositório `fabrica-agentica-sandbox` | Adriano (credenciais) | até a F5 (07/12) |
+| 1 | Ampliar o token do GitHub do sandbox: hoje só tem Issues, e vai precisar de **Contents** (leitura e escrita) e **Pull requests** (leitura e escrita). Só no repositório `fabrica-agentica-sandbox`. Enquanto isso, a Entrega roda em modo simulado (push no espelho local, PR em `logs/prs_simulados.json`) | Adriano (credenciais) | para o PR real (`GITHUB_ESCRITA_REAL=1`) |
 | 2 | Instalar o Supabase CLI (`brew install supabase/tap/supabase`) | Claude, com autorização | F6 |
 | 3 | Confirmar a chave do LangSmith no `.env` e criar o projeto `ai-software-factory` | Adriano e Claude | F1 |
 | 4 | Semear o repositório sandbox com o serviço PagaFacil (F2.6) | Claude, com autorização para o push | F2 |

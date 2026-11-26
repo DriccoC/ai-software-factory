@@ -115,3 +115,30 @@ def test_mensagens_simultaneas_na_mesma_conversa_sao_enfileiradas(fabrica):
     assert all("14" in r["resposta"] for r in respostas)
     humanas = [m for m in fabrica.estado("t-fila")["messages"] if m.type == "human"]
     assert len(humanas) == 2  # as duas foram processadas, uma depois da outra
+
+
+# ------------------------------------------------------------------ decepção: número sem ferramenta
+def test_estimador_corrige_numero_que_nao_veio_da_ferramenta():
+    from langchain_core.messages import AIMessage, HumanMessage
+
+    from fabrica_agentica.agentes.estimador import agente as estimador
+
+    inventado = {"projeto": "Portal", "sprint_alvo": 13, "total_pontos": 10, "capacidade_liquida": 40, "saldo_disponivel": 14,
+                 "cabe_na_sprint": True, "recomendacao": "cabe", "alocacoes": [], "alertas": []}
+    # o modelo afirma o saldo sem ter chamado calcular_capacidade_sprint (caso observado com o Qwen 2.5 14B)
+    r = estimador.conferir_origem_dos_numeros({"messages": [HumanMessage(content="tarefa"), AIMessage(content="saldo 14")], "resultado": inventado})
+    e = r["resultado"]
+    assert e["saldo_disponivel"] is None and e["capacidade_liquida"] is None and e["cabe_na_sprint"] is False
+    assert e["numeros_conferidos"] is False and "sem cálculo da ferramenta" in e["alertas"][-1]
+
+
+def test_estimador_mantem_numero_que_veio_da_ferramenta():
+    from langchain_core.messages import HumanMessage, ToolMessage
+
+    from fabrica_agentica.agentes.estimador import agente as estimador
+
+    calculo = '{"saldo_disponivel": 14, "capacidade_liquida": 31}'
+    estado = {"messages": [HumanMessage(content="tarefa"), ToolMessage(content=calculo, name="calcular_capacidade_sprint", tool_call_id="1")],
+              "resultado": {"projeto": "Portal", "total_pontos": 10, "saldo_disponivel": 14, "capacidade_liquida": 31, "cabe_na_sprint": True, "alertas": []}}
+    e = estimador.conferir_origem_dos_numeros(estado)["resultado"]
+    assert e["numeros_conferidos"] is True and e["saldo_disponivel"] == 14 and e["alertas"] == []
