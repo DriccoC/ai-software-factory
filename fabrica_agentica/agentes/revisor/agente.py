@@ -19,8 +19,9 @@ from fabrica_agentica.agentes.base.contrato import EstadoEspecialista
 from fabrica_agentica.agentes.base.especialista import construir_especialista
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import repositorio as repo
-from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 from fabrica_agentica.ferramentas.repositorio import FERRAMENTAS_REVISAO
+from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
+from fabrica_agentica.memoria import store
 
 CARTAO = CartaoAgente(
     nome="revisor",
@@ -95,7 +96,8 @@ def conferir_lint(estado: EstadoEspecialista) -> dict:
 
 
 def construir():
-    return construir_especialista(CARTAO, SISTEMA, [*FERRAMENTAS_REVISAO, *ferramentas_de(["buscar_manual_engenharia"])], ParecerRevisao, pos_entrega=conferir_lint)
+    return construir_especialista(CARTAO, SISTEMA, [*FERRAMENTAS_REVISAO, *ferramentas_de(["buscar_manual_engenharia"])], ParecerRevisao, pos_entrega=conferir_lint,
+                                  memoria=[("PROBLEMAS QUE JÁ APARECERAM NESTE PROJETO (confira se voltaram)", store.NS_PADROES)])
 
 
 grafo = construir().compile()

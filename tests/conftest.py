@@ -20,6 +20,12 @@ sys.path.insert(0, str(RAIZ))
 import pytest  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def store_isolado(tmp_path, monkeypatch):
+    """Cada teste tem o próprio Store de longo prazo (nunca grava em dados/store.db)."""
+    monkeypatch.setenv("FABRICA_STORE", str(tmp_path / "store.db"))
+
+
 @pytest.fixture()
 def banco_temporario(tmp_path, monkeypatch):
     """Cópia do backlog.db + memória isolada, restaurando os caminhos depois."""

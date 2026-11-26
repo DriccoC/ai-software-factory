@@ -18,6 +18,7 @@ o Agent Card e o contrato (agentes/base/contrato.py).
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from typing import Callable, Optional, Sequence
 
@@ -30,6 +31,9 @@ from fabrica_agentica.agentes.base.cartao import CartaoAgente
 from fabrica_agentica.agentes.base.contrato import EstadoEspecialista
 from fabrica_agentica.agentes.tech_lead import historico
 from fabrica_agentica.config import criar_llm
+from fabrica_agentica.memoria import store
+
+log = logging.getLogger(__name__)
 
 INSTRUCAO_ENTREGA = (
     "Produza agora o artefato final da tarefa no esquema pedido, usando só o que foi apurado nas ferramentas e "
@@ -66,7 +70,40 @@ def construir_especialista(
     esquema_saida: type[BaseModel],
     nos_preparo: Sequence[tuple[str, Callable]] = (),
     pos_entrega: Optional[Callable] = None,
+    memoria: Sequence[tuple[str, tuple[str, ...]]] = (),
 ) -> StateGraph:
+    """`memoria`: namespaces compartilhados do Store que o agente lê, como (título, namespace). A memória privada
+    (`("agentes", nome)`) é sempre lida e escrita. A leitura filtra pelo projeto da tarefa."""
+
+    def receber_tarefa(estado: EstadoEspecialista) -> dict:
+        atualizacao = _no_receber_tarefa(estado)
+        projeto = store.projeto_da_tarefa(estado.get("tarefa"))
+        if not atualizacao or not projeto:
+            return atualizacao
+        try:
+            blocos = {titulo: store.recordar(ns, projeto) for titulo, ns in memoria}
+            blocos["SUAS ENTREGAS ANTERIORES NESTE PROJETO (memória privada)"] = store.recordar(store.ns_privado(cartao.nome), projeto)
+            texto = store.texto_de_memoria(blocos)
+        except Exception as erro:  # memória é contexto: se o store falhar, o agente trabalha sem ela
+            log.warning("memória de longo prazo indisponível para %s: %s", cartao.nome, erro)
+            texto = None
+        if texto:  # antes da tarefa: a tarefa continua sendo a última mensagem humana
+            memoria_msg = HumanMessage(content=texto, id=f"memoria-{uuid.uuid5(uuid.NAMESPACE_OID, texto)}")
+            atualizacao = {**atualizacao, "messages": [memoria_msg, *atualizacao["messages"]]}
+        return atualizacao
+
+    def guardar_na_memoria_privada(estado: EstadoEspecialista, dados: dict) -> None:
+        tarefa = estado.get("tarefa") or {}
+        projeto = store.projeto_da_tarefa(tarefa)
+        if not projeto or not tarefa.get("demanda_id"):
+            return
+        try:
+            store.lembrar(store.ns_privado(cartao.nome), {"projeto": projeto, "demanda_id": tarefa["demanda_id"], "skill": tarefa.get("skill"),
+                                                         "resumo": json.dumps(dados, ensure_ascii=False, default=str)[:1500]},
+                          chave=f"{tarefa['demanda_id']}:{tarefa.get('skill')}")
+        except Exception as erro:
+            log.warning("não gravou a memória privada de %s: %s", cartao.nome, erro)
+
     def raciocinar(estado: EstadoEspecialista) -> dict:
         modelo = criar_llm(cartao.papel_modelo).bind_tools(ferramentas)
         resposta = modelo.invoke([SystemMessage(content=sistema), *historico.contexto_para_modelo(estado["messages"])])
@@ -82,10 +119,11 @@ def construir_especialista(
         estruturador = criar_llm(cartao.papel_modelo).with_structured_output(esquema_saida, method="json_schema")
         artefato = estruturador.invoke([SystemMessage(content=sistema), *_contexto_seguro(estado["messages"]), HumanMessage(content=INSTRUCAO_ENTREGA)])
         dados = artefato.model_dump(mode="json") if isinstance(artefato, BaseModel) else dict(artefato)
+        guardar_na_memoria_privada(estado, dados)
         return {"resultado": dados, "messages": [AIMessage(content=json.dumps(dados, ensure_ascii=False))]}
 
     g = StateGraph(EstadoEspecialista)
-    g.add_node("receber_tarefa", _no_receber_tarefa)
+    g.add_node("receber_tarefa", receber_tarefa)
     anterior = "receber_tarefa"
     g.add_edge(START, anterior)
     for nome, no in nos_preparo:

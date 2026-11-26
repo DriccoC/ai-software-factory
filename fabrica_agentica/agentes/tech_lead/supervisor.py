@@ -28,6 +28,7 @@ Fase 4: depois do Gerador, `despachar_qualidade` faz o fan-out (Send) para Revis
 from __future__ import annotations
 
 import json
+import logging
 import operator
 import re
 import uuid
@@ -48,10 +49,13 @@ from fabrica_agentica.agentes.tech_lead.grafo import construir_grafo
 from fabrica_agentica.config import criar_llm, texto_de
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import repositorio
-from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 from fabrica_agentica.grafo.consenso import calcular_consenso
 from fabrica_agentica.grafo.estado import HUMANO, NOVO_QUADRO, QuadroFabrica, escrever_no_quadro, escrita, fatia_para, ler_quadro
+from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 from fabrica_agentica.memoria import intencao as fluxo
+from fabrica_agentica.memoria import store
+
+log = logging.getLogger(__name__)
 
 CARTAO = CartaoAgente(
     nome="tech_lead",
@@ -248,6 +252,9 @@ def no_triagem(estado: EstadoSupervisor) -> Command:
     ).termos[:3]
     achados = []
     buscar_issues, consultar_sql = ferramentas_de(["buscar_issues_github", "consultar_backlog_sql"])  # MCP ou direto
+    anteriores = _recordar_demandas(demanda.get("projeto"))
+    if anteriores:
+        achados.append({"fonte": "memoria_longo_prazo", "termo": demanda.get("projeto"), "resultado": json.dumps(anteriores, ensure_ascii=False)[:1500]})
     for termo in termos:
         achados.append({"fonte": "github", "termo": termo, "resultado": buscar_issues.invoke({"termo": termo})[:1500]})
         seguro = re.sub(r"[^0-9a-záéíóúâêôãõç ]", "", termo.lower())[:40]
@@ -260,7 +267,7 @@ def no_triagem(estado: EstadoSupervisor) -> Command:
         "um chamado aberto (duplicada) e liste os relacionados. Seja conservador: só é duplicada se o chamado cobrir a mesma "
         f"coisa.\n\nDEMANDA: {demanda.get('texto', '')}\n\nCHAMADOS ENCONTRADOS:\n{json.dumps(achados, ensure_ascii=False)}\n\n"
     )
-    dados = triagem.model_dump() | {"termos": termos}
+    dados = triagem.model_dump() | {"termos": termos, "demandas_anteriores": [a.get("demanda_id") for a in anteriores]}
     return Command(goto="consolidar" if triagem.duplicada else "roteador", update={"quadro": [escrita("tech_lead", "triagem", dados)]})
 
 
@@ -392,6 +399,8 @@ def no_consenso(estado: EstadoSupervisor) -> Command:
                 "bloqueantes": revisor.get("bloqueantes"), "lint_erros": (revisor.get("lint") or {}).get("erros"),
                 "aprovacao_corrigida_pelo_lint": revisor.get("aprovacao_corrigida_pelo_lint"),
                 "testes": qa.get("execucao"), "veto_seguranca": seguranca.get("veto"), "commit": (q.codigo or {}).get("commit")}
+    if resultado["decisao"] != "aprovar":
+        registro["licoes"] = licoes_da_rodada(revisor, qa, seguranca)
     return Command(goto="roteador", update={"quadro": [escrita("tech_lead", "consenso", resultado)], "revisoes": [registro]})
 
 
@@ -551,7 +560,54 @@ def consolidar(estado: EstadoSupervisor) -> dict:
     saida = saida_estruturada(estado)
     if saida["status"] != "entregue":
         linhas.append(f"Situação: {saida['status']}.")
+    memorizado = memorizar_demanda(estado, saida)
+    if memorizado:
+        linhas.append(f"**Memória de longo prazo:** {', '.join(memorizado)}.")
     return {"messages": [AIMessage(content="\n\n".join(linhas))], "saida": saida}
+
+
+def licoes_da_rodada(revisor: dict, qa: dict, seguranca: dict, limite: int = 6) -> list[str]:
+    """Os achados que reprovaram a rodada, em frases curtas (vão para ("fabrica", "padroes_time"))."""
+    licoes = [f"Revisor ({a.get('regra') or a.get('severidade')}): {a.get('descricao')}" for a in revisor.get("achados") or []
+              if a.get("severidade") in ("bloqueante", "critica", "alta", "importante")]
+    licoes += [f"QA: teste {f.get('teste')} falhou ({f.get('provavel_causa') or 'falha'})" for f in (qa.get("falhas_suite") or []) + (qa.get("falhas") or [])]
+    licoes += [f"Segurança ({a.get('severidade')}): {a.get('descricao')}" for a in seguranca.get("achados") or []
+               if a.get("severidade") in ("critica", "alta")]
+    return [x[:300] for x in licoes[:limite]]
+
+
+def memorizar_demanda(estado: EstadoSupervisor, saida: dict) -> list[str]:
+    """F5.3: grava no Store o histórico da demanda, a ADR (se entregue) e as lições do portão de qualidade."""
+    projeto, demanda_id = saida.get("projeto"), saida.get("demanda_id")
+    if not projeto or not demanda_id:
+        return []
+    q = _quadro(estado)
+    gravado = []
+    try:
+        store.lembrar(store.NS_HISTORICO, {"projeto": projeto, "demanda_id": demanda_id, "texto": (q.demanda or {}).get("texto"),
+                                           "status": saida["status"], "historias": saida["historias"], "adr": saida["adr"],
+                                           "pr": (saida["entrega"].get("pr") or {}).get("url"), "rodadas_qualidade": saida["qualidade"]["rodadas"]},
+                      chave=demanda_id)
+        gravado.append("histórico da demanda")
+        if saida["status"] == "entregue" and q.arquitetura:
+            store.lembrar(store.NS_ADRS, {"projeto": projeto, "demanda_id": demanda_id, "status": "aceita",
+                                          **{k: q.arquitetura.get(k) for k in ("titulo", "contexto", "decisao", "consequencias")}}, chave=demanda_id)
+            gravado.append("ADR aceita")
+        licoes = [x for r in _da_demanda(estado, "revisoes") for x in r.get("licoes") or []]
+        if licoes:
+            store.lembrar(store.NS_PADROES, {"projeto": projeto, "demanda_id": demanda_id, "licoes": licoes}, chave=demanda_id)
+            gravado.append(f"{len(licoes)} lição(ões) do portão de qualidade")
+    except Exception as erro:  # a memória não pode derrubar a entrega
+        log.warning("não gravou a memória de longo prazo da demanda %s: %s", demanda_id, erro)
+    return gravado
+
+
+def _recordar_demandas(projeto: Optional[str]) -> list[dict]:
+    try:
+        return store.recordar(store.NS_HISTORICO, projeto)
+    except Exception as erro:
+        log.warning("histórico de demandas indisponível: %s", erro)
+        return []
 
 
 class EntregaFabrica(BaseModel):

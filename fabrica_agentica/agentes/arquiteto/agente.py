@@ -10,8 +10,9 @@ from fabrica_agentica.agentes.base.cartao import CartaoAgente, Skill
 from fabrica_agentica.agentes.base.especialista import construir_especialista
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas.catalogo import comparar_versoes, consultar_pypi
-from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 from fabrica_agentica.ferramentas.repositorio import FERRAMENTAS_LEITURA
+from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
+from fabrica_agentica.memoria import store
 
 CARTAO = CartaoAgente(
     nome="arquiteto",
@@ -57,7 +58,8 @@ class DecisaoArquitetura(BaseModel):
 
 
 def construir():
-    return construir_especialista(CARTAO, SISTEMA, [*ferramentas_de(["buscar_manual_engenharia"]), *FERRAMENTAS_LEITURA, consultar_pypi, comparar_versoes], DecisaoArquitetura)
+    return construir_especialista(CARTAO, SISTEMA, [*ferramentas_de(["buscar_manual_engenharia"]), *FERRAMENTAS_LEITURA, consultar_pypi, comparar_versoes], DecisaoArquitetura,
+                                  memoria=[("ADRS JÁ ACEITAS NESTE PROJETO (mantenha a coerência ou justifique a mudança)", store.NS_ADRS)])
 
 
 grafo = construir().compile()

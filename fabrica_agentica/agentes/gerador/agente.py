@@ -23,6 +23,7 @@ from fabrica_agentica.config import modo_demo
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import repositorio as repo
 from fabrica_agentica.ferramentas.repositorio import FERRAMENTAS_WORKSPACE
+from fabrica_agentica.memoria import store
 
 CARTAO = CartaoAgente(
     nome="gerador",
@@ -120,7 +121,8 @@ def commitar(estado: EstadoEspecialista) -> dict:
 
 def construir():
     return construir_especialista(CARTAO, SISTEMA, FERRAMENTAS_WORKSPACE, CodigoGerado,
-                                  nos_preparo=[("preparar_workspace", preparar_workspace)], pos_entrega=commitar)
+                                  nos_preparo=[("preparar_workspace", preparar_workspace)], pos_entrega=commitar,
+                                  memoria=[("LIÇÕES DO PORTÃO DE QUALIDADE NESTE PROJETO (não repita estes erros)", store.NS_PADROES)])
 
 
 grafo = construir().compile()
