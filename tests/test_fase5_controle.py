@@ -93,3 +93,25 @@ def test_provedor_ollama_usa_o_modelo_local(monkeypatch):
         assert orcamento_padrao() < 24000  # janela de contexto menor no modelo local
     finally:
         config.criar_llm.cache_clear()
+
+
+# ------------------------------------------------------------------ double-texting
+def test_mensagem_nova_com_aprovacao_pendente_e_recusada_e_cancelar_encerra(fabrica):
+    r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-dt")
+    assert r["pendente"]["tipo"] == "aprovacao_plano"
+    outra = fabrica.enviar("Quero exportar relatórios em PDF no PagaFacil.", "t-dt")
+    assert outra["recusado"] and "pendência" in outra["motivo"] and outra["pendente"]["tipo"] == "aprovacao_plano"
+    assert fabrica.pendencia("t-dt")["tipo"] == "aprovacao_plano"  # a pendência continua intacta
+    cancelada = fabrica.enviar("cancelar", "t-dt")
+    assert cancelada["saida"]["status"] == "plano_rejeitado" and fabrica.pendencia("t-dt") is None
+
+
+def test_mensagens_simultaneas_na_mesma_conversa_sao_enfileiradas(fabrica):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        respostas = list(executor.map(lambda texto: fabrica.enviar(texto, "t-fila"),
+                                      ["Qual o saldo de pontos da sprint 13 do Portal?", "Qual o saldo de pontos da sprint 13 do Portal?"]))
+    assert all("14" in r["resposta"] for r in respostas)
+    humanas = [m for m in fabrica.estado("t-fila")["messages"] if m.type == "human"]
+    assert len(humanas) == 2  # as duas foram processadas, uma depois da outra

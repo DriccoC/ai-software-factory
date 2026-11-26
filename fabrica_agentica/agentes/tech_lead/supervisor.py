@@ -48,7 +48,7 @@ from fabrica_agentica.agentes.tech_lead.grafo import construir_grafo
 from fabrica_agentica.config import criar_llm, texto_de
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import repositorio
-from fabrica_agentica.ferramentas.catalogo import buscar_issues_github, consultar_backlog_sql
+from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 from fabrica_agentica.grafo.consenso import calcular_consenso
 from fabrica_agentica.grafo.estado import HUMANO, NOVO_QUADRO, QuadroFabrica, escrever_no_quadro, escrita, fatia_para, ler_quadro
 from fabrica_agentica.memoria import intencao as fluxo
@@ -247,13 +247,14 @@ def no_triagem(estado: EstadoSupervisor) -> Command:
         f"Extraia de 1 a 3 termos curtos para procurar chamados parecidos com esta demanda.\n\nDEMANDA: {demanda.get('texto', '')}\n\n"
     ).termos[:3]
     achados = []
+    buscar_issues, consultar_sql = ferramentas_de(["buscar_issues_github", "consultar_backlog_sql"])  # MCP ou direto
     for termo in termos:
-        achados.append({"fonte": "github", "termo": termo, "resultado": buscar_issues_github.invoke({"termo": termo})[:1500]})
+        achados.append({"fonte": "github", "termo": termo, "resultado": buscar_issues.invoke({"termo": termo})[:1500]})
         seguro = re.sub(r"[^0-9a-záéíóúâêôãõç ]", "", termo.lower())[:40]
         if seguro:
             sql = ("SELECT h.historia_id, h.titulo, h.status FROM historias h JOIN projetos p USING (projeto_id) "
                    f"WHERE lower(h.titulo) LIKE '%{seguro}%' LIMIT 10")
-            achados.append({"fonte": "backlog", "termo": termo, "resultado": consultar_backlog_sql.invoke({"consulta_sql": sql})[:1500]})
+            achados.append({"fonte": "backlog", "termo": termo, "resultado": consultar_sql.invoke({"consulta_sql": sql})[:1500]})
     triagem = criar_llm("auxiliar").with_structured_output(Triagem, method="json_schema").invoke(
         "Você faz a triagem de demandas do Tech Lead. Com os chamados encontrados, diga se a demanda já está coberta por "
         "um chamado aberto (duplicada) e liste os relacionados. Seja conservador: só é duplicada se o chamado cobrir a mesma "
@@ -482,6 +483,9 @@ def _no_perguntar_usuario(obter_transporte):
         pendente = estado["pendente"]
         resposta = interrupt({"tipo": "pergunta_de_especialista", "agente": pendente["agente"], "pergunta": pendente["pergunta"]})
         cartao = modulo_do_agente(pendente["agente"]).CARTAO
+        if str(resposta).strip().lower() in ("__cancelar__", "cancelar"):
+            aviso = AIMessage(content=f"Demanda cancelada pela pessoa enquanto o agente {cartao.titulo} aguardava uma resposta.")
+            return Command(goto="consolidar", update={"pendente": None, "messages": [aviso]})
         escritor = get_stream_writer()
         retomada = obter_transporte().retomar(pendente["agente"], resposta, context_id=pendente["context_id"], task_id=pendente.get("task_id"),
                                               ao_evento=lambda ev: escritor({"agente": pendente["agente"], **ev}))

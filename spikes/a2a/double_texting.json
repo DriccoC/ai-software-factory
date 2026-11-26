@@ -1,0 +1,253 @@
+{
+  "reject": {
+    "segunda_http": 409,
+    "segunda_resposta": "{\"detail\":\"Thread is already running a task. Wait for it to finish or choose a different multitask strategy.\"}",
+    "runs": [
+      {
+        "run_id": "920e7148",
+        "status": "success",
+        "estrategia": "enqueue"
+      }
+    ],
+    "mensagens_no_estado": [
+      "primeira",
+      "processado: primeira"
+    ],
+    "primeira_run": "920e7148"
+  },
+  "enqueue": {
+    "segunda_http": 200,
+    "segunda_resposta": {
+      "run_id": "01a219ef-4778-73e8-ade3-3b7e2cc5afb4",
+      "thread_id": "01a219ef-437d-732a-971b-eb77208d79cf",
+      "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40",
+      "created_at": "2026-11-26T22:17:21.530000+00:00",
+      "updated_at": "2026-11-26T22:17:21.530000+00:00",
+      "status": "pending",
+      "metadata": {
+        "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40"
+      },
+      "kwargs": {
+        "input": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "segunda"
+            }
+          ]
+        },
+        "config": {
+          "configurable": {
+            "thread_id": "01a219ef-437d-732a-971b-eb77208d79cf",
+            "graph_id": "lento",
+            "langgraph_request_id": "a2e6ea25-87a1-41a7-82e6-d1327291566a",
+            "__after_seconds__": 0,
+            "langgraph_auth_permissions": [],
+            "langgraph_auth_user": null,
+            "__request_start_time_ms__": 1795731441528,
+            "langgraph_auth_user_id": "",
+            "user_id": "",
+            "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40",
+            "run_id": "01a219ef-4778-73e8-ade3-3b7e2cc5afb4"
+          },
+          "metadata": {
+            "created_by": "system",
+            "graph_id": "lento",
+            "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40"
+          }
+        },
+        "context": {},
+        "command": null,
+        "stream_mode": [
+          "values"
+        ],
+        "interrupt_before": null,
+        "interrupt_after": null,
+        "webhook": null,
+        "feedback_keys": null,
+        "temporary": false,
+        "subgraphs": false,
+        "resumable": false,
+        "checkpoint_during": true,
+        "durability": "async"
+      },
+      "multitask_strategy": "enqueue",
+      "langsmith_session_name": null,
+      "cancel_reason": null,
+      "priority": 0
+    },
+    "runs": [
+      {
+        "run_id": "2cc5afb4",
+        "status": "success",
+        "estrategia": "enqueue"
+      },
+      {
+        "run_id": "3e75d182",
+        "status": "success",
+        "estrategia": "enqueue"
+      }
+    ],
+    "mensagens_no_estado": [
+      "primeira",
+      "processado: primeira",
+      "segunda",
+      "processado: segunda"
+    ],
+    "primeira_run": "3e75d182"
+  },
+  "interrupt": {
+    "segunda_http": 200,
+    "segunda_resposta": {
+      "run_id": "01a219ef-7e52-7766-90d4-06c8140378ac",
+      "thread_id": "01a219ef-7a5c-7493-b937-f9093eaabab3",
+      "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40",
+      "created_at": "2026-11-26T22:17:35.571000+00:00",
+      "updated_at": "2026-11-26T22:17:35.571000+00:00",
+      "status": "pending",
+      "metadata": {
+        "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40"
+      },
+      "kwargs": {
+        "input": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "segunda"
+            }
+          ]
+        },
+        "config": {
+          "configurable": {
+            "thread_id": "01a219ef-7a5c-7493-b937-f9093eaabab3",
+            "graph_id": "lento",
+            "langgraph_request_id": "90aa59ef-12c9-423c-81a2-e3aea68f667b",
+            "__after_seconds__": 0,
+            "langgraph_auth_permissions": [],
+            "langgraph_auth_user": null,
+            "__request_start_time_ms__": 1795731455570,
+            "langgraph_auth_user_id": "",
+            "user_id": "",
+            "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40",
+            "run_id": "01a219ef-7e52-7766-90d4-06c8140378ac"
+          },
+          "metadata": {
+            "created_by": "system",
+            "graph_id": "lento",
+            "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40"
+          }
+        },
+        "context": {},
+        "command": null,
+        "stream_mode": [
+          "values"
+        ],
+        "interrupt_before": null,
+        "interrupt_after": null,
+        "webhook": null,
+        "feedback_keys": null,
+        "temporary": false,
+        "subgraphs": false,
+        "resumable": false,
+        "checkpoint_during": true,
+        "durability": "async"
+      },
+      "multitask_strategy": "interrupt",
+      "langsmith_session_name": null,
+      "cancel_reason": null,
+      "priority": 0
+    },
+    "runs": [
+      {
+        "run_id": "140378ac",
+        "status": "success",
+        "estrategia": "interrupt"
+      },
+      {
+        "run_id": "1930f63b",
+        "status": "interrupted",
+        "estrategia": "enqueue"
+      }
+    ],
+    "mensagens_no_estado": [
+      "primeira",
+      "segunda",
+      "processado: segunda"
+    ],
+    "primeira_run": "1930f63b"
+  },
+  "rollback": {
+    "segunda_http": 200,
+    "segunda_resposta": {
+      "run_id": "01a219ef-b540-765a-8845-2446a2900e8c",
+      "thread_id": "01a219ef-b13e-7594-9263-0873ed69fee8",
+      "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40",
+      "created_at": "2026-11-26T22:17:49.634000+00:00",
+      "updated_at": "2026-11-26T22:17:49.634000+00:00",
+      "status": "pending",
+      "metadata": {
+        "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40"
+      },
+      "kwargs": {
+        "input": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "segunda"
+            }
+          ]
+        },
+        "config": {
+          "configurable": {
+            "thread_id": "01a219ef-b13e-7594-9263-0873ed69fee8",
+            "graph_id": "lento",
+            "__after_seconds__": 0,
+            "langgraph_request_id": "ed409c0a-a379-46bb-bec5-de62130d52ea",
+            "langgraph_auth_permissions": [],
+            "langgraph_auth_user": null,
+            "__request_start_time_ms__": 1795731469632,
+            "langgraph_auth_user_id": "",
+            "user_id": "",
+            "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40",
+            "run_id": "01a219ef-b540-765a-8845-2446a2900e8c"
+          },
+          "metadata": {
+            "created_by": "system",
+            "graph_id": "lento",
+            "assistant_id": "837ab5f6-d13f-52a0-b842-d3d93887ae40"
+          }
+        },
+        "context": {},
+        "command": null,
+        "stream_mode": [
+          "values"
+        ],
+        "interrupt_before": null,
+        "interrupt_after": null,
+        "webhook": null,
+        "feedback_keys": null,
+        "temporary": false,
+        "subgraphs": false,
+        "resumable": false,
+        "checkpoint_during": true,
+        "durability": "async"
+      },
+      "multitask_strategy": "rollback",
+      "langsmith_session_name": null,
+      "cancel_reason": null,
+      "priority": 0
+    },
+    "runs": [
+      {
+        "run_id": "a2900e8c",
+        "status": "success",
+        "estrategia": "rollback"
+      }
+    ],
+    "mensagens_no_estado": [
+      "segunda",
+      "processado: segunda"
+    ],
+    "primeira_run": "51f458ef"
+  }
+}

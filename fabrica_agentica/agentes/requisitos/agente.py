@@ -13,7 +13,8 @@ from fabrica_agentica.agentes.base.contrato import EstadoEspecialista
 from fabrica_agentica.agentes.base.especialista import construir_especialista
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.esquemas import PlanoTrabalho
-from fabrica_agentica.ferramentas.catalogo import buscar_manual_engenharia, decompor_demanda
+from fabrica_agentica.ferramentas.catalogo import decompor_demanda
+from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 
 CARTAO = CartaoAgente(
     nome="requisitos",
@@ -59,7 +60,7 @@ def verificar_projeto(estado: EstadoEspecialista) -> dict:
 
 
 def construir():
-    return construir_especialista(CARTAO, SISTEMA, [buscar_manual_engenharia, decompor_demanda], Especificacao,
+    return construir_especialista(CARTAO, SISTEMA, [*ferramentas_de(["buscar_manual_engenharia"]), decompor_demanda], Especificacao,
                                   nos_preparo=[("verificar_projeto", verificar_projeto)])
 
 

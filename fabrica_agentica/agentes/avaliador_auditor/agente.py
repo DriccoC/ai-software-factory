@@ -23,7 +23,7 @@ from fabrica_agentica.agentes.base.contrato import EstadoEspecialista
 from fabrica_agentica.agentes.base.especialista import construir_especialista
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import repositorio as repo
-from fabrica_agentica.ferramentas.catalogo import buscar_manual_engenharia
+from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 
 CARTAO = CartaoAgente(
     nome="avaliador_auditor",
@@ -104,7 +104,7 @@ def conferir_processo(estado: EstadoEspecialista) -> dict:
 
 
 def construir():
-    return construir_especialista(CARTAO, SISTEMA, [repo.diff_da_branch, repo.ler_arquivo_workspace, buscar_manual_engenharia],
+    return construir_especialista(CARTAO, SISTEMA, [repo.diff_da_branch, repo.ler_arquivo_workspace, *ferramentas_de(["buscar_manual_engenharia"])],
                                   RelatorioFidelidade, pos_entrega=conferir_processo)
 
 

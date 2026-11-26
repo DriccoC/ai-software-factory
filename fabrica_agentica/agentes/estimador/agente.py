@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from fabrica_agentica.agentes.base.cartao import CartaoAgente, Skill
 from fabrica_agentica.agentes.base.especialista import construir_especialista
 from fabrica_agentica.demo import roteiro
-from fabrica_agentica.ferramentas.catalogo import calcular_capacidade_sprint, consultar_backlog_sql, consultar_feriados
+from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 
 CARTAO = CartaoAgente(
     nome="estimador",
@@ -55,7 +55,7 @@ class Estimativa(BaseModel):
 
 
 def construir():
-    return construir_especialista(CARTAO, SISTEMA, [calcular_capacidade_sprint, consultar_backlog_sql, consultar_feriados], Estimativa)
+    return construir_especialista(CARTAO, SISTEMA, ferramentas_de(["calcular_capacidade_sprint", "consultar_backlog_sql", "consultar_feriados"]), Estimativa)
 
 
 grafo = construir().compile()

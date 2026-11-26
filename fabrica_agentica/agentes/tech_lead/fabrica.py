@@ -1,9 +1,20 @@
-"""Uso local da fábrica: o supervisor compilado com checkpointer, para scripts, testes e a interface."""
+"""Uso local da fábrica: o supervisor compilado com checkpointer, para scripts, testes e a interface.
+
+Double-texting (F5.6), na mesma conversa (thread):
+- mensagem nova com uma aprovação ou pergunta pendente: RECUSADA, com a explicação (a pessoa responde à pendência
+  antes; um texto solto não pode virar aprovação);
+- mensagem nova enquanto a conversa está ocupada: ENFILEIRADA (uma trava por thread garante a ordem);
+- "cancelar": encerra a demanda respondendo à pendência com a recusa correspondente.
+No Agent Server, o mesmo é feito pelo `multitask_strategy` de cada run (reject, enqueue, interrupt, rollback),
+verificado em spikes/a2a/double_texting.py.
+"""
 
 from __future__ import annotations
 
 import sqlite3
+import threading
 import time
+from collections import defaultdict
 from typing import Any, Iterator, Optional
 
 from langchain_core.messages import AIMessage, HumanMessage
@@ -16,10 +27,32 @@ from fabrica_agentica.config import DADOS, texto_de
 CAMINHO_CHECKPOINTS_FABRICA = DADOS / "checkpoints_fabrica.db"
 
 
+COMANDOS_CANCELAR = {"cancelar", "cancelar demanda", "cancela"}
+RESPOSTA_DE_CANCELAMENTO = {
+    "aprovacao_plano": {"decisao": "rejeitar", "responsavel": "pessoa usuária", "observacoes": "demanda cancelada"},
+    "autorizacao_entrega": {"decisao": "rejeitar", "responsavel": "pessoa usuária", "motivo": "demanda cancelada"},
+    "escalonamento": {"escolha": "encerrar"},
+    "pergunta_de_especialista": "__cancelar__",
+}
+
+
 class Fabrica:
     def __init__(self, transporte: Any = None, checkpointer: Any = None) -> None:
         self.checkpointer = checkpointer or SqliteSaver(sqlite3.connect(CAMINHO_CHECKPOINTS_FABRICA, check_same_thread=False))
         self.grafo = construir_supervisor(transporte).compile(checkpointer=self.checkpointer)
+        self._travas: dict[str, threading.Lock] = defaultdict(threading.Lock)
+
+    def pendencia(self, thread_id: str) -> Optional[dict]:
+        foto = self.grafo.get_state(self._config(thread_id))
+        interrupcoes = [i for tarefa in foto.tasks for i in tarefa.interrupts]
+        return interrupcoes[0].value if interrupcoes else None
+
+    def _recusar(self, thread_id: str, pendencia: dict) -> dict:
+        estado = dict(self.grafo.get_state(self._config(thread_id)).values)
+        resultado = self._resultado(estado, time.perf_counter())
+        motivo = (f"Há uma pendência ({pendencia.get('tipo')}) aguardando sua resposta. Responda a ela antes de enviar outra "
+                  "mensagem, ou envie \"cancelar\" para encerrar a demanda.")
+        return resultado | {"recusado": True, "motivo": motivo, "pendente": pendencia, "resposta": motivo}
 
     @staticmethod
     def _config(thread_id: str, callbacks: Optional[list] = None) -> dict:
@@ -43,15 +76,27 @@ class Fabrica:
         }
 
     def enviar(self, mensagem: str, thread_id: str, callbacks: Optional[list] = None) -> dict:
+        with self._travas[thread_id]:  # enqueue: mensagens da mesma conversa são processadas em ordem
+            pendencia = self.pendencia(thread_id)
+            if mensagem.strip().lower() in COMANDOS_CANCELAR:
+                if not pendencia:
+                    return {"resposta": "Não há demanda em andamento para cancelar.", "pendente": None, "recusado": False}
+                return self._retomar(thread_id, RESPOSTA_DE_CANCELAMENTO.get(pendencia.get("tipo"), "__cancelar__"), callbacks)
+            if pendencia:  # reject: um texto solto não pode virar aprovação
+                return self._recusar(thread_id, pendencia)
+            inicio = time.perf_counter()
+            estado = self.grafo.invoke({"messages": [HumanMessage(content=mensagem)]}, config=self._config(thread_id, callbacks), version="v1")
+            return self._resultado(estado, inicio)
+
+    def _retomar(self, thread_id: str, resposta: Any, callbacks: Optional[list]) -> dict:
         inicio = time.perf_counter()
-        estado = self.grafo.invoke({"messages": [HumanMessage(content=mensagem)]}, config=self._config(thread_id, callbacks), version="v1")
+        estado = self.grafo.invoke(Command(resume=resposta), config=self._config(thread_id, callbacks), version="v1")
         return self._resultado(estado, inicio)
 
     def responder(self, thread_id: str, resposta: Any, callbacks: Optional[list] = None) -> dict:
         """Retoma o supervisor pausado (pergunta de especialista ou aprovação) com a resposta da pessoa."""
-        inicio = time.perf_counter()
-        estado = self.grafo.invoke(Command(resume=resposta), config=self._config(thread_id, callbacks), version="v1")
-        return self._resultado(estado, inicio)
+        with self._travas[thread_id]:
+            return self._retomar(thread_id, resposta, callbacks)
 
     def transmitir(self, thread_id: str, mensagem: Optional[str] = None, resposta: Any = None,
                    callbacks: Optional[list] = None) -> Iterator[tuple[str, dict]]:

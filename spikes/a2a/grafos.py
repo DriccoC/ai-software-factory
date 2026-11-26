@@ -41,5 +41,13 @@ def _grafo(no) -> StateGraph:
     return g.compile()
 
 
+def _lento(estado: Estado) -> dict:
+    import time
+
+    time.sleep(5)  # simula um supervisor trabalhando (para testar double-texting)
+    return {"messages": [AIMessage(content=f"processado: {estado['messages'][-1].content}")]}
+
+
 eco = _grafo(_eco)
 pergunta = _grafo(_pergunta)
+lento = _grafo(_lento)

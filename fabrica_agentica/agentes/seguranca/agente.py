@@ -19,7 +19,8 @@ from fabrica_agentica.agentes.base.especialista import construir_especialista
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import qualidade
 from fabrica_agentica.ferramentas import repositorio as repo
-from fabrica_agentica.ferramentas.catalogo import buscar_manual_engenharia, classificar_cvss
+from fabrica_agentica.ferramentas.catalogo import classificar_cvss
+from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 from fabrica_agentica.ferramentas.qualidade import FERRAMENTAS_SEGURANCA
 
 CARTAO = CartaoAgente(
@@ -102,7 +103,7 @@ def conferir_seguranca(estado: EstadoEspecialista) -> dict:
 
 
 def construir():
-    return construir_especialista(CARTAO, SISTEMA, [*FERRAMENTAS_SEGURANCA, classificar_cvss, buscar_manual_engenharia], ParecerSeguranca,
+    return construir_especialista(CARTAO, SISTEMA, [*FERRAMENTAS_SEGURANCA, classificar_cvss, *ferramentas_de(["buscar_manual_engenharia"])], ParecerSeguranca,
                                   pos_entrega=conferir_seguranca)
 
 
