@@ -14,6 +14,9 @@ class Skill(BaseModel):
     id: str
     nome: str
     descricao: str
+    atende: list[str] = Field(default_factory=list, description="Capacidades que a skill reivindica no grafo do Agent Router, "
+                              "como pares 'ação:recurso' (ex.: 'implementar:funcionalidade'). Vazio: a skill só é acionada "
+                              "pelo controlador do quadro, não por uma mensagem da pessoa")
 
 
 class CartaoAgente(BaseModel):

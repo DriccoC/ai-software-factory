@@ -81,20 +81,14 @@ def test_escala_ao_humano_depois_de_tres_iteracoes(fabrica, gerador_que_nao_corr
     assert {"tipo": "escalonamento", "escolha": "aceitar", "iteracao": 4} in r["quadro"]["aprovacoes"]
 
 
-def test_roteador_nao_conclui_sem_revisao(fabrica, monkeypatch):
+def test_controlador_nao_conclui_sem_revisao():
+    """Com código novo e sem revisão, só a qualidade tem o gatilho ativo: concluir não é elegível."""
     from fabrica_agentica.agentes.tech_lead import supervisor
-    from fabrica_agentica.demo import roteiro
+    from fabrica_agentica.grafo.controle import selecionar
 
-    original = roteiro.ESTRUTURADORES["DecisaoRoteamento"]
-
-    def conclui_cedo(texto):
-        resposta = original(texto)
-        return {**resposta, "proximo": "concluir", "skill": ""} if resposta["proximo"] == "qualidade" else resposta
-
-    monkeypatch.setitem(roteiro.ESTRUTURADORES, "DecisaoRoteamento", conclui_cedo)
-    r = ate_o_fim(fabrica, "t-cedo", DEMANDA_PAGAFACIL)
-    corrigidas = [x for x in r["rotas"] if x["corrigida"]]
-    assert corrigidas and all(x["sugerido"] == "concluir" and x["decisao"] == "qualidade" for x in corrigidas)
+    com_codigo = _situacao(preenchidas=["especificacao", "arquitetura", "estimativa", "codigo"], iteracao=1)
+    selecao = selecionar(supervisor.FONTES, supervisor.executavel, com_codigo)
+    assert selecao.escolhido == "qualidade" and selecao.elegiveis == ["qualidade"]
     assert supervisor.LIMITE_ITERACOES == 3
 
 

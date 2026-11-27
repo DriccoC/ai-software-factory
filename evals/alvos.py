@@ -70,7 +70,7 @@ def resposta_automatica(pendente: dict, inputs: dict) -> Any:
         if (pendente.get("auditoria") or {}).get("fiel"):
             return {"decisao": "autorizar", "responsavel": "avaliação automática (F6.5)", "motivo": "auditoria fiel"}
         return {"decisao": "rejeitar", "responsavel": "avaliação automática (F6.5)", "motivo": "auditoria não fiel"}
-    if tipo == "escalonamento":
+    if tipo in ("escalonamento", "falha_de_agente"):  # a avaliação mede o que o watchdog recupera sozinho
         return {"escolha": "encerrar"}
     if tipo == "orcamento":
         return {"decisao": "encerrar", "responsavel": "avaliação automática (F6.5)"}
@@ -140,7 +140,8 @@ def normalizar_multiagente(resultado: dict, estado: dict, pausas: list[dict], us
         "pareceres": quadro.get("pareceres") or {}, "consenso": quadro.get("consenso"), "codigo": quadro.get("codigo"),
         "auditoria": quadro.get("auditoria"), "entrega": quadro.get("entrega"),
         "trajetoria": trajetoria,
-        "rotas": [{k: r.get(k) for k in ("decisao", "skill", "sugerido", "corrigida")} for r in rotas],
+        "rotas": [{k: r.get(k) for k in ("decisao", "skill", "sugerido", "corrigida", "controle", "elegiveis", "aguardando")} for r in rotas],
+        "entrada": resultado.get("entrada") or estado.get("entrada"),  # decisão do Agent Router da entrada (F7.2)
         "escritas_quadro": [f"{h.get('autor')}->{h.get('secao')}" for h in quadro.get("historico") or []],
         "custos": quadro.get("custos") or [],
         "revisoes": [r for r in estado.get("revisoes") or [] if r.get("demanda_id") == estado.get("demanda_id")],

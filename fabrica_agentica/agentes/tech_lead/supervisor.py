@@ -3,21 +3,22 @@
 Fase 4: depois do Gerador, `despachar_qualidade` faz o fan-out (Send) para Revisor, QA e Segurança em paralelo;
 `consenso` é o fan-in, com o consenso ponderado (grafo/consenso.py). Aprovado, segue para a Documentação.
 
-    START -> classificar --consulta--> atender_consulta (o Tech Lead ReAct da fase 1, subgrafo) -> END
-                 |
+    START -> classificar (Agent Router) --consulta--> atender_consulta (o Tech Lead ReAct da fase 1, subgrafo) -> END
+                 |              +--sem capacidade--> fora_do_escopo -> END
                  +--demanda--> triagem --duplicada--> consolidar -> END
                                   |
-                                  +--> roteador (Agent Router) --> delegar_<especialista> --> roteador ...
+                                  +--> roteador (controlador do Blackboard) --> delegar_<especialista> --> roteador ...
                                             |                            |
                                             |                            +--input-required--> perguntar_usuario --> roteador
                                             +--concluir--> consolidar -> END
 
-- `classificar`: intenção da mensagem (mesmo reconhecedor da etapa 1). Pedido de planejamento ou implementação
-  abre uma demanda nova e um quadro novo; o resto é consulta e vai ao Tech Lead ReAct da fase 1.
+- `classificar`: Agent Router da entrada (agentes/tech_lead/agent_router.py, F7.2). Um LLM extrai a intenção como
+  ação e recurso; o grafo de capacidades dos Agent Cards diz quem atende. Pedido de implementar ou corrigir abre uma
+  demanda nova e um quadro novo; consulta vai ao Tech Lead ReAct da fase 1; sem capacidade, a mensagem é recusada.
 - `triagem`: busca chamados parecidos (issues e backlog) e decide se a demanda é duplicada.
-- `roteador`: Agent Router. Um LLM escolhe o próximo especialista pelas skills dos Agent Cards e pelo estado do
-  quadro. Guardrail: se a escolha não for executável (insumo faltando, agente já usado nesta versão), ela é
-  trocada pela ordem padrão e o registro da rota marca `corrigida=True`.
+- `roteador`: controlador do Blackboard (grafo/controle.py, F7.2). Sem LLM: seleciona as fontes de conhecimento com
+  o gatilho ativo no quadro, faz esperar quem lê uma seção que outra elegível vai escrever e desempata pela
+  prioridade do processo. O registro da rota guarda as elegíveis, as que esperaram e o motivo.
 - `delegar_<especialista>`: monta a tarefa (só a fatia do quadro que o contrato do agente permite ler), envia pelo
   transporte (subgrafo local ou A2A) e grava o artefato na seção do agente no quadro.
 - `perguntar_usuario`: quando um especialista pede um dado (input-required), o supervisor pausa com interrupt(),
@@ -30,7 +31,7 @@ from __future__ import annotations
 import json
 import logging
 import operator
-import re
+import os
 import uuid
 from typing import Annotated, Any, Literal, Optional, TypedDict
 
@@ -43,8 +44,10 @@ from pydantic import BaseModel, Field
 from typing_extensions import NotRequired
 
 from fabrica_agentica.a2a.transporte import ESPECIALISTAS, criar_transporte, modulo_do_agente
+from fabrica_agentica.a2a.watchdog import Watchdog
 from fabrica_agentica.agentes.base.cartao import CartaoAgente, Skill
 from fabrica_agentica.agentes.base.contrato import RespostaAgente, TarefaA2A
+from fabrica_agentica.agentes.tech_lead import agent_router
 from fabrica_agentica.agentes.tech_lead import triagem as triagem_busca
 from fabrica_agentica.agentes.tech_lead.grafo import construir_grafo
 from fabrica_agentica.config import criar_llm, texto_de
@@ -52,9 +55,9 @@ from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import repositorio
 from fabrica_agentica.grafo import orcamento
 from fabrica_agentica.grafo.consenso import calcular_consenso
-from fabrica_agentica.grafo.estado import HUMANO, NOVO_QUADRO, QuadroFabrica, escrever_no_quadro, escrita, fatia_para, ler_quadro
+from fabrica_agentica.grafo.controle import FonteConhecimento, selecionar
+from fabrica_agentica.grafo.estado import HUMANO, LEITURAS, NOVO_QUADRO, QuadroFabrica, escrever_no_quadro, escrita, fatia_para, ler_quadro
 from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
-from fabrica_agentica.memoria import intencao as fluxo
 from fabrica_agentica.memoria import store
 from fabrica_agentica.observabilidade.rastreio import para_servidor
 
@@ -65,13 +68,15 @@ CARTAO = CartaoAgente(
     titulo="Tech Lead (supervisor)",
     descricao="Supervisor da AI Software Factory: faz a triagem da demanda, delega aos especialistas por A2A e compõe o resultado. Também responde consultas sobre backlog, normas e dependências.",
     skills=[
-        Skill(id="atender_demanda", nome="Atender demanda", descricao="Da triagem à especificação, arquitetura, estimativa e código, coordenando os especialistas"),
-        Skill(id="atender_consulta", nome="Atender consulta", descricao="Capacidade de sprint, normas do manual, dependências e backlog (ReAct da fase 1)"),
+        Skill(id="atender_demanda", nome="Atender demanda", descricao="Da triagem à especificação, arquitetura, estimativa e código, coordenando os especialistas",
+              atende=["implementar:funcionalidade", "corrigir:funcionalidade"]),
+        Skill(id="atender_consulta", nome="Atender consulta", descricao="Capacidade de sprint, normas do manual, dependências e backlog (ReAct da fase 1)",
+              atende=[f"{acao}:{recurso}" for acao in ("consultar", "verificar")
+                      for recurso in ("backlog", "sprint", "funcionalidade", "norma", "dependencia")] + ["conversar:conversa"]),
     ],
     secao_quadro="demanda",
 )
 
-INTENCOES_DE_DEMANDA = {"planejar_demanda"}
 PRE_REQUISITOS = {"requisitos": [], "arquiteto": ["especificacao"], "estimador": ["especificacao"],
                   "gerador": ["especificacao", "arquitetura"]}
 PLANEJAMENTO = ["requisitos", "arquiteto", "estimador"]
@@ -80,6 +85,26 @@ ROTEAVEIS = [*PLANEJAMENTO, "aprovacao_plano", "gerador", "qualidade", "document
 PASSOS_HUMANOS = {"aprovacao_plano": "aprovar_plano", "autorizacao_entrega": "autorizar_entrega"}  # passo -> nó com interrupt()
 LIMITE_ITERACOES = 3  # rodadas Gerador -> qualidade antes de escalar ao humano
 LIMITE_DELEGACOES = 16
+
+
+def _fonte(nome: str, le, escreve, prioridade: int) -> FonteConhecimento:
+    return FonteConhecimento(nome, frozenset(le), frozenset(escreve), prioridade)
+
+
+# Fontes de conhecimento do quadro (F7.2): o gatilho de cada uma é `executavel(nome, situacao)`; a prioridade é a
+# ordem do processo e só desempata. Os passos humanos (H1 e H2) também são fontes: escrevem em "aprovacoes".
+FONTES = [
+    _fonte("requisitos", LEITURAS["requisitos"], {"especificacao"}, 1),
+    _fonte("arquiteto", LEITURAS["arquiteto"], {"arquitetura"}, 2),
+    _fonte("estimador", LEITURAS["estimador"], {"estimativa"}, 3),
+    _fonte("aprovacao_plano", {"especificacao", "arquitetura", "estimativa"}, {"aprovacoes"}, 4),
+    _fonte("gerador", LEITURAS["gerador"], {"codigo"}, 5),
+    _fonte("qualidade", LEITURAS["revisor"] | LEITURAS["qa"] | LEITURAS["seguranca"], {"pareceres", "consenso"}, 6),
+    _fonte("documentacao", LEITURAS["documentacao"], {"documentacao"}, 7),
+    _fonte("avaliador_auditor", LEITURAS["avaliador_auditor"], {"auditoria"}, 8),
+    _fonte("autorizacao_entrega", {"auditoria", "codigo", "documentacao", "consenso"}, {"aprovacoes"}, 9),
+    _fonte("entrega", LEITURAS["entrega"], {"entrega"}, 10),
+]
 
 
 class EstadoSupervisor(TypedDict):
@@ -96,6 +121,8 @@ class EstadoSupervisor(TypedDict):
     paralelo: NotRequired[bool]  # só na carga do Send (fan-out da qualidade); nunca gravado no estado
     saida: NotRequired[dict]  # saída estruturada final (EntregaFabrica), escrita só pelo consolidar
     orcamento: NotRequired[dict]  # limites de tokens e tempo da demanda (ampliados só pela pessoa)
+    entrada: NotRequired[dict]  # decisão do Agent Router da entrada: ação, recurso, agente, skill e motivo (F7.2)
+    falha: NotRequired[Optional[dict]]  # especialista que falhou mesmo com o watchdog, à espera da decisão da pessoa (F7.3)
 
 
 class TermosBusca(BaseModel):
@@ -105,13 +132,6 @@ class TermosBusca(BaseModel):
 class Triagem(BaseModel):
     duplicada: bool = Field(description="true só se já existe chamado aberto que cobre a mesma demanda")
     chamados_relacionados: list[str] = Field(description="Issues ou histórias relacionadas, com número e título")
-    justificativa: str
-
-
-class DecisaoRoteamento(BaseModel):
-    proximo: Literal["requisitos", "arquiteto", "estimador", "aprovacao_plano", "gerador", "qualidade", "documentacao",
-                     "avaliador_auditor", "autorizacao_entrega", "entrega", "concluir"]
-    skill: str = Field(description="id da skill do Agent Card que será acionada (vazio para qualidade ou concluir)")
     justificativa: str
 
 
@@ -212,11 +232,8 @@ def precisa_escalar(s: dict) -> bool:
 
 
 def proximo_padrao(s: dict) -> str:
-    """Ordem padrão (fallback do Agent Router)."""
-    for agente in ROTEAVEIS:
-        if executavel(agente, s):
-            return agente
-    return "concluir"
+    """O próximo passo pelo controlador do quadro (F7.2)."""
+    return selecionar(FONTES, executavel, s).escolhido
 
 
 def skill_para(agente: str, s: dict, sugerida: str, cartoes: dict) -> str:
@@ -234,17 +251,22 @@ def skill_para(agente: str, s: dict, sugerida: str, cartoes: dict) -> str:
 
 # ------------------------------------------------------------------------------------- nós
 def no_classificar(estado: EstadoSupervisor) -> Command:
+    """Agent Router da entrada (F7.2): intenção como (ação, recurso) e destino pelo grafo de capacidades."""
     pergunta = _ultima_pergunta(estado)
-    reconhecido = fluxo.reconhecer(pergunta, estado.get("entidades") or {})
-    entidades = fluxo.atualizar_estado(estado.get("entidades") or {}, reconhecido)
-    if reconhecido.intencao not in INTENCOES_DE_DEMANDA:
-        return Command(goto="atender_consulta", update={"intencao": reconhecido.intencao, "entidades": entidades})
-    projeto = reconhecido.projeto or roteiro.extrair_projeto(pergunta)
+    rota = agent_router.rotear(pergunta, [CARTAO, *_cartoes().values()], estado.get("entidades") or {})
+    entrada = {"acao": rota.intencao.acao, "recurso": rota.intencao.recurso, "agente": rota.agente, "skill": rota.skill, "motivo": rota.motivo}
+    if not rota.suportada:
+        return Command(goto="fora_do_escopo", update={"entrada": entrada, "entidades": rota.entidades})
+    if rota.skill != "atender_demanda":
+        return Command(goto="atender_consulta", update={"intencao": rota.intencao_legada, "entidades": rota.entidades, "entrada": entrada})
+    entidades = rota.entidades
+    # demanda nova: o projeto vem da própria mensagem, nunca de uma demanda anterior da conversa (se faltar, o Requisitos pergunta)
+    projeto = rota.intencao.projeto or roteiro.extrair_projeto(pergunta)
     demanda_id = uuid.uuid4().hex[:12]
-    demanda = {"demanda_id": demanda_id, "texto": pergunta, "projeto": projeto,
+    demanda = {"demanda_id": demanda_id, "texto": pergunta, "projeto": projeto, "intencao": {"acao": rota.intencao.acao, "recurso": rota.intencao.recurso},
                "tem_repositorio": bool(repositorio.pasta_do_projeto(projeto))}
     return Command(goto="triagem", update={
-        "intencao": reconhecido.intencao, "entidades": entidades, "demanda_id": demanda_id, "pendente": None,
+        "intencao": rota.intencao_legada, "entidades": entidades, "demanda_id": demanda_id, "pendente": None, "entrada": entrada,
         # demanda nova: quadro novo e a seção da demanda, na mesma atualização
         "quadro": [NOVO_QUADRO, escrita("tech_lead", "demanda", demanda)],
     })
@@ -278,6 +300,7 @@ def no_triagem(estado: EstadoSupervisor) -> Command:
 
 
 def no_roteador(estado: EstadoSupervisor) -> Command:
+    """Controlador do Blackboard (F7.2): orçamento, escalonamento e limite primeiro; depois, a seleção pelo quadro."""
     s = situacao(estado)
     demanda_id = estado.get("demanda_id")
     if s["orcamento_estourado"] and not s["entregue"]:
@@ -292,33 +315,11 @@ def no_roteador(estado: EstadoSupervisor) -> Command:
         rota = {"demanda_id": demanda_id, "agente": None, "decisao": "concluir", "skill": "", "sugerido": None, "corrigida": True,
                 "justificativa": "limite de delegações atingido"}
         return Command(goto="consolidar", update={"rotas": [rota]})
-    cartoes = _cartoes()
-    quadro = _quadro(estado)
-    agentes = [cartoes[a].para_roteador() for a in [*PLANEJAMENTO, "gerador", "documentacao", "avaliador_auditor", "entrega"]]
-    agentes.append("- qualidade: Revisor de Código, QA / Testes e Segurança em paralelo (fan-out), seguidos do consenso "
-                   "ponderado do Tech Lead. Skills: " + ", ".join(QUALIDADE.values()) + ".")
-    agentes.append("- aprovacao_plano: a pessoa aprova, edita ou rejeita o plano e a alocação (H1, interrupt e resume).")
-    agentes.append("- autorizacao_entrega: a pessoa autoriza ou não a publicação e o registro, vendo a auditoria (H2, authorize).")
-    decisao: DecisaoRoteamento = criar_llm("auxiliar").with_structured_output(DecisaoRoteamento, method="json_schema").invoke(
-        "Você é o Agent Router do Tech Lead (supervisor da fábrica). Escolha o próximo passo para avançar a demanda, usando as "
-        "descrições e skills dos Agent Cards e a situação atual.\n"
-        "Regras do fluxo: (1) Requisitos, Arquiteto e Estimador atuam uma vez cada, quando o insumo deles existe; (2) com o "
-        "plano estimado, a pessoa o aprova (aprovacao_plano); (3) o Gerador só atua com o plano aprovado e se houver "
-        "repositório; (4) todo código novo passa pela 'qualidade' (Revisor, QA e Segurança em paralelo, com consenso); (5) se "
-        "o consenso mandar ajustar, o Gerador aplica os ajustes e a qualidade avalia de novo, até o limite de iterações; (6) "
-        "com o código aprovado, a Documentação atua; (7) depois, o Avaliador / Auditor confere a fidelidade às instruções; (8) "
-        "a pessoa autoriza a entrega (autorizacao_entrega); (9) a Entrega publica e registra; (10) só conclua com a entrega "
-        "feita ou recusada pela pessoa.\n\n"
-        "PASSOS DISPONÍVEIS (Agent Cards):\n" + "\n".join(agentes) + "\n\n"
-        f"DEMANDA: {(quadro.demanda or {}).get('texto', '')}\nSITUACAO: {json.dumps(s, ensure_ascii=False)}\n\n"
-    )
-    escolhido, corrigida = decisao.proximo, False
-    if not executavel(escolhido, s):
-        escolhido, corrigida = proximo_padrao(s), True
-    skill = "" if escolhido == "concluir" else skill_para(escolhido, s, decisao.skill, cartoes)
+    selecao = selecionar(FONTES, executavel, s)
+    escolhido = selecao.escolhido
+    skill = "" if escolhido == "concluir" else skill_para(escolhido, s, "", _cartoes())
     rota = {"demanda_id": demanda_id, "agente": None if escolhido == "concluir" else escolhido, "decisao": escolhido,
-            "skill": skill, "justificativa": decisao.justificativa, "sugerido": decisao.proximo, "corrigida": corrigida,
-            "iteracao": s["iteracao"]}
+            "skill": skill, "iteracao": s["iteracao"], "controle": "blackboard", **selecao.registro()}
     destino = {"concluir": "consolidar", "qualidade": "despachar_qualidade", **PASSOS_HUMANOS}.get(escolhido, f"delegar_{escolhido}")
     return Command(goto=destino, update={"rotas": [rota]})
 
@@ -326,6 +327,8 @@ def no_roteador(estado: EstadoSupervisor) -> Command:
 def _aplicar_resposta(resposta: RespostaAgente, cartao, paralelo: bool = False) -> Command:
     custo = escrita(resposta.agente, "custos", {"agente": resposta.agente, "duracao_s": resposta.duracao_s, "transporte": resposta.transporte,
                                                 "estado": resposta.estado, "tokens": resposta.tokens, "tokens_estimados": resposta.tokens_estimados,
+                                                "tentativas": len(resposta.tentativas) or 1,
+                                                **({"watchdog": resposta.tentativas} if len(resposta.tentativas) > 1 or resposta.estado == "failed" else {}),
                                                 **({"erro": (resposta.erro or "")[:500]} if resposta.estado == "failed" else {})})
     if paralelo:
         # ramo do fan-out: não escreve chaves sem reducer (ex.: "pendente"), e todos convergem no consenso
@@ -339,8 +342,10 @@ def _aplicar_resposta(resposta: RespostaAgente, cartao, paralelo: bool = False) 
         pendente = {"agente": resposta.agente, "pergunta": resposta.pergunta, "context_id": resposta.context_id, "task_id": resposta.task_id}
         return Command(goto="perguntar_usuario", update={"pendente": pendente, "quadro": [custo]})
     if resposta.estado == "failed":
+        # Estratégia de Escalada Adiada (F7.3): o watchdog já tentou de novo; agora a decisão é da pessoa, com o histórico
+        falha = {"agente": resposta.agente, "erro": (resposta.erro or "")[:500], "tentativas": resposta.tentativas}
         aviso = AIMessage(content=f"O agente {cartao.titulo} falhou: {resposta.erro}")
-        return Command(goto="consolidar", update={"pendente": None, "quadro": [custo], "messages": [aviso]})
+        return Command(goto="escalar_falha", update={"pendente": None, "falha": falha, "quadro": [custo], "messages": [aviso]})
     artefato = escrita(resposta.agente, cartao.secao_quadro, resposta.artefato)
     return Command(goto="roteador", update={"pendente": None, "quadro": [artefato, custo]})
 
@@ -380,7 +385,9 @@ def _no_delegar(agente: str, obter_transporte):
         iteracao = situacao(estado)["iteracao"]
         if agente == "gerador" or agente in QUALIDADE:
             entradas["iteracao"] = iteracao  # o roteador já registrou o Gerador desta rodada
-        tarefa = TarefaA2A(demanda_id=estado["demanda_id"], skill=skill, entradas=entradas)
+        # nova rodada pedida pela pessoa depois de uma falha: as tentativas continuam a numeração, em threads novas
+        rodadas = sum(1 for e in _da_demanda(estado, "escalonamentos") if e.get("agente") == agente and e.get("escolha") == "tentar_de_novo")
+        tarefa = TarefaA2A(demanda_id=estado["demanda_id"], skill=skill, entradas=entradas, tentativa=1 + 10 * rodadas)
         instrucao = f"Skill {skill}. Demanda: {(quadro.demanda or {}).get('texto', '')}"
         if skill == "aplicar_ajustes":
             # a crítica vai também no texto da instrução, não só aninhada no JSON da tarefa
@@ -505,6 +512,26 @@ def no_escalar_humano(estado: EstadoSupervisor) -> Command:
     return Command(goto=destino, update={"escalonamentos": [registro], "quadro": [decisao], "messages": conversa})
 
 
+def no_escalar_falha(estado: EstadoSupervisor) -> Command:
+    """F7.3: o especialista falhou mesmo com as novas tentativas do watchdog. A pessoa recebe o pacote de contexto
+    (agente, erro, tentativas) e decide: tentar de novo (novas tentativas, em threads novas) ou encerrar a demanda."""
+    falha = estado.get("falha") or {}
+    agente = falha.get("agente")
+    resposta = interrupt({"tipo": "falha_de_agente", "agente": agente, "erro": falha.get("erro"),
+                          "tentativas": [{k: t.get(k) for k in ("tentativa", "classe", "prazo_s", "duracao_s", "contingencia", "mutacao")}
+                                         for t in falha.get("tentativas") or []],
+                          "opcoes": ["tentar_de_novo", "encerrar"]})
+    escolha = (resposta.get("escolha") if isinstance(resposta, dict) else str(resposta or "")).strip().lower()
+    escolha = escolha if escolha in ("tentar_de_novo", "encerrar") else "encerrar"
+    registro = {"demanda_id": estado.get("demanda_id"), "tipo": "falha_de_agente", "agente": agente, "escolha": escolha,
+                "tentativas": len(falha.get("tentativas") or [])}
+    conversa = [AIMessage(content=f"[Tech Lead] {agente} falhou depois das novas tentativas do watchdog."), HumanMessage(content=escolha)]
+    if escolha == "tentar_de_novo" and agente in ESPECIALISTAS:
+        return Command(goto=f"delegar_{agente}", update={"escalonamentos": [registro], "falha": None, "messages": conversa})
+    return Command(goto="consolidar", update={"escalonamentos": [registro], "falha": None, "messages": conversa,
+                                              "quadro": [escrita(HUMANO, "aprovacoes", {"tipo": "falha_de_agente", "agente": agente, "escolha": escolha})]})
+
+
 def no_decidir_orcamento(estado: EstadoSupervisor) -> Command:
     """Guardrail de custo (F5.8): com o orçamento estourado, a demanda para e a pessoa decide ampliar ou encerrar."""
     s = situacao(estado)
@@ -551,6 +578,15 @@ def _no_perguntar_usuario(obter_transporte):
     return perguntar
 
 
+def no_fora_do_escopo(estado: EstadoSupervisor) -> dict:
+    """O Agent Router não achou quem atenda o par (ação, recurso): a mensagem é recusada sem executar nada."""
+    entrada = estado.get("entrada") or {}
+    capacidades = sorted({c for sk in CARTAO.skills for c in sk.atende})
+    texto = (f"Não sei atender esse pedido ({entrada.get('acao')}, {entrada.get('recurso')}). A fábrica implementa ou corrige "
+             f"funcionalidades e responde sobre backlog, sprint, normas e dependências. Capacidades: {', '.join(capacidades)}.")
+    return {"messages": [AIMessage(content=texto)]}
+
+
 def consolidar(estado: EstadoSupervisor) -> dict:
     q = _quadro(estado)
     linhas = [f"**Demanda** ({estado.get('demanda_id', '')}): {(q.demanda or {}).get('texto', '')}"]
@@ -585,7 +621,10 @@ def consolidar(estado: EstadoSupervisor) -> dict:
         linhas.append(f"**Documentação:** PR \"{q.documentacao.get('titulo_pr', '')}\", commit `{q.documentacao.get('commit')}`, "
                       f"arquivos: {', '.join(q.documentacao.get('arquivos_atualizados') or []) or 'nenhum'}.")
     for e in _da_demanda(estado, "escalonamentos"):
-        linhas.append(f"**Escalonamento:** depois de {e.get('iteracao')} iterações, a pessoa escolheu \"{e.get('escolha')}\".")
+        if e.get("tipo") == "falha_de_agente":
+            linhas.append(f"**Falha de agente:** {e.get('agente')} falhou em {e.get('tentativas')} tentativa(s) do watchdog; a pessoa escolheu \"{e.get('escolha')}\".")
+        else:
+            linhas.append(f"**Escalonamento:** depois de {e.get('iteracao')} iterações, a pessoa escolheu \"{e.get('escolha')}\".")
     plano = _ultima_aprovacao(q, "plano")
     if plano:
         linhas.append(f"**Aprovação do plano (H1):** {plano.get('decisao')} por {plano.get('responsavel')}"
@@ -747,7 +786,7 @@ def evento_do_supervisor(no: str, atualizacao: Any) -> Optional[dict]:
     if no == "consenso":
         c = por_secao.get("consenso") or {}
         return {"no": no, "titulo": "Consenso", "detalhe": f"{c.get('decisao')} (placar {c.get('placar')})", "justificativa": c.get("motivo")}
-    if no in ("perguntar_usuario", "escalar_humano", "aprovar_plano", "autorizar_entrega"):
+    if no in ("perguntar_usuario", "escalar_humano", "escalar_falha", "aprovar_plano", "autorizar_entrega"):
         return {"no": no, "titulo": "Pessoa", "detalhe": "resposta recebida, fluxo retomado"}
     if no == "consolidar":
         return {"no": no, "titulo": "Tech Lead", "detalhe": "resposta composta"}
@@ -761,12 +800,16 @@ def construir_supervisor(transporte: Any = None) -> StateGraph:
     cache: dict[str, Any] = {"t": transporte}
 
     def obter_transporte():
-        if cache["t"] is None:
-            cache["t"] = criar_transporte()
+        if not cache.get("pronto"):
+            base = cache["t"] if cache["t"] is not None else criar_transporte()
+            # F7.3: toda chamada a especialista passa pelo watchdog (FABRICA_WATCHDOG=0 desliga, para comparação)
+            cache["t"] = base if os.getenv("FABRICA_WATCHDOG", "1") == "0" or isinstance(base, Watchdog) else Watchdog(base)
+            cache["pronto"] = True
         return cache["t"]
 
     g = StateGraph(EstadoSupervisor)
-    g.add_node("classificar", no_classificar, destinations=("atender_consulta", "triagem"))
+    g.add_node("classificar", no_classificar, destinations=("atender_consulta", "triagem", "fora_do_escopo"))
+    g.add_node("fora_do_escopo", no_fora_do_escopo)
     g.add_node("atender_consulta", construir_grafo(primeira_chamada_fixa=True).compile())  # subgrafo com chaves compartilhadas
     g.add_node("triagem", no_triagem, destinations=("roteador", "consolidar"))
     g.add_node("roteador", no_roteador, destinations=tuple(f"delegar_{a}" for a in [*PLANEJAMENTO, "gerador", "documentacao", "avaliador_auditor", "entrega"])
@@ -777,12 +820,15 @@ def construir_supervisor(transporte: Any = None) -> StateGraph:
     g.add_node("consenso", no_consenso, destinations=("roteador",))
     g.add_node("escalar_humano", no_escalar_humano, destinations=("roteador", "consolidar"))
     g.add_node("decidir_orcamento", no_decidir_orcamento, destinations=("roteador", "consolidar"))
+    g.add_node("escalar_falha", no_escalar_falha, destinations=("consolidar", *(f"delegar_{a}" for a in ESPECIALISTAS)))
     for agente in ESPECIALISTAS:
-        g.add_node(f"delegar_{agente}", _no_delegar(agente, obter_transporte), destinations=("roteador", "perguntar_usuario", "consolidar", "consenso"))
-    g.add_node("perguntar_usuario", _no_perguntar_usuario(obter_transporte), destinations=("roteador", "perguntar_usuario", "consolidar"))
+        g.add_node(f"delegar_{agente}", _no_delegar(agente, obter_transporte),
+                   destinations=("roteador", "perguntar_usuario", "consolidar", "consenso", "escalar_falha"))
+    g.add_node("perguntar_usuario", _no_perguntar_usuario(obter_transporte), destinations=("roteador", "perguntar_usuario", "consolidar", "escalar_falha"))
     g.add_node("consolidar", consolidar)
     g.add_edge(START, "classificar")
     g.add_edge("atender_consulta", END)
+    g.add_edge("fora_do_escopo", END)
     g.add_edge("consolidar", END)
     return g
 
@@ -801,10 +847,3 @@ def _termos_demo(texto: str) -> dict:
 def _triagem_demo(texto: str) -> dict:
     return {"duplicada": False, "chamados_relacionados": [], "justificativa": "[modo demonstração] Nenhum chamado cobre a mesma demanda."}
 
-
-@roteiro.registrar_estruturador("DecisaoRoteamento")
-def _roteamento_demo(texto: str) -> dict:
-    s = json.loads(re.search(r"SITUACAO: (\{.*\})", texto).group(1))
-    proximo = proximo_padrao(s)
-    skill = skill_para(proximo, s, "", _cartoes()) if proximo != "concluir" else ""
-    return {"proximo": proximo, "skill": skill, "justificativa": "[modo demonstração] ordem padrão"}

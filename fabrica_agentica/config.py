@@ -96,12 +96,17 @@ def _criar_classe_claude():
     return ChatClaudeCompat
 
 
-@lru_cache(maxsize=8)
-def criar_llm(papel: str = "agente"):
+@lru_cache(maxsize=16)
+def criar_llm(papel: str = "agente", contingencia: bool = False):
     """Cria o modelo de chat para um papel do sistema.
 
     Papéis: "agente" (raciocínio e ferramentas), "auxiliar" (tarefas curtas: extração,
     intenção, resumo) e "juiz" (avaliação). Modelos configuráveis no .env.
+
+    `contingencia`: a configuração usada na última tentativa do watchdog (F7.3). Com o Ollama, outro modelo se
+    OLLAMA_MODEL_CONTINGENCIA estiver definido; senão, o mesmo modelo com penalidade de repetição e temperatura mais
+    altas, para sair do laço de repetição que a primeira tentativa entrou (achado 9 da fase 6). Com a Anthropic,
+    ANTHROPIC_MODEL_CONTINGENCIA (padrão: o Haiku para o papel "agente", o Sonnet para os outros).
     """
     escolhido = provedor()
     if escolhido == "demo":
@@ -113,11 +118,16 @@ def criar_llm(papel: str = "agente"):
         from langchain_ollama import ChatOllama
 
         modelo = os.getenv(f"OLLAMA_MODEL_{papel.upper()}", os.getenv("OLLAMA_MODEL", "qwen2.5:14b"))
+        amostragem = {"temperature": 0}
+        if contingencia:
+            modelo = os.getenv("OLLAMA_MODEL_CONTINGENCIA", modelo)
+            amostragem = {"temperature": float(os.getenv("OLLAMA_CONTINGENCIA_TEMPERATURA", "0.4")),
+                          "repeat_penalty": float(os.getenv("OLLAMA_CONTINGENCIA_REPEAT_PENALTY", "1.3"))}
         # Limite de saída e timeout: erro de produção da F6.8. Sem num_predict (padrão -1, sem limite), uma chamada do
         # Estimador entrou em repetição e gerou mais de 17 mil tokens em 23 minutos, ocupando o único slot do Ollama
         # e travando as outras demandas. Nenhuma resposta estruturada ou chamada de ferramenta da fábrica passa de
         # poucos milhares de tokens; o timeout do cliente corta o que ainda escapar.
-        return ChatOllama(model=modelo, temperature=0, base_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
+        return ChatOllama(model=modelo, **amostragem, base_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
                           num_ctx=int(os.getenv("OLLAMA_NUM_CTX", "16384")), num_predict=int(os.getenv("OLLAMA_NUM_PREDICT", "4096")),
                           keep_alive="15m", client_kwargs={"timeout": float(os.getenv("OLLAMA_TIMEOUT_S", "600"))})
 
@@ -129,6 +139,8 @@ def criar_llm(papel: str = "agente"):
 
     padrao = {"agente": "claude-sonnet-5-5", "auxiliar": "claude-haiku-5-5", "juiz": "claude-sonnet-5-5"}
     modelo = os.getenv(f"ANTHROPIC_MODEL_{papel.upper()}", padrao.get(papel, "claude-sonnet-5-5"))
+    if contingencia:
+        modelo = os.getenv("ANTHROPIC_MODEL_CONTINGENCIA", "claude-haiku-5-5" if papel == "agente" else "claude-sonnet-5-5")
     esforco = os.getenv("ANTHROPIC_EFFORT", "low")
     classe = _criar_classe_claude()
     # URL explícita: evita herdar um ANTHROPIC_BASE_URL do ambiente (ex.: ferramentas que rodam

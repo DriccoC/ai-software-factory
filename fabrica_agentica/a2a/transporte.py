@@ -87,7 +87,7 @@ class TransporteLocal:
 
     def enviar(self, agente: str, instrucao: str, tarefa: TarefaA2A, callbacks: Optional[list] = None,
                ao_evento: Optional[Callable] = None) -> RespostaAgente:
-        context_id = contexto_a2a(tarefa.demanda_id, agente)
+        context_id = contexto_a2a(tarefa.demanda_id, agente, tarefa.tentativa)
         inicio = time.perf_counter()
         try:
             estado = self._executar(agente, {"messages": [HumanMessage(content=instrucao)], "tarefa": tarefa.model_dump()},
@@ -188,7 +188,7 @@ class TransporteA2A:
 
     def enviar(self, agente: str, instrucao: str, tarefa: TarefaA2A, callbacks: Optional[list] = None,
                ao_evento: Optional[Callable] = None) -> RespostaAgente:
-        context_id = contexto_a2a(tarefa.demanda_id, agente)
+        context_id = contexto_a2a(tarefa.demanda_id, agente, tarefa.tentativa)
         mensagem = {"role": "user", "messageId": uuid.uuid4().hex, "contextId": context_id,
                     "parts": [{"kind": "text", "text": instrucao}, {"kind": "data", "data": {"tarefa": tarefa.model_dump()}}]}
         inicio = time.perf_counter()

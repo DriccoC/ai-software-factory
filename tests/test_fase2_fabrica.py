@@ -164,21 +164,16 @@ def test_consulta_vai_ao_tech_lead_react(fabrica):
     assert "14" in r["resposta"] and not r["rotas"]
 
 
-def test_agent_router_corrige_escolha_nao_executavel(fabrica, monkeypatch):
+def test_controlador_do_quadro_decide_pelo_estado_sem_llm(fabrica):
+    """F7.2: o próximo passo vem dos gatilhos das fontes no quadro; o Estimador espera o Arquiteto porque lê a arquitetura."""
     from fabrica_agentica.agentes.tech_lead import supervisor
-    from fabrica_agentica.demo import roteiro
 
-    original = roteiro.ESTRUTURADORES["DecisaoRoteamento"]
-    chamadas = {"n": 0}
-
-    def primeiro_errado(texto):
-        chamadas["n"] += 1
-        return {"proximo": "gerador", "skill": "implementar_spec", "justificativa": "teste"} if chamadas["n"] == 1 else original(texto)
-
-    monkeypatch.setitem(roteiro.ESTRUTURADORES, "DecisaoRoteamento", primeiro_errado)
     r = fabrica.enviar(DEMANDA_PAGAFACIL, "t-router")
-    primeira = r["rotas"][0]
-    assert primeira["sugerido"] == "gerador" and primeira["decisao"] == "requisitos" and primeira["corrigida"]
+    rotas = r["rotas"]
+    assert all(x["controle"] == "blackboard" and "elegiveis" in x for x in rotas)
+    depois_da_spec = rotas[1]
+    assert depois_da_spec["decisao"] == "arquiteto" and set(depois_da_spec["elegiveis"]) == {"arquiteto", "estimador"}
+    assert depois_da_spec["aguardando"] == {"estimador": ["arquitetura"]} and "estimador espera arquitetura" in depois_da_spec["justificativa"]
     sem_codigo = {"preenchidas": [], "ja_atuaram": [], "tem_repositorio": True, "iteracao": 0, "limite_iteracoes": 3,
                   "codigo_revisado": False, "decisao_consenso": None, "codigo_aprovado": None, "documentado": False, "aceito_com_ressalvas": False,
                   "plano": None, "auditado": False, "entrega_autorizada": None, "entregue": False}

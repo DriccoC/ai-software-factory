@@ -129,8 +129,11 @@ def construir_especialista(
         except Exception as erro:
             log.warning("não gravou a memória privada de %s: %s", cartao.nome, erro)
 
+    def _llm(estado: EstadoEspecialista):
+        return criar_llm(cartao.papel_modelo, contingencia=bool((estado.get("tarefa") or {}).get("contingencia")))
+
     def raciocinar(estado: EstadoEspecialista) -> dict:
-        modelo = criar_llm(cartao.papel_modelo).bind_tools(ferramentas)
+        modelo = _llm(estado).bind_tools(ferramentas)
         resposta = modelo.invoke([SystemMessage(content=sistema), *historico.contexto_para_modelo(estado["messages"])])
         return {"messages": [resposta]}
 
@@ -141,7 +144,7 @@ def construir_especialista(
         return "ferramentas" if tools_condition(estado) == "tools" else "entregar"
 
     def entregar(estado: EstadoEspecialista) -> dict:
-        estruturador = criar_llm(cartao.papel_modelo).with_structured_output(esquema_saida, method="json_schema")
+        estruturador = _llm(estado).with_structured_output(esquema_saida, method="json_schema")
         contexto = [SystemMessage(content=sistema), *_contexto_seguro(estado["messages"]), HumanMessage(content=INSTRUCAO_ENTREGA)]
         with get_usage_metadata_callback() as medidor:
             artefato = estruturador.invoke(contexto)

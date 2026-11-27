@@ -137,6 +137,12 @@ if pendente:
             motivo = st.text_input("Motivo (para rejeitar)", key="motivo_humano")
             if st.button("Enviar decisão", type="primary"):
                 enviar_decisao({"decisions": [{"type": escolha, "message": motivo}], "decisao": escolha})
+        elif pendente.get("tipo") == "falha_de_agente":
+            st.error(f"🙋 {pendente.get('agente')} falhou mesmo com as novas tentativas do watchdog: {pendente.get('erro')}")
+            st.dataframe(pd.DataFrame(pendente.get("tentativas") or []), hide_index=True, width="stretch")
+            escolha = st.radio("Decisão", pendente.get("opcoes") or ["tentar_de_novo", "encerrar"], horizontal=True, key="decisao_humana")
+            if st.button("Enviar decisão", type="primary"):
+                enviar_decisao({"escolha": escolha})
         elif pendente.get("tipo") == "escalonamento":
             st.warning(f"🙋 Escalonamento: {pendente.get('motivo')}")
             for b in pendente.get("bloqueantes") or []:
@@ -167,7 +173,8 @@ ultimo = st.session_state.ultimo or {}
 if ultimo.get("quadro"):
     col1, col2 = st.columns(2)
     with col1, st.expander("🧭 Rotas do Agent Router", expanded=False):
-        rotas = [{k: r.get(k) for k in ("decisao", "skill", "corrigida", "justificativa")} for r in ultimo.get("rotas") or []]
+        rotas = [{k: (", ".join(r[k]) if isinstance(r.get(k), list) else r.get(k)) for k in ("decisao", "skill", "elegiveis", "justificativa")}
+                 for r in ultimo.get("rotas") or []]
         st.dataframe(pd.DataFrame(rotas), hide_index=True, width="stretch")
     with col2, st.expander("🗂️ Quadro (Blackboard)", expanded=False):
         quadro = {k: v for k, v in ultimo["quadro"].items() if v not in (None, [], {}) and k != "historico"}

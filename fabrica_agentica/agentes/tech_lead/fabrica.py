@@ -34,6 +34,7 @@ RESPOSTA_DE_CANCELAMENTO = {
     "aprovacao_plano": {"decisao": "rejeitar", "responsavel": "pessoa usuária", "observacoes": "demanda cancelada"},
     "autorizacao_entrega": {"decisao": "rejeitar", "responsavel": "pessoa usuária", "motivo": "demanda cancelada"},
     "escalonamento": {"escolha": "encerrar"},
+    "falha_de_agente": {"escolha": "encerrar"},
     "orcamento": {"decisao": "encerrar", "responsavel": "pessoa usuária"},
     "aprovacao_registro": {"decisions": [{"type": "reject", "message": "demanda cancelada"}]},
     "pergunta_de_especialista": "__cancelar__",
@@ -75,6 +76,7 @@ class Fabrica:
             "quadro": quadro,
             "rotas": [r for r in estado.get("rotas") or [] if r.get("demanda_id") == estado.get("demanda_id")],
             "demanda_id": estado.get("demanda_id"),
+            "entrada": estado.get("entrada"),  # decisão do Agent Router da entrada (F7.2)
             "saida": estado.get("saida"),
             "duracao_s": round(time.perf_counter() - inicio, 2),
         }
