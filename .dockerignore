@@ -1,0 +1,24 @@
+# Contexto da imagem do Agent Server (langgraph build). Segredos e estado local ficam fora:
+# as chaves entram em tempo de execução (variáveis de ambiente do contêiner), nunca na imagem.
+.env
+.env.*
+.git/
+.venv/
+.claude/
+**/.langgraph_api/
+**/__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+logs/
+workspaces/
+dados/checkpoints*.db*
+dados/historico_conversas.db
+dados/memoria.db
+dados/store.db*
+supabase/.branches/
+supabase/.temp/
+relatorio/
+notebooks_doc/
+spikes/
+tests/
+assets/

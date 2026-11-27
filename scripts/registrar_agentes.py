@@ -1,7 +1,8 @@
 """Publica no Agent Server o nome, a descrição e as skills de cada agente (Agent Card A2A).
 
 O Agent Card nativo usa o nome e a descrição do assistant e gera uma skill única; as skills da fábrica
-ficam em `metadata.fabrica` do assistant, que o registro do supervisor lê. Rode com o servidor de pé:
+ficam em `metadata.fabrica` do assistant, que o registro do supervisor lê. As tags de tracing de cada agente vêm do
+próprio grafo publicado (observabilidade/rastreio.py: para_servidor), não da configuração do assistant. Rode com o servidor de pé:
 
     .venv/bin/python scripts/registrar_agentes.py          # padrão: http://127.0.0.1:2024
     FABRICA_SERVIDORES=http://127.0.0.1:2024,http://127.0.0.1:2025 .venv/bin/python scripts/registrar_agentes.py

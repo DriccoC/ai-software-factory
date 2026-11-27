@@ -12,6 +12,7 @@ os.environ["LLM_PROVIDER"] = "demo"
 os.environ["APIS_OFFLINE"] = "1"
 os.environ["LANGSMITH_TRACING"] = "false"
 os.environ["GITHUB_ESCRITA_REAL"] = "0"
+os.environ["RAG_BACKEND"] = "faiss"  # o Supabase é verificado à parte (tests/test_fase6_*.py)
 os.environ["FABRICA_SANDBOX"] = "local"  # testes sem Docker (o sandbox Docker é verificado à parte)
 
 RAIZ = Path(__file__).resolve().parent.parent

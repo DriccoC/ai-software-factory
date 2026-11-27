@@ -13,7 +13,8 @@ interface que o LLM lê para decidir quando e como chamar) e LÓGICA CENTRAL.
 | consultar_vulnerabilidades  | API externa      |
 | buscar_issues_github        | API externa      |
 | consultar_backlog_sql       | text-to-query    |
-| buscar_manual_engenharia    | RAG (FAISS existente) |
+| buscar_manual_engenharia    | RAG (FAISS existente ou Supabase/PGVector) |
+| buscar_codigo_sandbox       | RAG do código do sandbox (Supabase/PGVector ou FAISS em memória) |
 | decompor_demanda            | semântica        |
 | resumir_texto_tecnico       | semântica        |
 | propor_registro_backlog     | ação (pendente de aprovação humana) |
@@ -200,6 +201,22 @@ def buscar_manual_engenharia(consulta_otimizada: str, documento: Optional[str] =
     if not resultados or all(r["similaridade"] == "baixa" for r in resultados):
         aviso = "Similaridade baixa em todos os trechos: a norma pode não cobrir o assunto. Não invente regra."
     return _json({"consulta": consulta_otimizada, "transformacao": modo, "consultas_usadas": consultas, "aviso": aviso, "resultados": resultados})
+
+
+
+class ArgsBuscaCodigo(BaseModel):
+    consulta: str = Field(description="O que procurar no código, em linguagem técnica (ex.: 'validação do valor da cobrança', 'rota de pagamento')")
+    projeto: Optional[str] = Field(default=None, description="Opcional: restringe a um projeto do sandbox (ex.: 'pagafacil')")
+
+
+@tool(args_schema=ArgsBuscaCodigo)
+def buscar_codigo_sandbox(consulta: str, projeto: Optional[str] = None) -> str:
+    """Busca semântica no código da main do repositório sandbox: devolve as funções, classes e módulos mais parecidos
+    com a consulta, com arquivo, símbolo, linhas e o trecho. Use para achar onde uma regra já existe antes de ler
+    arquivos inteiros ou de propor um arquivo novo."""
+    from fabrica_agentica.ferramentas import codigo
+
+    return _json({"consulta": consulta, "resultados": codigo.buscar(consulta, k=4, projeto=projeto)})
 
 
 # ============================================================== semânticas

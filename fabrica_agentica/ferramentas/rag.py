@@ -1,4 +1,7 @@
-"""Agente de recuperação sobre o índice FAISS EXISTENTE do Manual de Engenharia.
+"""Agente de recuperação sobre o índice do Manual de Engenharia: FAISS local ou, em produção, Supabase com PGVector.
+
+Na etapa 2 (F6.2) os mesmos chunks foram migrados para o Supabase (scripts/indexar_supabase.py); RAG_BACKEND=supabase
+troca o backend sem mudar a saída (mesmos chunk_id e a mesma escala de distância, ver ferramentas/vetores.py).
 
 O índice é construído uma única vez por scripts/construir_indice.py (o "pipeline de
 outro bloco"); aqui ele apenas é carregado. A desserialização exige
@@ -12,9 +15,13 @@ empiricamente com o modelo de embeddings deste projeto (ver notebook da Fase 4).
 
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 
 from fabrica_agentica.config import CAMINHO_INDICE, criar_embeddings
+from fabrica_agentica.ferramentas import vetores
+
+log = logging.getLogger(__name__)
 
 FAIXA_ALTA = 0.80
 FAIXA_MODERADA = 1.10
@@ -38,9 +45,18 @@ def classificar_distancia(distancia: float) -> str:
 
 
 def buscar(consulta: str, k: int = 4, documento: str | None = None) -> list[dict]:
-    """Busca por similaridade com diagnóstico de cada trecho recuperado."""
+    """Busca por similaridade com diagnóstico de cada trecho recuperado (FAISS local ou Supabase, ver vetores.py)."""
     filtro = {"doc_id": documento} if documento else None
-    resultados = carregar_indice().similarity_search_with_score(consulta, k=k, filter=filtro, fetch_k=40)
+    origem = vetores.backend()
+    resultados = None
+    if origem == "supabase":
+        try:
+            resultados = vetores.buscar("manual_engenharia", consulta, k=k, filtro=filtro)
+        except Exception as erro:  # Supabase fora do ar: cai no índice local e registra no resultado
+            log.warning("Supabase indisponível (%s); busca no FAISS local.", erro)
+            origem = "faiss (fallback: supabase indisponível)"
+    if resultados is None:
+        resultados = carregar_indice().similarity_search_with_score(consulta, k=k, filter=filtro, fetch_k=40)
     saida = []
     for doc, distancia in resultados:
         saida.append(
@@ -51,6 +67,7 @@ def buscar(consulta: str, k: int = 4, documento: str | None = None) -> list[dict
                 "distancia_l2": round(float(distancia), 3),
                 "similaridade": classificar_distancia(float(distancia)),
                 "trecho": doc.page_content,
+                "backend": origem,
             }
         )
     return saida

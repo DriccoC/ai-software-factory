@@ -14,6 +14,7 @@ from fabrica_agentica.agentes.base.contrato import EstadoEspecialista
 from fabrica_agentica.agentes.base.especialista import construir_especialista, ultimo_resultado_de_ferramenta
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
+from fabrica_agentica.observabilidade.rastreio import para_servidor
 
 CARTAO = CartaoAgente(
     nome="estimador",
@@ -84,7 +85,7 @@ def construir():
                                   pos_entrega=conferir_origem_dos_numeros)
 
 
-grafo = construir().compile()
+grafo = para_servidor(construir().compile(), CARTAO.nome)  # tags do agente nos traces do Agent Server (F6.3)
 
 
 # ------------------------------------------------------------------- modo demonstração (sem chave)

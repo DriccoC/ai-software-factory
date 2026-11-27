@@ -1,0 +1,470 @@
+{
+ "provedor": "demo",
+ "gerado_em": "2026-11-27 10:44",
+ "servidores": {
+  "supervisor": "http://127.0.0.1:2025",
+  "especialistas": "http://127.0.0.1:2024"
+ },
+ "assistants": {
+  "supervisor": [
+   {
+    "graph_id": "tech_lead",
+    "assistant_id": "d738528d-1e6a-5d89-88b2-3318a8731ed5",
+    "nome": "Tech Lead (supervisor)",
+    "versao": 6,
+    "tags": [
+     "fabrica",
+     "agente:tech_lead"
+    ],
+    "agent_card": "http://127.0.0.1:2025/a2a/d738528d-1e6a-5d89-88b2-3318a8731ed5",
+    "streaming": true
+   }
+  ],
+  "especialistas": [
+   {
+    "graph_id": "entrega",
+    "assistant_id": "4f7cc6de-46ac-58ab-ad41-213a1340207b",
+    "nome": "Entrega",
+    "versao": 2,
+    "tags": [
+     "fabrica",
+     "agente:entrega"
+    ],
+    "agent_card": "http://127.0.0.1:2024/a2a/4f7cc6de-46ac-58ab-ad41-213a1340207b",
+    "streaming": true
+   },
+   {
+    "graph_id": "avaliador_auditor",
+    "assistant_id": "3d9b8b77-d355-571d-b14d-0cc8c7351923",
+    "nome": "Avaliador / Auditor",
+    "versao": 2,
+    "tags": [
+     "fabrica",
+     "agente:avaliador_auditor"
+    ],
+    "agent_card": "http://127.0.0.1:2024/a2a/3d9b8b77-d355-571d-b14d-0cc8c7351923",
+    "streaming": true
+   },
+   {
+    "graph_id": "documentacao",
+    "assistant_id": "23a6b8f0-9a46-5daa-b489-b70d770d734e",
+    "nome": "Documentação",
+    "versao": 2,
+    "tags": [
+     "fabrica",
+     "agente:documentacao"
+    ],
+    "agent_card": "http://127.0.0.1:2024/a2a/23a6b8f0-9a46-5daa-b489-b70d770d734e",
+    "streaming": true
+   },
+   {
+    "graph_id": "seguranca",
+    "assistant_id": "c85a1def-69a8-51bc-ad7d-26653f34f53a",
+    "nome": "Segurança",
+    "versao": 2,
+    "tags": [
+     "fabrica",
+     "agente:seguranca"
+    ],
+    "agent_card": "http://127.0.0.1:2024/a2a/c85a1def-69a8-51bc-ad7d-26653f34f53a",
+    "streaming": true
+   },
+   {
+    "graph_id": "qa",
+    "assistant_id": "be11b09a-bf0d-5a25-ada1-2ad76cee6ba2",
+    "nome": "QA / Testes",
+    "versao": 2,
+    "tags": [
+     "fabrica",
+     "agente:qa"
+    ],
+    "agent_card": "http://127.0.0.1:2024/a2a/be11b09a-bf0d-5a25-ada1-2ad76cee6ba2",
+    "streaming": true
+   },
+   {
+    "graph_id": "revisor",
+    "assistant_id": "ccb9db30-1097-5d3a-9f86-db75704c958d",
+    "nome": "Revisor de Código",
+    "versao": 2,
+    "tags": [
+     "fabrica",
+     "agente:revisor"
+    ],
+    "agent_card": "http://127.0.0.1:2024/a2a/ccb9db30-1097-5d3a-9f86-db75704c958d",
+    "streaming": true
+   },
+   {
+    "graph_id": "gerador",
+    "assistant_id": "a965bf16-cdaf-55e8-a7ac-12ee7c7666a8",
+    "nome": "Gerador de Código",
+    "versao": 7,
+    "tags": [
+     "fabrica",
+     "agente:gerador"
+    ],
+    "agent_card": "http://127.0.0.1:2024/a2a/a965bf16-cdaf-55e8-a7ac-12ee7c7666a8",
+    "streaming": true
+   },
+   {
+    "graph_id": "estimador",
+    "assistant_id": "f3e0e8a4-3210-5b05-8db7-35190747a744",
+    "nome": "Estimador",
+    "versao": 7,
+    "tags": [
+     "fabrica",
+     "agente:estimador"
+    ],
+    "agent_card": "http://127.0.0.1:2024/a2a/f3e0e8a4-3210-5b05-8db7-35190747a744",
+    "streaming": true
+   },
+   {
+    "graph_id": "arquiteto",
+    "assistant_id": "7cee8e33-dd97-5f37-866e-2d5508ad2864",
+    "nome": "Arquiteto",
+    "versao": 7,
+    "tags": [
+     "fabrica",
+     "agente:arquiteto"
+    ],
+    "agent_card": "http://127.0.0.1:2024/a2a/7cee8e33-dd97-5f37-866e-2d5508ad2864",
+    "streaming": true
+   },
+   {
+    "graph_id": "requisitos",
+    "assistant_id": "aa2f00a6-eb0c-57b5-a326-7d7cfcaa6a6a",
+    "nome": "Requisitos",
+    "versao": 7,
+    "tags": [
+     "fabrica",
+     "agente:requisitos"
+    ],
+    "agent_card": "http://127.0.0.1:2024/a2a/aa2f00a6-eb0c-57b5-a326-7d7cfcaa6a6a",
+    "streaming": true
+   }
+  ]
+ },
+ "thread": {
+  "thread_id": "01a21d40-79a8-738c-9bdd-1c9e79eed25e",
+  "metadata": {
+   "canal": "api",
+   "roteiro": "F6.1",
+   "usuario": "adriano"
+  }
+ },
+ "runs": [
+  {
+   "segundos": 0.8,
+   "eventos": {
+    "updates": 10,
+    "custom": 130
+   },
+   "passos": [],
+   "pendente": {
+    "tipo": "aprovacao_plano",
+    "modalidade": "interrupt e resume",
+    "projeto": "PagaFacil",
+    "epico": "Épico: No PagaFacil, quero registrar a data de vencimento na cobran",
+    "historias": [
+     {
+      "titulo": "Como usuário, quero a funcionalidade principal da demanda, para obter o benefício descrito",
+      "pontos": 5
+     },
+     {
+      "titulo": "Como time de qualidade, quero cenários de teste da demanda, para garantir a Definição de Pronto",
+      "pontos": 3
+     }
+    ],
+    "arquitetura": "ADR proposta — nova funcionalidade no PagaFacil",
+    "estimativa": {
+     "total_pontos": 8,
+     "saldo_disponivel": null,
+     "cabe_na_sprint": false,
+     "sprint_alvo": null,
+     "recomendacao": "Não cabe no saldo da sprint: registrar no backlog e planejar na próxima."
+    },
+    "alocacoes": [],
+    "opcoes": [
+     "aprovar",
+     "editar",
+     "rejeitar"
+    ]
+   },
+   "proximos_nos": [
+    "aprovar_plano"
+   ],
+   "decisao_humana": {
+    "tipo": "aprovacao_plano",
+    "resposta": {
+     "decisao": "aprovar",
+     "responsavel": "Adriano (roteiro F6.1)",
+     "observacoes": "aprovado pela API do Agent Server"
+    }
+   }
+  },
+  {
+   "segundos": 8.0,
+   "eventos": {
+    "updates": 23,
+    "custom": 276
+   },
+   "passos": [],
+   "pendente": {
+    "tipo": "autorizacao_entrega",
+    "modalidade": "authorize",
+    "acoes": [
+     "publicar a branch e abrir o pull request",
+     "registrar as histórias no backlog e abrir as issues"
+    ],
+    "auditoria": {
+     "fiel": true,
+     "cumpridas": 7,
+     "total": 7,
+     "descumpridas": [],
+     "sem_evidencia": []
+    },
+    "pr": {
+     "titulo": "feat: entrega da demanda (modo demonstração)",
+     "branch": "feat/d663aa4-registrar-data-vencimento-cobranca-recusar",
+     "arquivos": [
+      "pagafacil/app/funcionalidade_principal_demanda.py",
+      "pagafacil/tests/test_funcionalidade_principal_demanda.py"
+     ]
+    },
+    "consenso": {
+     "decisao": "aprovar",
+     "placar": 0.77
+    },
+    "exige_justificativa_para_autorizar": false,
+    "opcoes": [
+     "autorizar",
+     "rejeitar"
+    ]
+   },
+   "proximos_nos": [
+    "autorizar_entrega"
+   ],
+   "decisao_humana": {
+    "tipo": "autorizacao_entrega",
+    "resposta": {
+     "decisao": "autorizar",
+     "responsavel": "Adriano (roteiro F6.1)",
+     "motivo": "auditoria fiel"
+    }
+   }
+  },
+  {
+   "segundos": 0.3,
+   "eventos": {
+    "updates": 5,
+    "custom": 5
+   },
+   "passos": [],
+   "pendente": null,
+   "proximos_nos": []
+  }
+ ],
+ "saida": {
+  "demanda_id": "663aa4c53daf",
+  "status": "entregue",
+  "projeto": "PagaFacil",
+  "entrega": {
+   "pr": {
+    "modo": "simulado",
+    "numero": 2001,
+    "url": "(simulado) PR #2001",
+    "titulo": "feat: entrega da demanda (modo demonstração)",
+    "branch": "feat/d663aa4-registrar-data-vencimento-cobranca-recusar",
+    "publicado_em": "espelho local do sandbox"
+   },
+   "backlog": {
+    "sprint": null,
+    "historias_criadas": [
+     {
+      "historia_id": 303,
+      "titulo": "Como usuário, quero a funcionalidade principal da demanda, para obter o benefício descrito",
+      "pontos": 5
+     },
+     {
+      "historia_id": 304,
+      "titulo": "Como time de qualidade, quero cenários de teste da demanda, para garantir a Definição de Pronto",
+      "pontos": 3
+     }
+    ],
+    "issues": [
+     {
+      "numero": 1005,
+      "url": "(simulada) issue #1005",
+      "modo": "simulado"
+     },
+     {
+      "numero": 1006,
+      "url": "(simulada) issue #1006",
+      "modo": "simulado"
+     }
+    ]
+   },
+   "autorizacao": {
+    "tipo": "autorizacao_entrega",
+    "decisao": "autorizar",
+    "responsavel": "Adriano (roteiro F6.1)",
+    "motivo": "auditoria fiel",
+    "auditoria_n": 1,
+    "auditoria_fiel": true
+   },
+   "escrita_real": false
+  },
+  "aprovacoes": [
+   {
+    "tipo": "plano",
+    "decisao": "aprovar",
+    "responsavel": "Adriano (roteiro F6.1)",
+    "observacoes": "aprovado pela API do Agent Server",
+    "edicoes": null
+   },
+   {
+    "tipo": "autorizacao_entrega",
+    "decisao": "autorizar",
+    "responsavel": "Adriano (roteiro F6.1)",
+    "motivo": "auditoria fiel",
+    "auditoria_n": 1,
+    "auditoria_fiel": true
+   }
+  ],
+  "custo": {
+   "tokens": 42191,
+   "tempo_s": 13.1,
+   "tokens_estimados": true,
+   "limites": {
+    "tokens": 600000,
+    "tempo_s": 3600.0
+   },
+   "por_agente": {
+    "requisitos": {
+     "tokens": 3191,
+     "tempo_s": 0.24,
+     "chamadas": 1
+    },
+    "arquiteto": {
+     "tokens": 1704,
+     "tempo_s": 0.14,
+     "chamadas": 1
+    },
+    "estimador": {
+     "tokens": 1781,
+     "tempo_s": 0.15,
+     "chamadas": 1
+    },
+    "gerador": {
+     "tokens": 9064,
+     "tempo_s": 1.04,
+     "chamadas": 2
+    },
+    "revisor": {
+     "tokens": 8320,
+     "tempo_s": 3.26,
+     "chamadas": 2
+    },
+    "qa": {
+     "tokens": 6892,
+     "tempo_s": 6.16,
+     "chamadas": 2
+    },
+    "seguranca": {
+     "tokens": 5297,
+     "tempo_s": 1.41,
+     "chamadas": 2
+    },
+    "documentacao": {
+     "tokens": 2523,
+     "tempo_s": 0.35,
+     "chamadas": 1
+    },
+    "avaliador_auditor": {
+     "tokens": 3419,
+     "tempo_s": 0.14,
+     "chamadas": 1
+    },
+    "entrega": {
+     "tokens": 0,
+     "tempo_s": 0.21,
+     "chamadas": 1
+    }
+   }
+  },
+  "falhas": [],
+  "tempo_por_agente_s": {
+   "requisitos": 0.24,
+   "arquiteto": 0.14,
+   "estimador": 0.15,
+   "gerador": 1.04,
+   "revisor": 3.26,
+   "qa": 6.16,
+   "seguranca": 1.41,
+   "documentacao": 0.35,
+   "avaliador_auditor": 0.14,
+   "entrega": 0.21
+  }
+ },
+ "historico_de_runs": [
+  {
+   "run_id": "01a21d40-9c5e-7472-b666-1a858d2f03b9",
+   "status": "success",
+   "multitask_strategy": "enqueue",
+   "passo": "resume:autorizacao_entrega"
+  },
+  {
+   "run_id": "01a21d40-7cf8-70af-966e-8c4f0822b57b",
+   "status": "success",
+   "multitask_strategy": "enqueue",
+   "passo": "resume:aprovacao_plano"
+  },
+  {
+   "run_id": "01a21d40-79ad-74d8-a251-6dcb10a1d31b",
+   "status": "success",
+   "multitask_strategy": "enqueue",
+   "passo": "demanda"
+  }
+ ],
+ "threads_dos_especialistas": {
+  "requisitos": {
+   "thread_id": "b7897a8c-fb1c-5b24-9117-032218721874",
+   "tem_resultado": true
+  },
+  "arquiteto": {
+   "thread_id": "1bbb73e6-9b90-5b02-bbeb-5938423a196c",
+   "tem_resultado": true
+  },
+  "estimador": {
+   "thread_id": "88e956b0-5e65-59f3-8d32-4dae0aff6f2d",
+   "tem_resultado": true
+  },
+  "gerador": {
+   "thread_id": "a0a3aac1-4c1b-5417-8565-a9bf368bb82c",
+   "tem_resultado": true
+  },
+  "revisor": {
+   "thread_id": "29b4a192-7610-58a0-9a56-d6c9745255fd",
+   "tem_resultado": true
+  },
+  "qa": {
+   "thread_id": "608a98b1-a9ae-5913-8509-eb7a43f325c3",
+   "tem_resultado": true
+  },
+  "seguranca": {
+   "thread_id": "fc64d968-c1dd-53c3-9545-57edaf48f0e8",
+   "tem_resultado": true
+  },
+  "documentacao": {
+   "thread_id": "8f976296-98e8-5a71-b046-4f93a19a40fc",
+   "tem_resultado": true
+  },
+  "avaliador_auditor": {
+   "thread_id": "7e3dc70e-cb01-5c94-9bd4-0bb659dfad0c",
+   "tem_resultado": true
+  },
+  "entrega": {
+   "thread_id": "3e7e77f0-ad6f-56fe-aff8-9e473078aa96",
+   "tem_resultado": true
+  }
+ }
+}

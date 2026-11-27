@@ -8,7 +8,7 @@ import pytest
 from tests.test_fase2_fabrica import DEMANDA_PAGAFACIL, ate_o_fim, fabrica, sandbox_falso  # noqa: F401  (fixtures)
 
 LEITURA = {"backlog": {"consultar_backlog_sql", "calcular_capacidade_sprint", "consultar_feriados"},
-           "conhecimento": {"buscar_manual_engenharia"}, "github": {"buscar_issues_github"}}
+           "conhecimento": {"buscar_manual_engenharia", "buscar_codigo_sandbox"}, "github": {"buscar_issues_github"}}
 
 
 def test_servidores_mcp_expoem_so_ferramentas_de_leitura():

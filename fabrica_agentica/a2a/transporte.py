@@ -29,6 +29,7 @@ from langgraph.types import Command
 
 from fabrica_agentica.agentes.base.contrato import RespostaAgente, TarefaA2A, contexto_a2a
 from fabrica_agentica.config import DADOS
+from fabrica_agentica.observabilidade.rastreio import config_especialista
 
 ESPECIALISTAS = ["requisitos", "arquiteto", "estimador", "gerador", "revisor", "qa", "seguranca", "documentacao", "avaliador_auditor", "entrega"]
 CAMINHO_CHECKPOINTS_AGENTES = DADOS / "checkpoints_agentes.db"
@@ -53,8 +54,9 @@ class TransporteLocal:
         return self._grafos[agente]
 
     @staticmethod
-    def _config(context_id: str, callbacks: Optional[list]) -> dict:
-        return {"configurable": {"thread_id": context_id}, "recursion_limit": 60, "callbacks": callbacks or []}
+    def _config(agente: str, context_id: str, callbacks: Optional[list], tarefa: Any = None) -> dict:
+        # sem callbacks explícitos, o subgrafo herda os do nó do supervisor: o trace do especialista fica aninhado
+        return config_especialista(agente, context_id, tarefa, callbacks)
 
     def _converter(self, agente: str, context_id: str, estado: dict, inicio: float) -> RespostaAgente:
         base = {"agente": agente, "context_id": context_id, "task_id": context_id, "duracao_s": round(time.perf_counter() - inicio, 2), "transporte": self.nome}
@@ -68,9 +70,10 @@ class TransporteLocal:
                                   tokens=int(uso.get("tokens") or 0), tokens_estimados=bool(uso.get("estimado")), **base)
         return RespostaAgente(estado="failed", erro="O especialista terminou sem artefato.", **base)
 
-    def _executar(self, agente: str, entrada: Any, context_id: str, callbacks: Optional[list], ao_evento: Optional[Callable]) -> dict:
+    def _executar(self, agente: str, entrada: Any, context_id: str, callbacks: Optional[list], ao_evento: Optional[Callable],
+                  tarefa: Any = None) -> dict:
         """Roda o subgrafo em modo stream ("updates") e repassa cada passo a `ao_evento`."""
-        grafo, config = self._grafo(agente), self._config(context_id, callbacks)
+        grafo, config = self._grafo(agente), self._config(agente, context_id, callbacks, tarefa)
         for parte in grafo.stream(entrada, config=config, stream_mode="updates"):
             for no, atualizacao in parte.items():
                 if ao_evento and no != "__interrupt__":
@@ -88,7 +91,7 @@ class TransporteLocal:
         inicio = time.perf_counter()
         try:
             estado = self._executar(agente, {"messages": [HumanMessage(content=instrucao)], "tarefa": tarefa.model_dump()},
-                                    context_id, callbacks, ao_evento)
+                                    context_id, callbacks, ao_evento, tarefa)
         except Exception as erro:  # o supervisor decide o que fazer com a falha
             return RespostaAgente(agente=agente, estado="failed", context_id=context_id, erro=f"{type(erro).__name__}: {erro}"[:500],
                                   duracao_s=round(time.perf_counter() - inicio, 2), transporte=self.nome)

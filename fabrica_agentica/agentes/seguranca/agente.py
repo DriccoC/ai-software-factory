@@ -22,6 +22,7 @@ from fabrica_agentica.ferramentas import repositorio as repo
 from fabrica_agentica.ferramentas.catalogo import classificar_cvss
 from fabrica_agentica.ferramentas.qualidade import FERRAMENTAS_SEGURANCA
 from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
+from fabrica_agentica.observabilidade.rastreio import para_servidor
 
 CARTAO = CartaoAgente(
     nome="seguranca",
@@ -107,7 +108,7 @@ def construir():
                                   pos_entrega=conferir_seguranca)
 
 
-grafo = construir().compile()
+grafo = para_servidor(construir().compile(), CARTAO.nome)  # tags do agente nos traces do Agent Server (F6.3)
 
 
 # ------------------------------------------------------------------- modo demonstração (sem chave)

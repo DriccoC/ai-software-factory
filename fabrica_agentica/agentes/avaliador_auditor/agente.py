@@ -24,6 +24,7 @@ from fabrica_agentica.agentes.base.especialista import construir_especialista
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import repositorio as repo
 from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
+from fabrica_agentica.observabilidade.rastreio import para_servidor
 
 CARTAO = CartaoAgente(
     nome="avaliador_auditor",
@@ -108,7 +109,7 @@ def construir():
                                   RelatorioFidelidade, pos_entrega=conferir_processo)
 
 
-grafo = construir().compile()
+grafo = para_servidor(construir().compile(), CARTAO.nome)  # tags do agente nos traces do Agent Server (F6.3)
 
 
 # ------------------------------------------------------------------- modo demonstração (sem chave)
@@ -117,3 +118,45 @@ def _fidelidade_demo(texto: str) -> dict:
     return {"instrucoes": [{"instrucao": "Atender à demanda descrita pelo solicitante", "origem": "demanda", "cumprida": True,
                             "evidencia": "[modo demonstração] módulo e teste gerados", "gravidade": "critica"}],
             "resumo": "[modo demonstração] As instruções de processo são conferidas de forma determinística.", "confianca": 0.7}
+
+
+# ------------------------------------------------------------------- skill julgar_saida (offline, fase 6)
+class JulgamentoSaida(BaseModel):
+    """Veredito do juiz sobre uma saída da fábrica, contra a referência do dataset."""
+
+    pontos_atendidos: list[str] = Field(description="Pontos essenciais da referência que a saída cumpre")
+    pontos_faltantes: list[str] = Field(description="Pontos essenciais ausentes, errados ou contraditos")
+    erros_factuais: list[str] = Field(default_factory=list, description="Afirmações erradas (números, nomes, versões) ou inventadas")
+    nota: float = Field(description="0 a 1: fração dos pontos essenciais cumpridos, descontando erros factuais")
+    aderente: bool = Field(description="true se cumpre os pontos essenciais sem erro factual relevante")
+    justificativa: str = Field(description="Justificativa curta, em português")
+
+
+RUBRICAS = {
+    "aderencia": ("Avalie se a SAÍDA da fábrica atende à REFERÊNCIA (os pontos essenciais esperados para esta demanda). "
+                  "Detalhes extras corretos não penalizam. Penalizam: ponto essencial ausente, contradição, número ou versão "
+                  "errada, regra inventada e plano aberto para algo que a referência diz já existir."),
+    "adr": ("Avalie a qualidade da ADR (MAN-07): contexto que explica o problema, decisão clara e acionável, pelo menos uma "
+            "alternativa real com o motivo da rejeição, consequências positivas e negativas, coerência com a REFERÊNCIA e "
+            "com o código existente citado. Nota 1 = ADR que um time usaria sem retrabalho."),
+}
+
+
+def julgar_saida(demanda: str, referencia: str, saida: str, criterio: str = "aderencia") -> dict:
+    """Skill `julgar_saida`: LLM-as-judge com saída estruturada, usado pelos avaliadores do dataset (evals/)."""
+    from fabrica_agentica.config import criar_llm
+
+    juiz = criar_llm("juiz").with_structured_output(JulgamentoSaida, method="json_schema")
+    julgamento: JulgamentoSaida = juiz.invoke(
+        f"Você é o Avaliador da AI Software Factory, um juiz rigoroso e literal. {RUBRICAS[criterio]} Responda em português.\n\n"
+        f"DEMANDA: {demanda}\n\nREFERÊNCIA (pontos essenciais): {referencia}\n\nSAÍDA DA FÁBRICA:\n{saida[:12000]}"
+    )
+    resultado = julgamento.model_dump()
+    resultado["nota"] = round(min(max(float(resultado["nota"]), 0.0), 1.0), 2)
+    return resultado
+
+
+@roteiro.registrar_estruturador("JulgamentoSaida")
+def _julgamento_demo(texto: str) -> dict:
+    return {"pontos_atendidos": ["[modo demonstração]"], "pontos_faltantes": [], "erros_factuais": [], "nota": 0.5, "aderente": False,
+            "justificativa": "[modo demonstração] juiz roteirizado: a nota não mede nada; use um modelo real."}

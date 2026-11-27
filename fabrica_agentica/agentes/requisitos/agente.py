@@ -15,6 +15,7 @@ from fabrica_agentica.demo import roteiro
 from fabrica_agentica.esquemas import PlanoTrabalho
 from fabrica_agentica.ferramentas.catalogo import decompor_demanda
 from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
+from fabrica_agentica.observabilidade.rastreio import para_servidor
 
 CARTAO = CartaoAgente(
     nome="requisitos",
@@ -64,7 +65,7 @@ def construir():
                                   nos_preparo=[("verificar_projeto", verificar_projeto)])
 
 
-grafo = construir().compile()
+grafo = para_servidor(construir().compile(), CARTAO.nome)  # tags do agente nos traces do Agent Server (F6.3)
 
 
 # ------------------------------------------------------------------- modo demonstração (sem chave)

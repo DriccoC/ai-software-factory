@@ -13,6 +13,7 @@ from fabrica_agentica.ferramentas.catalogo import comparar_versoes, consultar_py
 from fabrica_agentica.ferramentas.repositorio import FERRAMENTAS_LEITURA
 from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 from fabrica_agentica.memoria import store
+from fabrica_agentica.observabilidade.rastreio import para_servidor
 
 CARTAO = CartaoAgente(
     nome="arquiteto",
@@ -31,8 +32,9 @@ formato do MAN-07 (título, status "proposta", contexto, decisão, alternativas 
 
 Como trabalhar:
 1. Consulte o manual com buscar_manual_engenharia: ADRs já aceitas (MAN-07) e padrões (MAN-02) que a solução precisa respeitar.
-2. Leia o código atual do projeto no repositório sandbox (listar_arquivos_repositorio e ler_arquivo_repositorio) para que a
-   solução se encaixe no que já existe: mesmos módulos, mesmo estilo, mesmas dependências.
+2. Ache no código atual onde a regra se encaixa com buscar_codigo_sandbox (busca semântica por função e classe) e leia os
+   arquivos relevantes no repositório sandbox (listar_arquivos_repositorio e ler_arquivo_repositorio), para que a solução
+   se encaixe no que já existe: mesmos módulos, mesmo estilo, mesmas dependências.
 3. Se a solução exigir biblioteca nova, confirme a versão estável com consultar_pypi e a regra de defasagem com comparar_versoes.
 4. Liste os arquivos que o Gerador deve criar ou alterar, com caminhos reais do repositório.
 Fora do seu escopo: escrever o código, estimar pontos e alocar pessoas."""
@@ -58,11 +60,11 @@ class DecisaoArquitetura(BaseModel):
 
 
 def construir():
-    return construir_especialista(CARTAO, SISTEMA, [*ferramentas_de(["buscar_manual_engenharia"]), *FERRAMENTAS_LEITURA, consultar_pypi, comparar_versoes], DecisaoArquitetura,
+    return construir_especialista(CARTAO, SISTEMA, [*ferramentas_de(["buscar_manual_engenharia", "buscar_codigo_sandbox"]), *FERRAMENTAS_LEITURA, consultar_pypi, comparar_versoes], DecisaoArquitetura,
                                   memoria=[("ADRS JÁ ACEITAS NESTE PROJETO (mantenha a coerência ou justifique a mudança)", store.NS_ADRS)])
 
 
-grafo = construir().compile()
+grafo = para_servidor(construir().compile(), CARTAO.nome)  # tags do agente nos traces do Agent Server (F6.3)
 
 
 # ------------------------------------------------------------------- modo demonstração (sem chave)

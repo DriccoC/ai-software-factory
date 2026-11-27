@@ -1,0 +1,325 @@
+{
+ "indexacao": {
+  "manual_engenharia": 42,
+  "codigo_sandbox": 31,
+  "commit_sandbox": "5c38aa26d2ff0e725861f47fb464cb0f083acb1f",
+  "segundos": 22.5
+ },
+ "contagem": {
+  "manual_engenharia": 42,
+  "codigo_sandbox": 31
+ },
+ "paridade": {
+  "resumo": {
+   "consultas": 10,
+   "mesmo_top1": 10,
+   "mesma_ordem": 10,
+   "sobreposicao_media_topk": 1.0,
+   "maior_dif_distancia": 0
+  },
+  "manual": [
+   {
+    "consulta": "posso commitar direto no master?",
+    "documento": null,
+    "top_faiss": [
+     "CHK_034",
+     "CHK_013",
+     "CHK_023",
+     "CHK_006"
+    ],
+    "top_supabase": [
+     "CHK_034",
+     "CHK_013",
+     "CHK_023",
+     "CHK_006"
+    ],
+    "mesmo_top1": true,
+    "sobreposicao_topk": 1.0,
+    "mesma_ordem": true,
+    "maior_dif_distancia": 0.0,
+    "faixa_top1": [
+     "baixa",
+     "baixa"
+    ],
+    "ms_faiss": 143.8,
+    "ms_supabase": 23.5
+   },
+   {
+    "consulta": "quantos revisores precisa um pull request",
+    "documento": null,
+    "top_faiss": [
+     "CHK_035",
+     "CHK_003",
+     "CHK_002",
+     "CHK_010"
+    ],
+    "top_supabase": [
+     "CHK_035",
+     "CHK_003",
+     "CHK_002",
+     "CHK_010"
+    ],
+    "mesmo_top1": true,
+    "sobreposicao_topk": 1.0,
+    "mesma_ordem": true,
+    "maior_dif_distancia": 0.0,
+    "faixa_top1": [
+     "baixa",
+     "baixa"
+    ],
+    "ms_faiss": 8.5,
+    "ms_supabase": 19.6
+   },
+   {
+    "consulta": "janela de congelamento de deploy sexta-feira",
+    "documento": null,
+    "top_faiss": [
+     "CHK_014",
+     "CHK_017",
+     "CHK_031",
+     "CHK_012"
+    ],
+    "top_supabase": [
+     "CHK_014",
+     "CHK_017",
+     "CHK_031",
+     "CHK_012"
+    ],
+    "mesmo_top1": true,
+    "sobreposicao_topk": 1.0,
+    "mesma_ordem": true,
+    "maior_dif_distancia": 0.0,
+    "faixa_top1": [
+     "alta",
+     "alta"
+    ],
+    "ms_faiss": 8.8,
+    "ms_supabase": 23.3
+   },
+   {
+    "consulta": "autenticação multifator para pagamento",
+    "documento": null,
+    "top_faiss": [
+     "CHK_028",
+     "CHK_025",
+     "CHK_024",
+     "CHK_039"
+    ],
+    "top_supabase": [
+     "CHK_028",
+     "CHK_025",
+     "CHK_024",
+     "CHK_039"
+    ],
+    "mesmo_top1": true,
+    "sobreposicao_topk": 1.0,
+    "mesma_ordem": true,
+    "maior_dif_distancia": 0.0,
+    "faixa_top1": [
+     "alta",
+     "alta"
+    ],
+    "ms_faiss": 9.4,
+    "ms_supabase": 20.4
+   },
+   {
+    "consulta": "dependência com vulnerabilidade CVSS alta bloqueia adoção",
+    "documento": "MAN-04",
+    "top_faiss": [
+     "CHK_019",
+     "CHK_022",
+     "CHK_020",
+     "CHK_021"
+    ],
+    "top_supabase": [
+     "CHK_019",
+     "CHK_022",
+     "CHK_020",
+     "CHK_021"
+    ],
+    "mesmo_top1": true,
+    "sobreposicao_topk": 1.0,
+    "mesma_ordem": true,
+    "maior_dif_distancia": 0.0,
+    "faixa_top1": [
+     "alta",
+     "alta"
+    ],
+    "ms_faiss": 10.8,
+    "ms_supabase": 19.4
+   },
+   {
+    "consulta": "cálculo da capacidade da sprint com férias e feriados",
+    "documento": "MAN-06",
+    "top_faiss": [
+     "CHK_033",
+     "CHK_031",
+     "CHK_032",
+     "CHK_035"
+    ],
+    "top_supabase": [
+     "CHK_033",
+     "CHK_031",
+     "CHK_032",
+     "CHK_035"
+    ],
+    "mesmo_top1": true,
+    "sobreposicao_topk": 1.0,
+    "mesma_ordem": true,
+    "maior_dif_distancia": 0.0,
+    "faixa_top1": [
+     "alta",
+     "alta"
+    ],
+    "ms_faiss": 11.7,
+    "ms_supabase": 17.2
+   },
+   {
+    "consulta": "formato de uma ADR: contexto, decisão e consequências",
+    "documento": "MAN-07",
+    "top_faiss": [
+     "CHK_036",
+     "CHK_040",
+     "CHK_038",
+     "CHK_041"
+    ],
+    "top_supabase": [
+     "CHK_036",
+     "CHK_040",
+     "CHK_038",
+     "CHK_041"
+    ],
+    "mesmo_top1": true,
+    "sobreposicao_topk": 1.0,
+    "mesma_ordem": true,
+    "maior_dif_distancia": 0.0,
+    "faixa_top1": [
+     "alta",
+     "alta"
+    ],
+    "ms_faiss": 8.6,
+    "ms_supabase": 15.1
+   },
+   {
+    "consulta": "definição de pronto: testes e revisão",
+    "documento": "MAN-01",
+    "top_faiss": [
+     "CHK_002",
+     "CHK_003",
+     "CHK_000",
+     "CHK_005"
+    ],
+    "top_supabase": [
+     "CHK_002",
+     "CHK_003",
+     "CHK_000",
+     "CHK_005"
+    ],
+    "mesmo_top1": true,
+    "sobreposicao_topk": 1.0,
+    "mesma_ordem": true,
+    "maior_dif_distancia": 0.0,
+    "faixa_top1": [
+     "moderada",
+     "moderada"
+    ],
+    "ms_faiss": 7.2,
+    "ms_supabase": 15.0
+   },
+   {
+    "consulta": "política de home office",
+    "documento": null,
+    "top_faiss": [
+     "CHK_030",
+     "CHK_036",
+     "CHK_017",
+     "CHK_038"
+    ],
+    "top_supabase": [
+     "CHK_030",
+     "CHK_036",
+     "CHK_017",
+     "CHK_038"
+    ],
+    "mesmo_top1": true,
+    "sobreposicao_topk": 1.0,
+    "mesma_ordem": true,
+    "maior_dif_distancia": 0.0,
+    "faixa_top1": [
+     "baixa",
+     "baixa"
+    ],
+    "ms_faiss": 408.0,
+    "ms_supabase": 29.7
+   },
+   {
+    "consulta": "padrão de nomes de branch e mensagens de commit",
+    "documento": null,
+    "top_faiss": [
+     "CHK_010",
+     "CHK_036",
+     "CHK_041",
+     "CHK_011"
+    ],
+    "top_supabase": [
+     "CHK_010",
+     "CHK_036",
+     "CHK_041",
+     "CHK_011"
+    ],
+    "mesmo_top1": true,
+    "sobreposicao_topk": 1.0,
+    "mesma_ordem": true,
+    "maior_dif_distancia": 0.0,
+    "faixa_top1": [
+     "alta",
+     "alta"
+    ],
+    "ms_faiss": 11.2,
+    "ms_supabase": 17.3
+   }
+  ],
+  "codigo": [
+   {
+    "consulta": "criar uma cobrança e validar o valor",
+    "achados": [
+     "pagafacil/tests/test_pagamentos.py::fabrica_pagamento (0.953)",
+     "pagafacil/app/modelos.py::PagamentoEntrada (1.013)",
+     "pagafacil/tests/test_pagamentos.py::test_paga_uma_vez_e_recusa_segundo_pagamento (1.101)"
+    ]
+   },
+   {
+    "consulta": "repositório em memória das cobranças",
+    "achados": [
+     "pagafacil/app/main.py::pagar (0.897)",
+     "pagafacil/app/main.py::criar_pagamento (0.903)",
+     "pagafacil/app/repositorio.py::RepositorioPagamentos (0.978)"
+    ]
+   },
+   {
+    "consulta": "rota que marca a cobrança como paga",
+    "achados": [
+     "pagafacil/app/main.py::pagar (0.907)",
+     "pagafacil/app/main.py::criar_pagamento (1.04)",
+     "pagafacil/tests/test_pagamentos.py::fabrica_pagamento (1.125)"
+    ]
+   },
+   {
+    "consulta": "modelo Pydantic da cobrança",
+    "achados": [
+     "pagafacil/app/modelos.py::PagamentoEntrada (0.852)",
+     "pagafacil/tests/test_pagamentos.py::fabrica_pagamento (0.961)",
+     "pagafacil/app/modelos.py::Pagamento (0.982)"
+    ]
+   },
+   {
+    "consulta": "testes da API de pagamentos",
+    "achados": [
+     "pagafacil/tests/test_pagamentos.py::test_paga_uma_vez_e_recusa_segundo_pagamento (0.885)",
+     "pagafacil/tests/test_pagamentos.py::test_cancela_pendente_e_filtra_por_status (0.908)",
+     "pagafacil/tests/test_pagamentos.py::test_valor_precisa_ser_positivo (0.921)"
+    ]
+   }
+  ]
+ }
+}

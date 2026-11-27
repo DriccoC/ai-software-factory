@@ -45,6 +45,7 @@ from typing_extensions import NotRequired
 from fabrica_agentica.a2a.transporte import ESPECIALISTAS, criar_transporte, modulo_do_agente
 from fabrica_agentica.agentes.base.cartao import CartaoAgente, Skill
 from fabrica_agentica.agentes.base.contrato import RespostaAgente, TarefaA2A
+from fabrica_agentica.agentes.tech_lead import triagem as triagem_busca
 from fabrica_agentica.agentes.tech_lead.grafo import construir_grafo
 from fabrica_agentica.config import criar_llm, texto_de
 from fabrica_agentica.demo import roteiro
@@ -55,6 +56,7 @@ from fabrica_agentica.grafo.estado import HUMANO, NOVO_QUADRO, QuadroFabrica, es
 from fabrica_agentica.mcp_servidores.cliente import ferramentas_de
 from fabrica_agentica.memoria import intencao as fluxo
 from fabrica_agentica.memoria import store
+from fabrica_agentica.observabilidade.rastreio import para_servidor
 
 log = logging.getLogger(__name__)
 
@@ -261,17 +263,17 @@ def no_triagem(estado: EstadoSupervisor) -> Command:
         achados.append({"fonte": "memoria_longo_prazo", "termo": demanda.get("projeto"), "resultado": json.dumps(anteriores, ensure_ascii=False)[:1500]})
     for termo in termos:
         achados.append({"fonte": "github", "termo": termo, "resultado": buscar_issues.invoke({"termo": termo})[:1500]})
-        seguro = re.sub(r"[^0-9a-záéíóúâêôãõç ]", "", termo.lower())[:40]
-        if seguro:
-            sql = ("SELECT h.historia_id, h.titulo, h.status FROM historias h JOIN projetos p USING (projeto_id) "
-                   f"WHERE lower(h.titulo) LIKE '%{seguro}%' LIMIT 10")
-            achados.append({"fonte": "backlog", "termo": termo, "resultado": consultar_sql.invoke({"consulta_sql": sql})[:1500]})
+    # backlog: uma busca por PALAVRA (do pedido e dos termos), no projeto da demanda; ver agentes/tech_lead/triagem.py (F6.8)
+    palavras = triagem_busca.palavras_de_busca(demanda.get("texto", ""), termos)
+    sql = triagem_busca.consulta_duplicidade(palavras, demanda.get("projeto"))
+    if sql:
+        achados.append({"fonte": "backlog", "termo": ", ".join(palavras), "resultado": consultar_sql.invoke({"consulta_sql": sql})[:2000]})
     triagem = criar_llm("auxiliar").with_structured_output(Triagem, method="json_schema").invoke(
         "Você faz a triagem de demandas do Tech Lead. Com os chamados encontrados, diga se a demanda já está coberta por "
         "um chamado aberto (duplicada) e liste os relacionados. Seja conservador: só é duplicada se o chamado cobrir a mesma "
         f"coisa.\n\nDEMANDA: {demanda.get('texto', '')}\n\nCHAMADOS ENCONTRADOS:\n{json.dumps(achados, ensure_ascii=False)}\n\n"
     )
-    dados = triagem.model_dump() | {"termos": termos, "demandas_anteriores": [a.get("demanda_id") for a in anteriores]}
+    dados = triagem.model_dump() | {"termos": termos, "palavras_backlog": palavras, "demandas_anteriores": [a.get("demanda_id") for a in anteriores]}
     return Command(goto="consolidar" if triagem.duplicada else "roteador", update={"quadro": [escrita("tech_lead", "triagem", dados)]})
 
 
@@ -408,7 +410,8 @@ def no_consenso(estado: EstadoSupervisor) -> Command:
                 "aprovado": resultado["decisao"] == "aprovar", "portoes": resultado["portoes_objetivos"],
                 "bloqueantes": revisor.get("bloqueantes"), "lint_erros": (revisor.get("lint") or {}).get("erros"),
                 "aprovacao_corrigida_pelo_lint": revisor.get("aprovacao_corrigida_pelo_lint"),
-                "testes": qa.get("execucao"), "veto_seguranca": seguranca.get("veto"), "commit": (q.codigo or {}).get("commit")}
+                "testes": qa.get("execucao"), "veto_seguranca": seguranca.get("veto"), "commit": (q.codigo or {}).get("commit"),
+                "votos": resultado["votos"]}  # voto e confiança de cada agente por rodada: insumo da calibração dos pesos (F6.7)
     if resultado["decisao"] != "aprovar":
         registro["licoes"] = licoes_da_rodada(revisor, qa, seguranca)
     return Command(goto="roteador", update={"quadro": [escrita("tech_lead", "consenso", resultado)], "revisoes": [registro]})
@@ -784,7 +787,7 @@ def construir_supervisor(transporte: Any = None) -> StateGraph:
     return g
 
 
-grafo = construir_supervisor().compile()
+grafo = para_servidor(construir_supervisor().compile(), "tech_lead")  # tags do agente nos traces do Agent Server (F6.3)
 
 
 # ------------------------------------------------------------------- modo demonstração (sem chave)

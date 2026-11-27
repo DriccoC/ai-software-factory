@@ -19,6 +19,7 @@ from fabrica_agentica.config import modo_demo
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import repositorio as repo
 from fabrica_agentica.ferramentas.qualidade import FERRAMENTAS_DOCUMENTACAO
+from fabrica_agentica.observabilidade.rastreio import para_servidor
 
 CARTAO = CartaoAgente(
     nome="documentacao",
@@ -80,7 +81,7 @@ def construir():
                                   nos_preparo=[("preparar", preparar)], pos_entrega=commitar_documentacao)
 
 
-grafo = construir().compile()
+grafo = para_servidor(construir().compile(), CARTAO.nome)  # tags do agente nos traces do Agent Server (F6.3)
 
 
 # ------------------------------------------------------------------- modo demonstração (sem chave)

@@ -1,6 +1,11 @@
 {
+  "python_version": "3.12",
   "dependencies": [
     "."
+  ],
+  "dockerfile_lines": [
+    "ENV UV_EXTRA_INDEX_URL=https://download.pytorch.org/whl/cpu",
+    "ENV UV_INDEX_STRATEGY=unsafe-best-match"
   ],
   "graphs": {
     "tech_lead": "./fabrica_agentica/agentes/tech_lead/supervisor.py:grafo",

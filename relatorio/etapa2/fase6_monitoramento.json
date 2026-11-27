@@ -1,0 +1,113 @@
+[
+ {
+  "rotulo": "antes",
+  "nota": "triagem busca o termo inteiro com LIKE; a história 133 não aparece",
+  "quando": "2026-11-27 11:23",
+  "demanda": "No Portal, quero que o cliente possa pagar a fatura por Pix.",
+  "thread_id": "01a21d47-8014-7545-bdcd-516979bb1644",
+  "demanda_id": "5f3d634dce3d",
+  "duracao_s": 1842.1,
+  "status": "pausa: aprovacao_plano",
+  "triagem": {
+   "duplicada": false,
+   "relacionados": null,
+   "justificativa": "Nenhum dos chamados encontrados aborda especificamente a funcionalidade de pagamento de faturas via Pix no Portal. Os termos pesquisados não retornaram chamados abertos que cobrem exatamente essa demanda.",
+   "termos": [
+    "pagamento pix",
+    "fatura pix",
+    "pagar fatura portal"
+   ]
+  },
+  "trajetoria": [
+   "requisitos",
+   "arquiteto",
+   "estimador",
+   "aprovacao_plano"
+  ],
+  "trace_supervisor": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/6151cdba-9425-465c-9002-47f44e18524a/r/01a21d47-8021-7729-aa78-52eb7ae7c110?poll=true",
+  "tokens_supervisor": 6773,
+  "tags_supervisor": [],
+  "traces_especialistas": {
+   "requisitos": {
+    "context_id": "a11cd85f-92ca-5921-9772-882bc21148e2",
+    "traces": [
+     "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/6151cdba-9425-465c-9002-47f44e18524a/r/01a21d49-4060-766d-8261-67c2971dda63?poll=true"
+    ],
+    "tags": []
+   },
+   "arquiteto": {
+    "context_id": "7f51e4c5-c932-59d0-b028-b091bac70c2c",
+    "traces": [
+     "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/6151cdba-9425-465c-9002-47f44e18524a/r/01a21d4d-4781-707e-8b81-84c1a4605807?poll=true"
+    ],
+    "tags": []
+   },
+   "estimador": {
+    "context_id": "ec0ecaf7-8497-5dd2-a8a6-277966bb726a",
+    "traces": [
+     "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/6151cdba-9425-465c-9002-47f44e18524a/r/01a21d57-9127-71c6-915a-e8ebc272a1d7?poll=true"
+    ],
+    "tags": []
+   }
+  },
+  "erro_run": null
+ },
+ {
+  "rotulo": "depois",
+  "nota": "busca por palavra no projeto (triagem.py) e tags do agente no grafo publicado",
+  "quando": "2026-11-27 11:50",
+  "demanda": "No Portal, quero que o cliente possa pagar a fatura por Pix.",
+  "thread_id": "01a21d6f-4662-7241-b536-21e3a989cda6",
+  "demanda_id": "cff46d46f1ca",
+  "duracao_s": 840.6,
+  "status": "duplicada",
+  "triagem": {
+   "duplicada": true,
+   "relacionados": null,
+   "justificativa": "O chamado com o título 'Pagamento de fatura por Pix' está no backlog e cobre exatamente a mesma funcionalidade que a demanda proposta.",
+   "termos": [
+    "pagamento pix",
+    "fatura pix",
+    "pagar fatura portal"
+   ]
+  },
+  "trajetoria": [],
+  "trace_supervisor": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/6151cdba-9425-465c-9002-47f44e18524a/r/01a21d6f-4669-7605-9118-37f734ade04b?poll=true",
+  "tokens_supervisor": 474,
+  "tags_supervisor": [
+   "fabrica",
+   "agente:tech_lead"
+  ],
+  "traces_especialistas": {},
+  "erro_run": null
+ },
+ {
+  "rotulo": "depois-sem-fila",
+  "nota": "mesma correção, com o Qwen livre (a execução anterior esperou na fila atrás da geração descontrolada)",
+  "quando": "2026-11-27 11:52",
+  "demanda": "No Portal, quero que o cliente possa pagar a fatura por Pix.",
+  "thread_id": "01a21d7d-30a7-764b-ad9f-a278555ee681",
+  "demanda_id": "4ce3f92b5735",
+  "duracao_s": 22.9,
+  "status": "duplicada",
+  "triagem": {
+   "duplicada": true,
+   "relacionados": null,
+   "justificativa": "A demanda é idêntica a um chamado já registrado com a descrição 'No Portal, quero que o cliente possa pagar a fatura por Pix.' No sistema de memória de longo prazo, este chamado foi marcado como duplicado em 27 de novembro de 2026.",
+   "termos": [
+    "pagamento pix",
+    "fatura pix",
+    "pagar fatura portal"
+   ]
+  },
+  "trajetoria": [],
+  "trace_supervisor": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/6151cdba-9425-465c-9002-47f44e18524a/r/01a21d7d-30ab-722c-8380-0c6ae7e4d828?poll=true",
+  "tokens_supervisor": 474,
+  "tags_supervisor": [
+   "fabrica",
+   "agente:tech_lead"
+  ],
+  "traces_especialistas": {},
+  "erro_run": null
+ }
+]

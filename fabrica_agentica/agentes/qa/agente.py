@@ -20,6 +20,7 @@ from fabrica_agentica.agentes.base.especialista import construir_especialista
 from fabrica_agentica.demo import roteiro
 from fabrica_agentica.ferramentas import qualidade
 from fabrica_agentica.ferramentas.qualidade import FERRAMENTAS_QA
+from fabrica_agentica.observabilidade.rastreio import para_servidor
 
 CARTAO = CartaoAgente(
     nome="qa",
@@ -88,7 +89,7 @@ def construir():
     return construir_especialista(CARTAO, SISTEMA, FERRAMENTAS_QA, ParecerQA, pos_entrega=executar_e_conferir)
 
 
-grafo = construir().compile()
+grafo = para_servidor(construir().compile(), CARTAO.nome)  # tags do agente nos traces do Agent Server (F6.3)
 
 
 # ------------------------------------------------------------------- modo demonstração (sem chave)

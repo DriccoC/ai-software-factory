@@ -3,7 +3,7 @@
     python -m fabrica_agentica.mcp_servidores.servidores backlog | conhecimento | github
 
 - backlog: consulta SQL só de leitura, capacidade da sprint (MAN-06) e feriados.
-- conhecimento: busca no Manual de Engenharia (RAG).
+- conhecimento: busca no Manual de Engenharia e no código do sandbox (RAG; Supabase/PGVector em produção).
 - github: busca de issues do repositório do time.
 
 As escritas com efeito colateral (registro no backlog, issues, PR) continuam no agente Entrega, atrás da autorização
@@ -52,6 +52,12 @@ def servidor_conhecimento() -> FastMCP:
         """Busca no Manual de Engenharia (normas MAN-01 a MAN-07). Reescreva a pergunta como consulta técnica densa,
         no vocabulário das normas. `documento` restringe a uma norma (ex.: MAN-04)."""
         return catalogo.buscar_manual_engenharia.invoke({"consulta_otimizada": consulta_otimizada, "documento": documento})
+
+    @mcp.tool()
+    def buscar_codigo_sandbox(consulta: str, projeto: Optional[str] = None) -> str:
+        """Busca semântica no código da main do repositório sandbox (funções, classes e módulos), com arquivo, símbolo
+        e linhas. `projeto` restringe a uma pasta do sandbox (ex.: pagafacil)."""
+        return catalogo.buscar_codigo_sandbox.invoke({"consulta": consulta, "projeto": projeto})
 
     return mcp
 

@@ -22,9 +22,11 @@ LEITURA_WORKSPACE = {"ler_arquivo_workspace", "listar_arquivos_workspace", "diff
 
 FERRAMENTAS_PERMITIDAS: dict[str, set[str]] = {
     "requisitos": {"buscar_manual_engenharia", "decompor_demanda"},
-    "arquiteto": {"buscar_manual_engenharia", "listar_arquivos_repositorio", "ler_arquivo_repositorio", "consultar_pypi", "comparar_versoes"},
+    "arquiteto": {"buscar_manual_engenharia", "buscar_codigo_sandbox", "listar_arquivos_repositorio", "ler_arquivo_repositorio", "consultar_pypi",
+                  "comparar_versoes"},
     "estimador": {"calcular_capacidade_sprint", "consultar_backlog_sql", "consultar_feriados"},
-    "gerador": {"ler_arquivo_workspace", "listar_arquivos_workspace", "escrever_arquivo_workspace", "substituir_trecho_workspace"},
+    "gerador": {"ler_arquivo_workspace", "listar_arquivos_workspace", "escrever_arquivo_workspace", "substituir_trecho_workspace",
+                "buscar_codigo_sandbox"},
     "revisor": LEITURA_WORKSPACE | {"analisar_lint_workspace", "buscar_manual_engenharia"},
     "qa": LEITURA_WORKSPACE | {"escrever_teste_qa", "executar_testes_sandbox"},
     "seguranca": LEITURA_WORKSPACE - {"listar_arquivos_workspace"} | {"analisar_sast_workspace", "procurar_segredos_workspace",

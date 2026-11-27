@@ -8,7 +8,8 @@ Provedores (variável LLM_PROVIDER):
 - "openai": alternativa para quem só tem chave da OpenAI (ex.: o professor).
 - "demo": modelo falso roteirizado, sem chave e sem custo (ver demo/modelo_demo.py).
 - "ollama": LLM local (padrão qwen2.5:14b) servido pelo Ollama, sem chave e sem custo por chamada.
-  Variáveis: OLLAMA_MODEL (ou OLLAMA_MODEL_<PAPEL>), OLLAMA_URL e OLLAMA_NUM_CTX.
+  Variáveis: OLLAMA_MODEL (ou OLLAMA_MODEL_<PAPEL>), OLLAMA_URL, OLLAMA_NUM_CTX, OLLAMA_NUM_PREDICT (limite de
+  tokens de saída, padrão 4096) e OLLAMA_TIMEOUT_S (padrão 600).
 Se LLM_PROVIDER não for definido e não houver ANTHROPIC_API_KEY, cai no modo demo.
 """
 
@@ -112,8 +113,13 @@ def criar_llm(papel: str = "agente"):
         from langchain_ollama import ChatOllama
 
         modelo = os.getenv(f"OLLAMA_MODEL_{papel.upper()}", os.getenv("OLLAMA_MODEL", "qwen2.5:14b"))
+        # Limite de saída e timeout: erro de produção da F6.8. Sem num_predict (padrão -1, sem limite), uma chamada do
+        # Estimador entrou em repetição e gerou mais de 17 mil tokens em 23 minutos, ocupando o único slot do Ollama
+        # e travando as outras demandas. Nenhuma resposta estruturada ou chamada de ferramenta da fábrica passa de
+        # poucos milhares de tokens; o timeout do cliente corta o que ainda escapar.
         return ChatOllama(model=modelo, temperature=0, base_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
-                          num_ctx=int(os.getenv("OLLAMA_NUM_CTX", "16384")), keep_alive="15m")
+                          num_ctx=int(os.getenv("OLLAMA_NUM_CTX", "16384")), num_predict=int(os.getenv("OLLAMA_NUM_PREDICT", "4096")),
+                          keep_alive="15m", client_kwargs={"timeout": float(os.getenv("OLLAMA_TIMEOUT_S", "600"))})
 
     if escolhido == "openai":
         from langchain_openai import ChatOpenAI

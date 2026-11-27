@@ -18,6 +18,7 @@ from typing import Any
 
 from langchain_core.tools import BaseTool, StructuredTool
 
+from fabrica_agentica.config import RAIZ
 from fabrica_agentica.ferramentas import catalogo
 
 SERVIDOR_DA_FERRAMENTA = {
@@ -25,6 +26,7 @@ SERVIDOR_DA_FERRAMENTA = {
     "calcular_capacidade_sprint": "backlog",
     "consultar_feriados": "backlog",
     "buscar_manual_engenharia": "conhecimento",
+    "buscar_codigo_sandbox": "conhecimento",
     "buscar_issues_github": "github",
 }
 
@@ -55,8 +57,14 @@ class PonteMCP:
         from langchain_mcp_adapters.client import MultiServerMCPClient
         from langchain_mcp_adapters.tools import load_mcp_tools
 
-        conexao = {servidor: {"transport": "stdio", "command": sys.executable,
-                              "args": ["-m", "fabrica_agentica.mcp_servidores.servidores", servidor], "env": dict(os.environ)}}
+        # O subprocesso precisa achar o pacote qualquer que seja a pasta de quem o abre: o Agent Server roda de
+        # servidores/especialistas, e dali `python -m fabrica_agentica...` falhava com ModuleNotFoundError (erro de
+        # produção da F6.8). Pasta e PYTHONPATH fixados na raiz do projeto.
+        raiz = str(RAIZ)
+        ambiente = dict(os.environ)
+        ambiente["PYTHONPATH"] = os.pathsep.join([raiz, *[c for c in ambiente.get("PYTHONPATH", "").split(os.pathsep) if c and c != raiz]])
+        conexao = {servidor: {"transport": "stdio", "command": sys.executable, "cwd": raiz,
+                              "args": ["-m", "fabrica_agentica.mcp_servidores.servidores", servidor], "env": ambiente}}
         cliente = MultiServerMCPClient(conexao)
         sessao = await self._pilha.enter_async_context(cliente.session(servidor))  # sessão fica aberta até o fim do processo
         return {f.name: f for f in await load_mcp_tools(sessao)}

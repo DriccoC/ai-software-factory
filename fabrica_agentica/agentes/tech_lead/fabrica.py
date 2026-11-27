@@ -11,6 +11,7 @@ verificado em spikes/a2a/double_texting.py.
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import threading
 import time
@@ -23,6 +24,7 @@ from langgraph.types import Command
 
 from fabrica_agentica.agentes.tech_lead.supervisor import construir_supervisor, evento_do_supervisor
 from fabrica_agentica.config import DADOS, texto_de
+from fabrica_agentica.observabilidade.rastreio import config_supervisor
 
 CAMINHO_CHECKPOINTS_FABRICA = DADOS / "checkpoints_fabrica.db"
 
@@ -33,6 +35,7 @@ RESPOSTA_DE_CANCELAMENTO = {
     "autorizacao_entrega": {"decisao": "rejeitar", "responsavel": "pessoa usuária", "motivo": "demanda cancelada"},
     "escalonamento": {"escolha": "encerrar"},
     "orcamento": {"decisao": "encerrar", "responsavel": "pessoa usuária"},
+    "aprovacao_registro": {"decisions": [{"type": "reject", "message": "demanda cancelada"}]},
     "pergunta_de_especialista": "__cancelar__",
 }
 
@@ -41,6 +44,7 @@ class Fabrica:
     def __init__(self, transporte: Any = None, checkpointer: Any = None) -> None:
         self.checkpointer = checkpointer or SqliteSaver(sqlite3.connect(CAMINHO_CHECKPOINTS_FABRICA, check_same_thread=False))
         self.grafo = construir_supervisor(transporte).compile(checkpointer=self.checkpointer)
+        self.transporte = getattr(transporte, "nome", None) or os.getenv("FABRICA_TRANSPORTE", "local")
         self._travas: dict[str, threading.Lock] = defaultdict(threading.Lock)
 
     def pendencia(self, thread_id: str) -> Optional[dict]:
@@ -55,9 +59,8 @@ class Fabrica:
                   "mensagem, ou envie \"cancelar\" para encerrar a demanda.")
         return resultado | {"recusado": True, "motivo": motivo, "pendente": pendencia, "resposta": motivo}
 
-    @staticmethod
-    def _config(thread_id: str, callbacks: Optional[list] = None) -> dict:
-        return {"configurable": {"thread_id": thread_id}, "recursion_limit": 80, "callbacks": callbacks or []}
+    def _config(self, thread_id: str, callbacks: Optional[list] = None) -> dict:
+        return config_supervisor(thread_id, self.transporte, callbacks)
 
     def estado(self, thread_id: str) -> dict:
         return self.grafo.get_state(self._config(thread_id)).values

@@ -30,6 +30,7 @@ from fabrica_agentica.config import CAMINHO_LOGS, GITHUB_REPO, apis_offline
 from fabrica_agentica.esquemas import PlanoTrabalho
 from fabrica_agentica.ferramentas import acoes, apis
 from fabrica_agentica.ferramentas import repositorio as repo
+from fabrica_agentica.observabilidade.rastreio import para_servidor
 
 CARTAO = CartaoAgente(
     nome="entrega",
@@ -147,4 +148,4 @@ def construir() -> StateGraph:
     return g
 
 
-grafo = construir().compile()
+grafo = para_servidor(construir().compile(), CARTAO.nome)  # tags do agente nos traces do Agent Server (F6.3)

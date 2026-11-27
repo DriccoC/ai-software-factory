@@ -97,6 +97,25 @@ def _no_raciocinar(ferramentas: list, sistema: str):
     return raciocinar
 
 
+APROVACOES_EM_TEXTO = {"aprovar", "aprovado", "approve", "sim", "pode registrar", "registrar"}
+
+
+def decisao_de_registro(decisao) -> dict:
+    """Normaliza a resposta da pessoa ao portão de registro.
+
+    Erro achado no tracing da avaliação (F6.8): a resposta podia chegar como texto (a interface trata pausas sem tipo
+    como pergunta, e o "cancelar" do double-texting manda "__cancelar__"), e `decisao.get(...)` quebrava com
+    AttributeError, derrubando a demanda. Texto que não é uma aprovação explícita vale como rejeição, com o texto
+    como motivo: na dúvida, nada é gravado."""
+    if isinstance(decisao, dict):
+        return (decisao.get("decisions") or [{}])[0] or {}
+    texto = str(decisao or "").strip()
+    if texto.lower() in APROVACOES_EM_TEXTO:
+        return {"type": "approve"}
+    motivo = "demanda cancelada" if texto == "__cancelar__" else (texto or "Registro rejeitado pela pessoa revisora.")
+    return {"type": "reject", "message": motivo}
+
+
 def no_portao_aprovacao(estado: EstadoTechLead) -> Command:
     """Pausa antes de qualquer ferramenta que grava. Sem ferramenta sensível, segue direto."""
     ultima: AIMessage = estado["messages"][-1]
@@ -105,13 +124,15 @@ def no_portao_aprovacao(estado: EstadoTechLead) -> Command:
         return Command(goto="ferramentas")
 
     decisao = interrupt({
+        "tipo": "aprovacao_registro",
+        "opcoes": ["approve", "edit", "reject"],
         "action_requests": [
             {"name": tc["name"], "args": tc["args"], "description": "Grava no backlog e abre issues: exige aprovação humana."}
             for tc in sensiveis
         ],
         "review_configs": [{"action_name": tc["name"], "allowed_decisions": ["approve", "edit", "reject"]} for tc in sensiveis],
     })
-    escolha = (decisao or {}).get("decisions", [{}])[0]
+    escolha = decisao_de_registro(decisao)
     tipo = escolha.get("type")
 
     if tipo == "approve":

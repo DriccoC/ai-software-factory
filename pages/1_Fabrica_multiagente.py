@@ -127,6 +127,16 @@ if pendente:
             decisao = st.radio("Decisão", pendente.get("opcoes") or ["ampliar", "encerrar"], horizontal=True, key="decisao_humana")
             if st.button("Enviar decisão", type="primary"):
                 enviar_decisao({"decisao": decisao, "responsavel": "pessoa usuária (interface)"})
+        elif pendente.get("tipo") == "aprovacao_registro":
+            pedidos = pendente.get("action_requests") or []
+            st.warning("🙋 Registro no backlog: " + "; ".join(p.get("description", p.get("name", "")) for p in pedidos))
+            for pedido in pedidos:
+                st.code(json.dumps(pedido.get("args"), ensure_ascii=False, indent=2)[:4000], language="json")
+            escolha = st.radio("Decisão", ["approve", "reject"], horizontal=True, key="decisao_humana",
+                               format_func={"approve": "aprovar", "reject": "rejeitar"}.get)
+            motivo = st.text_input("Motivo (para rejeitar)", key="motivo_humano")
+            if st.button("Enviar decisão", type="primary"):
+                enviar_decisao({"decisions": [{"type": escolha, "message": motivo}], "decisao": escolha})
         elif pendente.get("tipo") == "escalonamento":
             st.warning(f"🙋 Escalonamento: {pendente.get('motivo')}")
             for b in pendente.get("bloqueantes") or []:

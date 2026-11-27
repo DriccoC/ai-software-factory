@@ -1,0 +1,48 @@
+# Pacote da fábrica para a imagem de produção do Agent Server (`langgraph build`, F6.1).
+#
+# O ambiente de desenvolvimento continua sendo instalado pelo requirements.txt, com versões exatas e as ferramentas
+# de desenvolvimento (Jupyter, Streamlit, pytest, langgraph-cli). Aqui ficam só as dependências de execução, com
+# versão mínima: a imagem base do Agent Server fixa as versões de langgraph, langsmith e afins pelo constraints.txt
+# dela, e um pino exato daqui entraria em conflito com essas versões.
+[project]
+name = "ai-software-factory"
+version = "0.6.0"
+description = "Fábrica agêntica de software: o Tech Lead supervisiona 10 especialistas autônomos por A2A"
+requires-python = ">=3.12"
+dependencies = [
+    "langchain>=1.4",
+    "langchain-classic>=1.0",
+    "langchain-core>=1.7",
+    "langchain-anthropic>=1.7",
+    "langchain-openai",
+    "langchain-ollama>=1.2",
+    "langchain-mcp-adapters>=0.3",
+    "langchain-community",
+    "langchain-huggingface>=1.2",
+    "langchain-text-splitters",
+    "langgraph>=1.2",
+    "langgraph-checkpoint-sqlite",
+    "langsmith>=0.14",
+    "faiss-cpu>=1.15",
+    "sentence-transformers>=6.2",
+    "transformers>=5.22",
+    "torch>=2.15",
+    "pydantic>=2.14",
+    "httpx>=0.28",
+    "cvss>=3.6",
+    "python-dotenv>=1.2",
+    "pandas>=3.1",
+    "ruff>=0.14",
+    "bandit>=1.8",
+    "psycopg[binary]>=3.2",          # Postgres do Supabase com PGVector (F6.2)
+]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["fabrica_agentica*"]
+
+[tool.setuptools.package-data]
+"*" = ["**/*"]
