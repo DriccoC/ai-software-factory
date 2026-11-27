@@ -32,7 +32,7 @@ PERMISSOES: dict[str, set[str]] = {
     "pareceres.revisor": {"revisor"},
     "pareceres.qa": {"qa"},
     "pareceres.seguranca": {"seguranca"},
-    "consenso": {"tech_lead"},
+    "consenso": {"tech_lead", "lider_engenharia"},  # versão hierárquica (F7.5): o consenso é calculado na célula de engenharia
     "documentacao": {"documentacao"},
     "auditoria": {"avaliador_auditor"},
     "aprovacoes": {HUMANO},
@@ -53,6 +53,9 @@ LEITURAS: dict[str, set[str]] = {
     "documentacao": {"especificacao", "arquitetura", "codigo"},
     "avaliador_auditor": {"demanda", "especificacao", "codigo", "pareceres", "consenso", "documentacao"},
     "entrega": {"demanda", "especificacao", "estimativa", "codigo", "documentacao", "aprovacoes"},
+    # versão hierárquica (F7.5): o líder recebe o que os membros da célula leem, mais o que já ficou pronto na célula
+    "lider_planejamento": {"demanda", "triagem", "especificacao", "arquitetura", "estimativa"},
+    "lider_engenharia": {"demanda", "especificacao", "arquitetura", "aprovacoes", "codigo", "pareceres", "consenso"},
 }
 
 

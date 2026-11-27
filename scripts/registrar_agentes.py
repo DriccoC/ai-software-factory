@@ -19,7 +19,7 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from fabrica_agentica.a2a.transporte import ESPECIALISTAS, modulo_do_agente  # noqa: E402
+from fabrica_agentica.a2a.transporte import COORDENADORES, ESPECIALISTAS, modulo_do_agente  # noqa: E402
 from fabrica_agentica.agentes.tech_lead.supervisor import CARTAO as CARTAO_TECH_LEAD  # noqa: E402
 
 SERVIDORES = [u.strip().rstrip("/") for u in os.getenv("FABRICA_SERVIDORES", os.getenv("FABRICA_A2A_URL", "http://127.0.0.1:2024")).split(",") if u.strip()]
@@ -38,7 +38,7 @@ def localizar(grafo: str) -> tuple[str, str] | None:
 
 
 def main() -> list[dict]:
-    cartoes = [CARTAO_TECH_LEAD, *(modulo_do_agente(n).CARTAO for n in ESPECIALISTAS)]
+    cartoes = [CARTAO_TECH_LEAD, *(modulo_do_agente(n).CARTAO for n in [*ESPECIALISTAS, *COORDENADORES])]
     publicados = []
     for cartao in cartoes:
         achado = localizar(cartao.nome)

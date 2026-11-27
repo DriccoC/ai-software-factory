@@ -218,3 +218,146 @@ def test_falha_depois_do_watchdog_escala_para_a_pessoa(sandbox_falso, banco_temp
     assert transporte.tentativas_arquiteto == [1, 2, 3, 4] and len(r["pendente"]["tentativas"]) == 4
     r = fab.responder("t-falha", {"escolha": "tentar_de_novo"})
     assert r["pendente"]["tipo"] == "aprovacao_plano" and r["quadro"]["arquitetura"]  # 2ª rodada (tentativa 11) deu certo
+
+
+def test_triagem_tenta_de_novo_a_ferramenta_que_estoura_o_tempo(monkeypatch):
+    """F7.4: na fase 6, duas demandas morreram num timeout da triagem do Tech Lead, fora do alcance do watchdog."""
+    from langchain_core.tools import tool
+
+    from fabrica_agentica.agentes.tech_lead import supervisor
+    from fabrica_agentica.grafo.estado import NOVO_QUADRO, escrever_no_quadro, escrita
+
+    chamadas = {"sql": 0}
+
+    @tool
+    def buscar_issues_github(termo: str) -> str:
+        """falsa"""
+        return "[]"
+
+    @tool
+    def consultar_backlog_sql(consulta_sql: str) -> str:
+        """falsa: estoura o tempo na 1ª chamada, como o MCP da fase 6"""
+        chamadas["sql"] += 1
+        if chamadas["sql"] == 1:
+            raise TimeoutError()
+        return '{"ok": true, "linhas": []}'
+
+    monkeypatch.setattr(supervisor, "ferramentas_de", lambda nomes: [buscar_issues_github, consultar_backlog_sql])
+    demanda = {"demanda_id": "d1", "texto": "No PagaFacil, quero estornar uma cobrança paga.", "projeto": "PagaFacil"}
+    quadro = escrever_no_quadro(None, [NOVO_QUADRO, escrita("tech_lead", "demanda", demanda)])
+    comando = supervisor.no_triagem({"messages": [], "quadro": quadro})
+    assert chamadas["sql"] == 2 and comando.goto == "roteador"
+
+
+# ------------------------------------------------------------------ F7.5: versão hierárquica
+@pytest.fixture()
+def fabrica_v2(sandbox_falso, banco_temporario, monkeypatch):  # noqa: F811
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from fabrica_agentica.a2a.transporte import TransporteLocal
+    from fabrica_agentica.agentes.entrega import agente as entrega
+    from fabrica_agentica.agentes.tech_lead.fabrica import Fabrica
+
+    monkeypatch.setattr(entrega, "CAMINHO_LOGS", sandbox_falso / "logs")
+    return Fabrica(transporte=TransporteLocal(checkpointer=InMemorySaver()), checkpointer=InMemorySaver(), hierarquico=True)
+
+
+def test_versao_hierarquica_de_ponta_a_ponta(fabrica_v2):
+    from fabrica_agentica.grafo import orcamento
+    from tests.test_fase2_fabrica import ate_o_fim
+
+    r = ate_o_fim(fabrica_v2, "t-v2", DEMANDA_PAGAFACIL)
+    assert r["saida"]["status"] == "entregue"
+    # o Tech Lead só fala com os 5 subordinados
+    assert [x["decisao"] for x in r["rotas"]] == ["lider_planejamento", "aprovacao_plano", "lider_engenharia", "documentacao",
+                                                  "avaliador_auditor", "autorizacao_entrega", "entrega", "concluir"]
+    q = r["quadro"]
+    autores = {h["secao"]: h["autor"] for h in q["historico"]}
+    # a autoria de cada seção continua sendo do especialista; o consenso é da célula de engenharia
+    assert autores["especificacao"] == "requisitos" and autores["arquitetura"] == "arquiteto" and autores["estimativa"] == "estimador"
+    assert autores["codigo"] == "gerador" and autores["consenso"] == "lider_engenharia" and set(q["pareceres"]) == {"revisor", "qa", "seguranca"}
+    # custos: os membros contam no orçamento; a entrada do coordenador (tempo de parede da célula) não
+    coordenadores = [c for c in q["custos"] if c.get("coordenador")]
+    assert {c["agente"] for c in coordenadores} == {"lider_planejamento", "lider_engenharia"}
+    assert orcamento.gasto(q["custos"])["tempo_s"] == round(sum(c["duracao_s"] for c in q["custos"] if not c.get("coordenador")), 2)
+
+
+def test_celula_de_engenharia_resolve_o_laco_dentro_dela(fabrica_v2):
+    from tests.test_fase2_fabrica import ate_o_fim
+
+    r = ate_o_fim(fabrica_v2, "t-v2-laco", DEMANDA_PAGAFACIL)
+    estado = fabrica_v2.estado("t-v2-laco")
+    engenharia = next(c for c in estado["celulas"] if c["celula"] == "lider_engenharia")
+    passos = [p["decisao"] for p in engenharia["trajetoria"]]
+    assert passos[:2] == ["gerador", "qualidade"] and passos[-1] == "concluir"
+    revisoes = [x for x in estado["revisoes"] if x.get("celula") == "lider_engenharia"]
+    assert revisoes and revisoes[-1]["aprovado"]  # o modo demonstração aprova na 2ª rodada, como na versão 1
+    assert "qualidade" not in [x["decisao"] for x in r["rotas"]]  # o laço não passa pelo Tech Lead
+
+
+def test_pergunta_do_requisitos_atravessa_a_celula(fabrica_v2):
+    """Demanda sem projeto: o Requisitos pergunta; o pedido sobe pelo líder até a pessoa, e a resposta desce pelo líder."""
+    r = fabrica_v2.enviar("Quero exportar relatórios em PDF.", "t-v2-pergunta")
+    assert r["pendente"]["tipo"] == "pergunta_de_especialista" and r["pendente"]["agente"] == "requisitos"
+    assert r["pendente"]["celula"] == "lider_planejamento"
+    r = fabrica_v2.responder("t-v2-pergunta", "AppCampo")
+    assert r["pendente"]["tipo"] == "aprovacao_plano" and r["quadro"]["especificacao"]["projeto"] == "AppCampo"
+
+
+def test_falha_na_celula_preserva_o_que_ficou_pronto(sandbox_falso, banco_temporario, monkeypatch):  # noqa: F811
+    """A diferença para a versão 1 (F7.4): o Arquiteto falha, o Requisitos já tinha terminado; a nova rodada da célula
+    recebe a especificação pronta e não a refaz."""
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from fabrica_agentica.a2a.transporte import TransporteLocal
+    from fabrica_agentica.agentes.base.contrato import RespostaAgente
+    from fabrica_agentica.agentes.tech_lead.fabrica import Fabrica
+
+    class ArquitetoQueFalhaUmaRodada(TransporteLocal):
+        def __init__(self):
+            super().__init__(checkpointer=InMemorySaver())
+            self.chamadas = []
+
+        def enviar(self, agente, instrucao, tarefa, callbacks=None, ao_evento=None):
+            self.chamadas.append((agente, tarefa.tentativa))
+            if agente == "arquiteto" and tarefa.tentativa < 11:
+                return RespostaAgente(agente=agente, estado="failed", context_id="c", erro=REPETICAO)
+            return super().enviar(agente, instrucao, tarefa, callbacks, ao_evento)
+
+    transporte = ArquitetoQueFalhaUmaRodada()
+    fab = Fabrica(transporte=transporte, checkpointer=InMemorySaver(), hierarquico=True)
+    r = fab.enviar(DEMANDA_PAGAFACIL, "t-v2-falha")
+    assert r["pendente"]["tipo"] == "falha_de_agente" and r["pendente"]["agente"] == "lider_planejamento"
+    assert r["quadro"]["especificacao"] and not r["quadro"]["arquitetura"]  # o que ficou pronto foi preservado
+    r = fab.responder("t-v2-falha", {"escolha": "tentar_de_novo"})
+    assert r["pendente"]["tipo"] == "aprovacao_plano" and r["quadro"]["arquitetura"]
+    assert [a for a, _ in transporte.chamadas].count("requisitos") == 1  # a nova rodada não refez a especificação
+
+
+def test_agent_tool_tem_o_esquema_do_agent_card():
+    from fabrica_agentica.agentes.base.agent_tool import AgentTool
+    from fabrica_agentica.agentes.lider_engenharia.agente import CARTAO
+
+    ferramenta = AgentTool(CARTAO, lambda: None)
+    esquema = ferramenta.args_schema.model_json_schema()
+    skill = esquema["properties"]["skill"]
+    assert ferramenta.name == "lider_engenharia" and skill.get("enum", [skill.get("const")]) == ["entregar_codigo_aprovado"]
+    with pytest.raises(ValueError):
+        ferramenta.chamar("d1", "skill_inexistente", "x")
+
+
+@pytest.mark.parametrize("hierarquico", [False, True])
+def test_projeto_respondido_na_pergunta_chega_ao_codigo(sandbox_falso, banco_temporario, monkeypatch, hierarquico):  # noqa: F811
+    """Achado na demonstração A2A: o projeto que só chega na resposta ao Requisitos não liberava o Gerador."""
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    from fabrica_agentica.a2a.transporte import TransporteLocal
+    from fabrica_agentica.agentes.entrega import agente as entrega
+    from fabrica_agentica.agentes.tech_lead.fabrica import Fabrica
+
+    monkeypatch.setattr(entrega, "CAMINHO_LOGS", sandbox_falso / "logs")
+    fab = Fabrica(transporte=TransporteLocal(checkpointer=InMemorySaver()), checkpointer=InMemorySaver(), hierarquico=hierarquico)
+    r = fab.enviar("Quero exportar relatórios em PDF.", "t-sem-projeto")
+    r = fab.responder("t-sem-projeto", "PagaFacil")
+    r = fab.responder("t-sem-projeto", {"decisao": "aprovar", "responsavel": "teste"})
+    assert r["quadro"]["codigo"] and ("lider_engenharia" if hierarquico else "gerador") in [x["decisao"] for x in r["rotas"]]

@@ -43,8 +43,9 @@ from langgraph.types import Command, Send, interrupt
 from pydantic import BaseModel, Field
 from typing_extensions import NotRequired
 
-from fabrica_agentica.a2a.transporte import ESPECIALISTAS, criar_transporte, modulo_do_agente
+from fabrica_agentica.a2a.transporte import COORDENADORES, ESPECIALISTAS, criar_transporte, modulo_do_agente
 from fabrica_agentica.a2a.watchdog import Watchdog
+from fabrica_agentica.agentes.base.agent_tool import AgentTool
 from fabrica_agentica.agentes.base.cartao import CartaoAgente, Skill
 from fabrica_agentica.agentes.base.contrato import RespostaAgente, TarefaA2A
 from fabrica_agentica.agentes.tech_lead import agent_router
@@ -106,6 +107,18 @@ FONTES = [
     _fonte("entrega", LEITURAS["entrega"], {"entrega"}, 10),
 ]
 
+# Versão hierárquica (F7.5, seção 2.4 do plano): o Tech Lead coordena 5 subordinados, cada um chamado por um AgentTool.
+SUBORDINADOS = ["lider_planejamento", "lider_engenharia", "documentacao", "avaliador_auditor", "entrega"]
+FONTES_HIERARQUICAS = [
+    _fonte("lider_planejamento", LEITURAS["lider_planejamento"], {"especificacao", "arquitetura", "estimativa"}, 1),
+    _fonte("aprovacao_plano", {"especificacao", "arquitetura", "estimativa"}, {"aprovacoes"}, 2),
+    _fonte("lider_engenharia", LEITURAS["lider_engenharia"], {"codigo", "pareceres", "consenso"}, 3),
+    _fonte("documentacao", LEITURAS["documentacao"], {"documentacao"}, 4),
+    _fonte("avaliador_auditor", LEITURAS["avaliador_auditor"], {"auditoria"}, 5),
+    _fonte("autorizacao_entrega", {"auditoria", "codigo", "documentacao", "consenso"}, {"aprovacoes"}, 6),
+    _fonte("entrega", LEITURAS["entrega"], {"entrega"}, 7),
+]
+
 
 class EstadoSupervisor(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
@@ -123,6 +136,7 @@ class EstadoSupervisor(TypedDict):
     orcamento: NotRequired[dict]  # limites de tokens e tempo da demanda (ampliados só pela pessoa)
     entrada: NotRequired[dict]  # decisão do Agent Router da entrada: ação, recurso, agente, skill e motivo (F7.2)
     falha: NotRequired[Optional[dict]]  # especialista que falhou mesmo com o watchdog, à espera da decisão da pessoa (F7.3)
+    celulas: NotRequired[Annotated[list[dict], operator.add]]  # versão hierárquica (F7.5): a trajetória de cada célula
 
 
 class TermosBusca(BaseModel):
@@ -144,7 +158,7 @@ def _ultima_pergunta(estado: EstadoSupervisor) -> str:
 
 
 def _cartoes() -> dict:
-    return {nome: modulo_do_agente(nome).CARTAO for nome in ESPECIALISTAS}
+    return {nome: modulo_do_agente(nome).CARTAO for nome in [*ESPECIALISTAS, *COORDENADORES]}
 
 
 def _preenchidas(quadro: QuadroFabrica) -> list[str]:
@@ -157,6 +171,15 @@ def _da_demanda(estado: EstadoSupervisor, chave: str) -> list[dict]:
 
 def _ultima_aprovacao(q: QuadroFabrica, tipo: str) -> Optional[dict]:
     return next((a for a in reversed(q.aprovacoes) if a.get("tipo") == tipo), None)
+
+
+def _tem_repositorio(q: QuadroFabrica) -> bool:
+    """O projeto pode chegar depois da classificação, na resposta a uma pergunta do Requisitos (achado na demonstração
+    A2A da F7.5): sem isto, a demanda nunca chegava ao Gerador, nas duas versões."""
+    if (q.demanda or {}).get("tem_repositorio"):
+        return True
+    projeto = (q.especificacao or {}).get("projeto")
+    return bool(projeto and repositorio.pasta_do_projeto(projeto))
 
 
 def situacao(estado: EstadoSupervisor) -> dict:
@@ -176,7 +199,7 @@ def situacao(estado: EstadoSupervisor) -> dict:
     return {
         "preenchidas": _preenchidas(q),
         "ja_atuaram": visitados,
-        "tem_repositorio": bool((q.demanda or {}).get("tem_repositorio")),
+        "tem_repositorio": _tem_repositorio(q),
         "iteracao": visitados.count("gerador"),
         "limite_iteracoes": estado.get("limite_iteracoes") or LIMITE_ITERACOES,
         "codigo_revisado": revisado,
@@ -231,6 +254,19 @@ def precisa_escalar(s: dict) -> bool:
     return s["decisao_consenso"] == "indeciso" or (s["decisao_consenso"] == "ajustar" and s["iteracao"] >= s["limite_iteracoes"])
 
 
+def executavel_hierarquico(agente: str, s: dict) -> bool:
+    """Gatilhos das fontes do Tech Lead na versão hierárquica: as células entram uma vez; o resto é como na versão 1."""
+    tem = lambda secao: secao in s["preenchidas"]  # noqa: E731
+    if agente == "lider_planejamento":
+        return agente not in s["ja_atuaram"] and not (tem("especificacao") and tem("estimativa"))
+    if agente == "lider_engenharia":
+        return (s["tem_repositorio"] and s["plano"] in ("aprovar", "editar") and tem("especificacao") and tem("arquitetura")
+                and agente not in s["ja_atuaram"])
+    if agente in ("aprovacao_plano", "documentacao", "avaliador_auditor", "autorizacao_entrega", "entrega", "concluir"):
+        return executavel(agente, s)
+    return False
+
+
 def proximo_padrao(s: dict) -> str:
     """O próximo passo pelo controlador do quadro (F7.2)."""
     return selecionar(FONTES, executavel, s).escolhido
@@ -279,7 +315,10 @@ def no_triagem(estado: EstadoSupervisor) -> Command:
         f"Extraia de 1 a 3 termos curtos para procurar chamados parecidos com esta demanda.\n\nDEMANDA: {demanda.get('texto', '')}\n\n"
     ).termos[:3]
     achados = []
-    buscar_issues, consultar_sql = ferramentas_de(["buscar_issues_github", "consultar_backlog_sql"])  # MCP ou direto
+    # MCP ou direto. F7.4: as ferramentas do próprio Tech Lead também ganham uma nova tentativa (na fase 6, duas demandas
+    # morreram inteiras num timeout da triagem, fora do alcance do watchdog, que cobre só as chamadas a especialistas)
+    buscar_issues, consultar_sql = (f.with_retry(stop_after_attempt=2, retry_if_exception_type=(TimeoutError, ConnectionError, OSError))
+                                    for f in ferramentas_de(["buscar_issues_github", "consultar_backlog_sql"]))
     anteriores = _recordar_demandas(demanda.get("projeto"))
     if anteriores:
         achados.append({"fonte": "memoria_longo_prazo", "termo": demanda.get("projeto"), "resultado": json.dumps(anteriores, ensure_ascii=False)[:1500]})
@@ -301,13 +340,23 @@ def no_triagem(estado: EstadoSupervisor) -> Command:
 
 def no_roteador(estado: EstadoSupervisor) -> Command:
     """Controlador do Blackboard (F7.2): orçamento, escalonamento e limite primeiro; depois, a seleção pelo quadro."""
+    return _rotear(estado, FONTES, executavel, escalar_qualidade=True)
+
+
+def no_roteador_hierarquico(estado: EstadoSupervisor) -> Command:
+    """O mesmo controlador, com as 5 fontes da versão hierárquica. O laço de qualidade e o escalonamento dele ficam na
+    célula de engenharia, não no Tech Lead."""
+    return _rotear(estado, FONTES_HIERARQUICAS, executavel_hierarquico, escalar_qualidade=False)
+
+
+def _rotear(estado: EstadoSupervisor, fontes, gatilho, escalar_qualidade: bool) -> Command:
     s = situacao(estado)
     demanda_id = estado.get("demanda_id")
     if s["orcamento_estourado"] and not s["entregue"]:
         rota = {"demanda_id": demanda_id, "agente": None, "decisao": "orcamento", "skill": "", "sugerido": None, "corrigida": True,
                 "justificativa": f"orçamento da demanda estourado ({s['orcamento_estourado']})"}
         return Command(goto="decidir_orcamento", update={"rotas": [rota]})
-    if precisa_escalar(s):
+    if escalar_qualidade and precisa_escalar(s):
         rota = {"demanda_id": demanda_id, "agente": None, "decisao": "escalar", "skill": "", "sugerido": None, "corrigida": False,
                 "justificativa": f"consenso '{s['decisao_consenso']}' na iteração {s['iteracao']} (limite {s['limite_iteracoes']})"}
         return Command(goto="escalar_humano", update={"rotas": [rota]})
@@ -315,7 +364,7 @@ def no_roteador(estado: EstadoSupervisor) -> Command:
         rota = {"demanda_id": demanda_id, "agente": None, "decisao": "concluir", "skill": "", "sugerido": None, "corrigida": True,
                 "justificativa": "limite de delegações atingido"}
         return Command(goto="consolidar", update={"rotas": [rota]})
-    selecao = selecionar(FONTES, executavel, s)
+    selecao = selecionar(fontes, gatilho, s)
     escolhido = selecao.escolhido
     skill = "" if escolhido == "concluir" else skill_para(escolhido, s, "", _cartoes())
     rota = {"demanda_id": demanda_id, "agente": None if escolhido == "concluir" else escolhido, "decisao": escolhido,
@@ -348,6 +397,84 @@ def _aplicar_resposta(resposta: RespostaAgente, cartao, paralelo: bool = False) 
         return Command(goto="escalar_falha", update={"pendente": None, "falha": falha, "quadro": [custo], "messages": [aviso]})
     artefato = escrita(resposta.agente, cartao.secao_quadro, resposta.artefato)
     return Command(goto="roteador", update={"pendente": None, "quadro": [artefato, custo]})
+
+
+def _aplicar_resposta_hierarquica(resposta: RespostaAgente, cartao, estado: EstadoSupervisor) -> Command:
+    """F7.5: a resposta de um subordinado do Tech Lead. Agentes simples, como na versão 1. Um líder de célula devolve as
+    escritas dos membros (o quadro confere a permissão de cada uma), os custos de cada membro, as rodadas de qualidade e
+    os escalonamentos da célula, e, se um membro falhou mesmo com o watchdog, a falha junto com o que ficou pronto."""
+    if resposta.agente not in COORDENADORES:
+        return _aplicar_resposta(resposta, cartao)
+    demanda_id = estado.get("demanda_id")
+    custo = escrita(resposta.agente, "custos", {"agente": resposta.agente, "coordenador": True, "duracao_s": resposta.duracao_s,
+                                                "transporte": resposta.transporte, "estado": resposta.estado, "tokens": 0,
+                                                "tentativas": len(resposta.tentativas) or 1,
+                                                **({"erro": (resposta.erro or "")[:500]} if resposta.estado == "failed" else {})})
+    if resposta.estado == "input-required":
+        pendente = {"agente": resposta.agente, "pergunta": resposta.pergunta, "pedido": resposta.pedido,
+                    "context_id": resposta.context_id, "task_id": resposta.task_id}
+        return Command(goto="perguntar_usuario", update={"pendente": pendente, "quadro": [custo]})
+    if resposta.estado == "failed":
+        falha = {"agente": resposta.agente, "erro": (resposta.erro or "")[:500], "tentativas": resposta.tentativas}
+        return Command(goto="escalar_falha", update={"pendente": None, "falha": falha, "quadro": [custo],
+                                                     "messages": [AIMessage(content=f"O {cartao.titulo} falhou: {resposta.erro}")]})
+    r = resposta.artefato or {}
+    atualizacao: dict = {
+        "pendente": None, "quadro": [*(r.get("escritas") or []), custo],
+        "revisoes": [{**x, "demanda_id": demanda_id} for x in r.get("revisoes") or []],
+        "escalonamentos": [{**x, "demanda_id": demanda_id} for x in r.get("escalonamentos") or []],
+        "celulas": [{"demanda_id": demanda_id, "celula": resposta.agente, "trajetoria": r.get("trajetoria") or []}],
+    }
+    if r.get("falha"):
+        membro = r["falha"].get("agente")
+        atualizacao["falha"] = {"agente": resposta.agente, "membro": membro, "erro": f"{membro}: {r['falha'].get('erro')}",
+                                "tentativas": r["falha"].get("tentativas") or []}
+        atualizacao["messages"] = [AIMessage(content=f"Na célula {cartao.titulo}, o agente {membro} falhou: {r['falha'].get('erro')}")]
+        return Command(goto="escalar_falha", update=atualizacao)
+    return Command(goto="consolidar" if r.get("encerrada") else "roteador", update=atualizacao)
+
+
+def _no_delegar_por_agent_tool(agente: str, obter_transporte):
+    """F7.5: o Tech Lead chama cada subordinado por um AgentTool (esquema de entrada tirado do Agent Card, watchdog
+    no transporte), não por um nó com o transporte direto."""
+    def delegar(estado: EstadoSupervisor) -> Command:
+        quadro = _quadro(estado)
+        ferramenta = AgentTool(modulo_do_agente(agente).CARTAO, obter_transporte)
+        rota = (estado.get("rotas") or [{}])[-1]
+        skill = rota.get("skill") or ferramenta.cartao.skills[0].id
+        entradas = fatia_para(quadro, agente)
+        if agente == "lider_engenharia":
+            entradas["limite_iteracoes"] = estado.get("limite_iteracoes") or LIMITE_ITERACOES
+        rodadas = sum(1 for e in _da_demanda(estado, "escalonamentos") if e.get("agente") == agente and e.get("escolha") == "tentar_de_novo")
+        instrucao = f"Skill {skill}. Demanda: {(quadro.demanda or {}).get('texto', '')}"
+        escritor = get_stream_writer()
+        resposta = ferramenta.chamar(estado["demanda_id"], skill, instrucao, entradas, tentativa=1 + 10 * rodadas,
+                                     ao_evento=lambda ev: escritor({"agente": agente, **ev}))
+        return _aplicar_resposta_hierarquica(resposta, ferramenta.cartao, estado)
+
+    return delegar
+
+
+def _no_perguntar_usuario_hierarquico(obter_transporte):
+    """O pedido de um membro de célula (pergunta ou escalonamento) chega pelo líder; a resposta volta pelo líder."""
+    def perguntar(estado: EstadoSupervisor) -> Command:
+        pendente = estado["pendente"]
+        base = {"tipo": "pergunta_de_especialista", "agente": pendente["agente"], "pergunta": pendente["pergunta"]}
+        resposta = interrupt({**base, **(pendente.get("pedido") or {})})
+        cartao = modulo_do_agente(pendente["agente"]).CARTAO
+        if str(resposta).strip().lower() in ("__cancelar__", "cancelar"):
+            aviso = AIMessage(content=f"Demanda cancelada pela pessoa enquanto {cartao.titulo} aguardava uma resposta.")
+            return Command(goto="consolidar", update={"pendente": None, "messages": [aviso]})
+        escritor = get_stream_writer()
+        retomada = obter_transporte().retomar(pendente["agente"], resposta, context_id=pendente["context_id"], task_id=pendente.get("task_id"),
+                                              ao_evento=lambda ev: escritor({"agente": pendente["agente"], **ev}))
+        comando = _aplicar_resposta_hierarquica(retomada, cartao, estado)
+        pedido = pendente.get("pedido") or {}
+        texto = pendente.get("pergunta") or pedido.get("motivo") or pedido.get("tipo", "")
+        conversa = [AIMessage(content=f"[{cartao.titulo}] {texto}"), HumanMessage(content=str(resposta))]
+        return Command(goto=comando.goto, update={**comando.update, "messages": [*comando.update.get("messages", []), *conversa]})
+
+    return perguntar
 
 
 def achados_para_instrucao(quadro: QuadroFabrica, iteracao: int) -> str:
@@ -526,7 +653,7 @@ def no_escalar_falha(estado: EstadoSupervisor) -> Command:
     registro = {"demanda_id": estado.get("demanda_id"), "tipo": "falha_de_agente", "agente": agente, "escolha": escolha,
                 "tentativas": len(falha.get("tentativas") or [])}
     conversa = [AIMessage(content=f"[Tech Lead] {agente} falhou depois das novas tentativas do watchdog."), HumanMessage(content=escolha)]
-    if escolha == "tentar_de_novo" and agente in ESPECIALISTAS:
+    if escolha == "tentar_de_novo" and (agente in ESPECIALISTAS or agente in COORDENADORES):
         return Command(goto=f"delegar_{agente}", update={"escalonamentos": [registro], "falha": None, "messages": conversa})
     return Command(goto="consolidar", update={"escalonamentos": [registro], "falha": None, "messages": conversa,
                                               "quadro": [escrita(HUMANO, "aprovacoes", {"tipo": "falha_de_agente", "agente": agente, "escolha": escolha})]})
@@ -796,7 +923,11 @@ def evento_do_supervisor(no: str, atualizacao: Any) -> Optional[dict]:
 
 
 # ------------------------------------------------------------------------------------- grafo
-def construir_supervisor(transporte: Any = None) -> StateGraph:
+def construir_supervisor(transporte: Any = None, hierarquico: Optional[bool] = None) -> StateGraph:
+    """Versão 1 (padrão): o Tech Lead coordena os 10 especialistas. Versão 2 (`hierarquico=True` ou
+    FABRICA_ARQUITETURA=hierarquica, F7.5): coordena 5 subordinados por AgentTool, dois deles líderes de célula."""
+    if hierarquico is None:
+        hierarquico = os.getenv("FABRICA_ARQUITETURA", "v1").strip().lower() in ("hierarquica", "v2")
     cache: dict[str, Any] = {"t": transporte}
 
     def obter_transporte():
@@ -807,6 +938,8 @@ def construir_supervisor(transporte: Any = None) -> StateGraph:
             cache["pronto"] = True
         return cache["t"]
 
+    if hierarquico:
+        return _grafo_hierarquico(obter_transporte)
     g = StateGraph(EstadoSupervisor)
     g.add_node("classificar", no_classificar, destinations=("atender_consulta", "triagem", "fora_do_escopo"))
     g.add_node("fora_do_escopo", no_fora_do_escopo)
@@ -833,7 +966,35 @@ def construir_supervisor(transporte: Any = None) -> StateGraph:
     return g
 
 
+def _grafo_hierarquico(obter_transporte) -> StateGraph:
+    """Versão 2 (F7.5): o mesmo Tech Lead na entrada (Agent Router, triagem, H1, H2, orçamento, consolidação), com o
+    controlador do quadro sobre 5 subordinados. Sem fan-out, consenso nem escalonamento de qualidade no topo."""
+    g = StateGraph(EstadoSupervisor)
+    g.add_node("classificar", no_classificar, destinations=("atender_consulta", "triagem", "fora_do_escopo"))
+    g.add_node("fora_do_escopo", no_fora_do_escopo)
+    g.add_node("atender_consulta", construir_grafo(primeira_chamada_fixa=True).compile())
+    g.add_node("triagem", no_triagem, destinations=("roteador", "consolidar"))
+    g.add_node("roteador", no_roteador_hierarquico, destinations=tuple(f"delegar_{a}" for a in SUBORDINADOS)
+               + ("consolidar", "decidir_orcamento", *PASSOS_HUMANOS.values()))
+    g.add_node("aprovar_plano", no_aprovar_plano, destinations=("roteador", "consolidar"))
+    g.add_node("autorizar_entrega", no_autorizar_entrega, destinations=("roteador", "consolidar"))
+    g.add_node("decidir_orcamento", no_decidir_orcamento, destinations=("roteador", "consolidar"))
+    g.add_node("escalar_falha", no_escalar_falha, destinations=("consolidar", *(f"delegar_{a}" for a in SUBORDINADOS)))
+    for agente in SUBORDINADOS:
+        g.add_node(f"delegar_{agente}", _no_delegar_por_agent_tool(agente, obter_transporte),
+                   destinations=("roteador", "perguntar_usuario", "consolidar", "escalar_falha"))
+    g.add_node("perguntar_usuario", _no_perguntar_usuario_hierarquico(obter_transporte),
+               destinations=("roteador", "perguntar_usuario", "consolidar", "escalar_falha"))
+    g.add_node("consolidar", consolidar)
+    g.add_edge(START, "classificar")
+    g.add_edge("atender_consulta", END)
+    g.add_edge("fora_do_escopo", END)
+    g.add_edge("consolidar", END)
+    return g
+
+
 grafo = para_servidor(construir_supervisor().compile(), "tech_lead")  # tags do agente nos traces do Agent Server (F6.3)
+grafo_hierarquico = para_servidor(construir_supervisor(hierarquico=True).compile(), "tech_lead")  # versão 2 (F7.5)
 
 
 # ------------------------------------------------------------------- modo demonstração (sem chave)

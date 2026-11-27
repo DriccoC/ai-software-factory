@@ -1,0 +1,10 @@
+{
+  "dependencies": [
+    "../.."
+  ],
+  "graphs": {
+    "lider_planejamento": "../../fabrica_agentica/agentes/lider_planejamento/agente.py:grafo",
+    "lider_engenharia": "../../fabrica_agentica/agentes/lider_engenharia/agente.py:grafo"
+  },
+  "env": "../../.env"
+}

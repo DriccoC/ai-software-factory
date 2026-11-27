@@ -3,7 +3,8 @@
     "../.."
   ],
   "graphs": {
-    "tech_lead": "../../fabrica_agentica/agentes/tech_lead/supervisor.py:grafo"
+    "tech_lead": "../../fabrica_agentica/agentes/tech_lead/supervisor.py:grafo",
+    "tech_lead_hierarquico": "../../fabrica_agentica/agentes/tech_lead/supervisor.py:grafo_hierarquico"
   },
   "env": "../../.env"
 }

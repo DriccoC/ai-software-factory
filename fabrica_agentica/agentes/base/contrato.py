@@ -46,6 +46,7 @@ class RespostaAgente(BaseModel):
     task_id: Optional[str] = None
     artefato: Optional[dict] = None
     pergunta: Optional[str] = None
+    pedido: Optional[dict] = Field(default=None, description="Payload completo do interrupt (input-required), ex.: o escalonamento de uma célula (F7.5)")
     texto: str = ""
     erro: Optional[str] = None
     duracao_s: float = 0.0

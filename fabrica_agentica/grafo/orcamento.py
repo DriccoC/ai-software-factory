@@ -20,7 +20,9 @@ def limites_padrao() -> dict:
 
 
 def gasto(custos: Iterable[dict]) -> dict:
-    custos = list(custos)
+    # a entrada de um coordenador de célula (F7.5) registra o tempo de parede da célula; o gasto real são os custos
+    # dos membros, que a célula devolve e o Tech Lead grava: somar os dois contaria tudo duas vezes
+    custos = [c for c in custos if not c.get("coordenador")]
     return {"tokens": sum(int(c.get("tokens") or 0) for c in custos),
             "tempo_s": round(sum(float(c.get("duracao_s") or 0) for c in custos), 2),
             "tokens_estimados": any(c.get("tokens_estimados") for c in custos)}

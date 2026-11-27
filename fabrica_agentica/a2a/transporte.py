@@ -32,11 +32,12 @@ from fabrica_agentica.config import DADOS
 from fabrica_agentica.observabilidade.rastreio import config_especialista
 
 ESPECIALISTAS = ["requisitos", "arquiteto", "estimador", "gerador", "revisor", "qa", "seguranca", "documentacao", "avaliador_auditor", "entrega"]
+COORDENADORES = ["lider_planejamento", "lider_engenharia"]  # versão hierárquica (F7.5): células que coordenam especialistas
 CAMINHO_CHECKPOINTS_AGENTES = DADOS / "checkpoints_agentes.db"
 
 
 def modulo_do_agente(agente: str):
-    if agente not in ESPECIALISTAS:
+    if agente not in ESPECIALISTAS and agente not in COORDENADORES:
         raise ValueError(f"Agente desconhecido: {agente}")
     return importlib.import_module(f"fabrica_agentica.agentes.{agente}.agente")
 
@@ -50,7 +51,10 @@ class TransporteLocal:
 
     def _grafo(self, agente: str):
         if agente not in self._grafos:
-            self._grafos[agente] = modulo_do_agente(agente).construir().compile(checkpointer=self.checkpointer)
+            modulo = modulo_do_agente(agente)
+            # um coordenador chama os membros da célula pelo mesmo transporte (e o mesmo checkpointer) de quem o chamou
+            construido = modulo.construir(transporte=self) if agente in COORDENADORES else modulo.construir()
+            self._grafos[agente] = construido.compile(checkpointer=self.checkpointer)
         return self._grafos[agente]
 
     @staticmethod
@@ -63,7 +67,7 @@ class TransporteLocal:
         if estado.get("__interrupt__"):
             valor = estado["__interrupt__"][0].value
             pergunta = valor.get("pergunta") if isinstance(valor, dict) else str(valor)
-            return RespostaAgente(estado="input-required", pergunta=pergunta, **base)
+            return RespostaAgente(estado="input-required", pergunta=pergunta, pedido=valor if isinstance(valor, dict) else None, **base)
         if estado.get("resultado"):
             uso = estado.get("uso") or {}
             return RespostaAgente(estado="completed", artefato=estado["resultado"], texto=json.dumps(estado["resultado"], ensure_ascii=False)[:2000],
@@ -107,24 +111,29 @@ class TransporteLocal:
 class TransporteA2A:
     nome = "a2a"
 
-    def __init__(self, base_url: Optional[str] = None, timeout: float = 600) -> None:
+    def __init__(self, base_url: Optional[str] = None, timeout: float = 600, url_coordenadores: Optional[str] = None) -> None:
         self.base_url = (base_url or os.getenv("FABRICA_A2A_URL", "http://127.0.0.1:2024")).rstrip("/")
+        # F7.5: os coordenadores rodam num Agent Server próprio (uma run não espera outra do mesmo `langgraph dev`)
+        self.url_coordenadores = (url_coordenadores or os.getenv("FABRICA_A2A_URL_COORDENADORES", "http://127.0.0.1:2026")).rstrip("/")
         self.timeout = timeout
         self._ids: dict[str, str] = {}
 
+    def url(self, agente: str) -> str:
+        return self.url_coordenadores if agente in COORDENADORES else self.base_url
+
     def assistant_id(self, agente: str) -> str:
         if agente not in self._ids:
-            achados = httpx.post(f"{self.base_url}/assistants/search", json={"graph_id": agente, "limit": 5}, timeout=30).raise_for_status().json()
+            achados = httpx.post(f"{self.url(agente)}/assistants/search", json={"graph_id": agente, "limit": 5}, timeout=30).raise_for_status().json()
             if not achados:
                 raise LookupError(f"Nenhum assistant para o grafo {agente!r} em {self.base_url}")
             self._ids[agente] = achados[0]["assistant_id"]
         return self._ids[agente]
 
     def cartao(self, agente: str) -> dict:
-        return httpx.get(f"{self.base_url}/.well-known/agent-card.json", params={"assistant_id": self.assistant_id(agente)}, timeout=30).raise_for_status().json()
+        return httpx.get(f"{self.url(agente)}/.well-known/agent-card.json", params={"assistant_id": self.assistant_id(agente)}, timeout=30).raise_for_status().json()
 
     def _enviar_mensagem(self, agente: str, mensagem: dict, ao_evento: Optional[Callable] = None) -> dict:
-        url = f"{self.base_url}/a2a/{self.assistant_id(agente)}"
+        url = f"{self.url(agente)}/a2a/{self.assistant_id(agente)}"
         if ao_evento is None:
             corpo = {"jsonrpc": "2.0", "id": uuid.uuid4().hex[:12], "method": "message/send", "params": {"message": mensagem}}
             return httpx.post(url, json=corpo, timeout=self.timeout).raise_for_status().json()
@@ -152,10 +161,10 @@ class TransporteA2A:
                 ao_evento({"no": "a2a", "detalhe": f"{tipo}: {(resultado.get('status') or {}).get('state', '')}".rstrip(": ")})
         return {"result": tarefa}
 
-    def _uso(self, context_id: str) -> dict:
+    def _uso(self, context_id: str, agente: str = "") -> dict:
         """Tokens da tarefa, lidos do estado da thread no Agent Server (o contextId do A2A é o thread_id)."""
         try:
-            estado = httpx.get(f"{self.base_url}/threads/{context_id}/state", timeout=30).raise_for_status().json()
+            estado = httpx.get(f"{self.url(agente)}/threads/{context_id}/state", timeout=30).raise_for_status().json()
             return (estado.get("values") or {}).get("uso") or {}
         except (httpx.HTTPError, ValueError):
             return {}  # custo desconhecido não impede a entrega do artefato
@@ -171,7 +180,8 @@ class TransporteA2A:
             valores = [p["data"].get("value") for p in partes if p.get("kind") == "data" and isinstance(p.get("data"), dict) and "value" in p["data"]]
             valor = valores[-1] if valores else {}
             pergunta = valor.get("pergunta") if isinstance(valor, dict) else str(valor)
-            return RespostaAgente(estado="input-required", task_id=tarefa.get("id"), pergunta=pergunta, **base)
+            return RespostaAgente(estado="input-required", task_id=tarefa.get("id"), pergunta=pergunta,
+                                  pedido=valor if isinstance(valor, dict) else None, **base)
         if estado == "completed":
             for parte in reversed(partes):
                 if parte.get("kind") == "text":
@@ -180,7 +190,7 @@ class TransporteA2A:
                     except (TypeError, ValueError):
                         continue
                     if isinstance(artefato, dict):
-                        uso = self._uso(context_id)
+                        uso = self._uso(context_id, agente)
                         return RespostaAgente(estado="completed", task_id=tarefa.get("id"), artefato=artefato, texto=parte["text"][:2000],
                                               tokens=int(uso.get("tokens") or 0), tokens_estimados=bool(uso.get("estimado")), **base)
             return RespostaAgente(estado="failed", task_id=tarefa.get("id"), erro="Tarefa concluída sem artefato JSON.", **base)

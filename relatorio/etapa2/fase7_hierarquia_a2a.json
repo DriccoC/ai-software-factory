@@ -1,0 +1,204 @@
+{
+ "assistant": "a1dd8aa9-85aa-5453-aa88-3d331bac0479",
+ "thread": "01a21f3c-40b6-7082-8264-5d5937950a02",
+ "pausas": [
+  {
+   "pausa": "pergunta_de_especialista",
+   "agente": "requisitos",
+   "celula": "lider_planejamento",
+   "pergunta": "Para qual projeto é esta demanda: Portal, PagaFacil ou AppCampo?",
+   "resposta": "PagaFacil",
+   "segundos_ate_a_pausa": 0.3
+  },
+  {
+   "pausa": "aprovacao_plano",
+   "agente": null,
+   "celula": null,
+   "pergunta": null,
+   "resposta": {
+    "decisao": "aprovar",
+    "responsavel": "demonstração F7.5"
+   },
+   "segundos_ate_a_pausa": 0.3
+  },
+  {
+   "pausa": "autorizacao_entrega",
+   "agente": null,
+   "celula": null,
+   "pergunta": null,
+   "resposta": {
+    "decisao": "rejeitar",
+    "responsavel": "demonstração F7.5",
+    "motivo": "demonstração: nada é publicado"
+   },
+   "segundos_ate_a_pausa": 6.8
+  }
+ ],
+ "status": "entrega_rejeitada",
+ "rotas_tech_lead": [
+  "lider_planejamento",
+  "aprovacao_plano",
+  "lider_engenharia",
+  "documentacao",
+  "avaliador_auditor",
+  "autorizacao_entrega"
+ ],
+ "celulas": [
+  {
+   "celula": "lider_planejamento",
+   "trajetoria": [
+    "requisitos",
+    "arquiteto",
+    "estimador",
+    "concluir"
+   ]
+  },
+  {
+   "celula": "lider_engenharia",
+   "trajetoria": [
+    "gerador",
+    "qualidade",
+    "gerador",
+    "qualidade",
+    "concluir"
+   ]
+  }
+ ],
+ "autoria": {
+  "demanda": "tech_lead",
+  "triagem": "tech_lead",
+  "custos": "avaliador_auditor",
+  "especificacao": "requisitos",
+  "arquitetura": "arquiteto",
+  "estimativa": "estimador",
+  "aprovacoes": "humano",
+  "codigo": "gerador",
+  "pareceres.revisor": "revisor",
+  "pareceres.qa": "qa",
+  "pareceres.seguranca": "seguranca",
+  "consenso": "lider_engenharia",
+  "documentacao": "documentacao",
+  "auditoria": "avaliador_auditor"
+ },
+ "custos": [
+  {
+   "agente": "lider_planejamento",
+   "coordenador": true,
+   "transporte": "a2a",
+   "estado": "input-required",
+   "duracao_s": 0.12
+  },
+  {
+   "agente": "requisitos",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "input-required",
+   "duracao_s": 0.05
+  },
+  {
+   "agente": "requisitos",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 0.05
+  },
+  {
+   "agente": "arquiteto",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 0.05
+  },
+  {
+   "agente": "estimador",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 0.05
+  },
+  {
+   "agente": "lider_planejamento",
+   "coordenador": true,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 0.23
+  },
+  {
+   "agente": "gerador",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 0.33
+  },
+  {
+   "agente": "revisor",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 0.21
+  },
+  {
+   "agente": "qa",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 2.82
+  },
+  {
+   "agente": "seguranca",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 0.4
+  },
+  {
+   "agente": "gerador",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 0.46
+  },
+  {
+   "agente": "revisor",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 1.95
+  },
+  {
+   "agente": "qa",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 1.87
+  },
+  {
+   "agente": "seguranca",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 2.17
+  },
+  {
+   "agente": "lider_engenharia",
+   "coordenador": true,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 6.33
+  },
+  {
+   "agente": "documentacao",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 0.25
+  },
+  {
+   "agente": "avaliador_auditor",
+   "coordenador": null,
+   "transporte": "a2a",
+   "estado": "completed",
+   "duracao_s": 0.13
+  }
+ ]
+}

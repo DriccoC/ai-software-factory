@@ -42,9 +42,9 @@ RESPOSTA_DE_CANCELAMENTO = {
 
 
 class Fabrica:
-    def __init__(self, transporte: Any = None, checkpointer: Any = None) -> None:
+    def __init__(self, transporte: Any = None, checkpointer: Any = None, hierarquico: Optional[bool] = None) -> None:
         self.checkpointer = checkpointer or SqliteSaver(sqlite3.connect(CAMINHO_CHECKPOINTS_FABRICA, check_same_thread=False))
-        self.grafo = construir_supervisor(transporte).compile(checkpointer=self.checkpointer)
+        self.grafo = construir_supervisor(transporte, hierarquico).compile(checkpointer=self.checkpointer)
         self.transporte = getattr(transporte, "nome", None) or os.getenv("FABRICA_TRANSPORTE", "local")
         self._travas: dict[str, threading.Lock] = defaultdict(threading.Lock)
 

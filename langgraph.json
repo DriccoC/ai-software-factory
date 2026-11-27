@@ -18,7 +18,10 @@
     "seguranca": "./fabrica_agentica/agentes/seguranca/agente.py:grafo",
     "documentacao": "./fabrica_agentica/agentes/documentacao/agente.py:grafo",
     "avaliador_auditor": "./fabrica_agentica/agentes/avaliador_auditor/agente.py:grafo",
-    "entrega": "./fabrica_agentica/agentes/entrega/agente.py:grafo"
+    "entrega": "./fabrica_agentica/agentes/entrega/agente.py:grafo",
+    "tech_lead_hierarquico": "./fabrica_agentica/agentes/tech_lead/supervisor.py:grafo_hierarquico",
+    "lider_planejamento": "./fabrica_agentica/agentes/lider_planejamento/agente.py:grafo",
+    "lider_engenharia": "./fabrica_agentica/agentes/lider_engenharia/agente.py:grafo"
   },
   "env": ".env"
 }

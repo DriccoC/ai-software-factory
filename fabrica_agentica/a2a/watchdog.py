@@ -110,6 +110,11 @@ class Watchdog:
 
     # ------------------------------------------------------------------ prazo (p95 móvel)
     def prazo(self, agente: str) -> float:
+        from fabrica_agentica.a2a.transporte import COORDENADORES
+
+        if agente in COORDENADORES:
+            # os membros da célula já têm watchdog próprio: o prazo do coordenador é só a rede de segurança da célula inteira
+            return float(os.getenv("FABRICA_WATCHDOG_PRAZO_COORDENADOR_S", "7200"))
         with self._trava:
             amostras = list(self._duracoes.get(agente, ()))
         if len(amostras) >= AMOSTRAS_MINIMAS:
