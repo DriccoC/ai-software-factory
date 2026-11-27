@@ -48,6 +48,17 @@ def test_gherkin_conta_criterios_validos():
     assert av.passo_gherkin_valido(saida, _exemplo("media-estorno"))["score"] == 0.5
 
 
+
+def test_gherkin_aceita_cenario_escrito_um_passo_por_item():
+    """Caso real (nova-sms na reexecução): 0/20 no avaliador antigo para cenários válidos escritos passo a passo."""
+    passo_a_passo = ["Dado que o usuário tem SMS habilitado", "E um número de celular válido", "Quando a fatura vence em 3 dias",
+                     "Então o sistema envia o lembrete por SMS", "E registra o envio",
+                     "Dado que o usuário não tem celular", "Quando a fatura vence", "Então só o e-mail é enviado"]
+    saida = _multi(historias=[{"titulo": "h", "criterios_aceite": passo_a_passo}])
+    assert av.passo_gherkin_valido(saida, _exemplo("nova-sms"))["score"] == 1.0
+    incompleto = _multi(historias=[{"titulo": "h", "criterios_aceite": ["Dado um cliente", "E uma fatura", "O SMS é enviado"]}])
+    assert av.passo_gherkin_valido(incompleto, _exemplo("nova-sms"))["score"] == 0.0
+
 def test_capacidade_exata_contra_a_ferramenta_do_man06():
     exemplo = _exemplo("capacidade-ferias")  # Portal, sprint 13 sem o Bruno: capacidade 20, saldo 9
     assert av.passo_capacidade_exata(_multi(estimativa={"capacidade_liquida": 20, "saldo_disponivel": 9}), exemplo)["score"] == 1.0

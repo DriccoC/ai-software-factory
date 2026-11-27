@@ -1,0 +1,127 @@
+{
+ "gerado_em": "2026-11-27 15:17",
+ "sistema": "agente_unico",
+ "escopo": "planejamento",
+ "provedor": "ollama",
+ "modelo": "qwen2.5:14b",
+ "rag_backend": "supabase",
+ "ferramentas": "mcp",
+ "experimento_langsmith": "fabrica-agente_unico-planejamento-84fb2b30",
+ "minutos": 17.2,
+ "casos": 21,
+ "erros": 0,
+ "por_granularidade": {
+  "resposta": {
+   "resposta_aderencia_spec": {
+    "media": 0.238,
+    "casos": 21
+   },
+   "resposta_duplicidade": {
+    "media": 0.85,
+    "casos": 20
+   },
+   "resposta_esclarecimento": {
+    "media": 0.286,
+    "casos": 21
+   },
+   "resposta_pr_aberto": {
+    "media": null,
+    "casos": 0
+   },
+   "resposta_testes_passam": {
+    "media": null,
+    "casos": 0
+   }
+  },
+  "passo": {
+   "passo_gherkin_valido": {
+    "media": 0.667,
+    "casos": 3
+   },
+   "passo_capacidade_exata": {
+    "media": 0.714,
+    "casos": 14
+   },
+   "passo_cve_detectada": {
+    "media": 0.5,
+    "casos": 2
+   },
+   "passo_qualidade_adr": {
+    "media": null,
+    "casos": 0
+   }
+  },
+  "trajetoria": {
+   "trajetoria_agentes": {
+    "media": null,
+    "casos": 0
+   },
+   "trajetoria_limite_iteracoes": {
+    "media": null,
+    "casos": 0
+   },
+   "trajetoria_transicoes_sem_perda": {
+    "media": null,
+    "casos": 0
+   }
+  }
+ },
+ "por_categoria": {
+  "ambigua": {
+   "resposta_aderencia_spec": 0.5,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 0.0,
+   "passo_capacidade_exata": 1.0
+  },
+  "capacidade": {
+   "resposta_aderencia_spec": 0.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 0.0,
+   "passo_capacidade_exata": 0.0
+  },
+  "consulta": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_esclarecimento": 1.0
+  },
+  "cve": {
+   "resposta_aderencia_spec": 0.5,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 0.5,
+   "passo_capacidade_exata": 0.5,
+   "passo_cve_detectada": 0.5
+  },
+  "duplicata": {
+   "resposta_aderencia_spec": 0.2,
+   "resposta_duplicidade": 0.4,
+   "resposta_esclarecimento": 0.2,
+   "passo_gherkin_valido": 1.0
+  },
+  "media": {
+   "resposta_aderencia_spec": 0.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 0.0,
+   "passo_capacidade_exata": 0.75
+  },
+  "quase_duplicata": {
+   "resposta_aderencia_spec": 0.5,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 0.5,
+   "passo_gherkin_valido": 1.0,
+   "passo_capacidade_exata": 0.5
+  },
+  "simples": {
+   "resposta_aderencia_spec": 0.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 0.0,
+   "passo_capacidade_exata": 1.0
+  }
+ },
+ "custo": {
+  "tokens_medio": 4048.0,
+  "tokens_total": 84998,
+  "latencia_media_s": 48.5,
+  "latencia_mediana_s": 14.8,
+  "intervencoes_humanas_medias": 0.86
+ }
+}

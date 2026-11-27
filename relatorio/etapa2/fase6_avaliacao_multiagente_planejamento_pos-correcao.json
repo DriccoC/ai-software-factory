@@ -1,0 +1,131 @@
+{
+ "gerado_em": "2026-11-27 18:43",
+ "sistema": "multiagente",
+ "escopo": "planejamento",
+ "provedor": "ollama",
+ "modelo": "qwen2.5:14b",
+ "rag_backend": "supabase",
+ "ferramentas": "mcp",
+ "experimento_langsmith": "fabrica-multiagente-planejamento-pos-correcao-57a3f596",
+ "minutos": 62.2,
+ "casos": 6,
+ "erros": 0,
+ "por_granularidade": {
+  "resposta": {
+   "resposta_aderencia_spec": {
+    "media": 1.0,
+    "casos": 6
+   },
+   "resposta_duplicidade": {
+    "media": 1.0,
+    "casos": 6
+   },
+   "resposta_esclarecimento": {
+    "media": 1.0,
+    "casos": 6
+   },
+   "resposta_pr_aberto": {
+    "media": null,
+    "casos": 0
+   },
+   "resposta_testes_passam": {
+    "media": null,
+    "casos": 0
+   }
+  },
+  "passo": {
+   "passo_gherkin_valido": {
+    "media": 0.5,
+    "casos": 6
+   },
+   "passo_capacidade_exata": {
+    "media": 0.8,
+    "casos": 5
+   },
+   "passo_cve_detectada": {
+    "media": null,
+    "casos": 0
+   },
+   "passo_qualidade_adr": {
+    "media": 1.0,
+    "casos": 5
+   }
+  },
+  "trajetoria": {
+   "trajetoria_agentes": {
+    "media": 0.833,
+    "casos": 6
+   },
+   "trajetoria_limite_iteracoes": {
+    "media": 1.0,
+    "casos": 6
+   },
+   "trajetoria_transicoes_sem_perda": {
+    "media": 0.883,
+    "casos": 6
+   }
+  }
+ },
+ "por_categoria": {
+  "ambigua": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 0.0,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 1.0,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 1.0
+  },
+  "capacidade": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 1.0,
+   "passo_capacidade_exata": 1.0,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 1.0,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 0.8
+  },
+  "media": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 0.5,
+   "passo_capacidade_exata": 1.0,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 1.0,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 1.0
+  },
+  "quase_duplicata": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 0.0,
+   "passo_capacidade_exata": 1.0,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 1.0,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 1.0
+  },
+  "simples": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 1.0,
+   "passo_capacidade_exata": 0.0,
+   "trajetoria_agentes": 0.0,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 0.5
+  }
+ },
+ "custo": {
+  "tokens_medio": 55126.0,
+  "tokens_total": 330757,
+  "latencia_media_s": 614.1,
+  "latencia_mediana_s": 623.7,
+  "intervencoes_humanas_medias": 1.0
+ }
+}

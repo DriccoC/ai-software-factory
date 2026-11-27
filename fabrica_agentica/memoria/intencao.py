@@ -9,8 +9,15 @@ antes de acionar o agente (preenchimento de lacunas / slot filling).
 
 from __future__ import annotations
 
+import re
+import unicodedata
+from typing import Optional
+
 from fabrica_agentica.config import criar_llm
 from fabrica_agentica.esquemas import IntencaoEntidades
+
+# Projetos do backlog, pela forma normalizada (sem acento, espaço ou hífen) -> nome canônico.
+PROJETOS = {"portal": "Portal", "pagafacil": "PagaFacil", "appcampo": "AppCampo"}
 
 DESCRICAO_INTENCOES = """
 - planejar_demanda: pedir para planejar/implementar algo NOVO (funcionalidade, épico, histórias) ou registrar um plano
@@ -41,12 +48,36 @@ def reconhecer(mensagem: str, estado: dict | None = None, ultima_resposta: str =
     if ultima_resposta:
         contexto += f"\nÚltima resposta do assistente (para resolver referências): {ultima_resposta[:1200]}"
     classificador = criar_llm("auxiliar").with_structured_output(IntencaoEntidades, method="json_schema")
-    return classificador.invoke(
+    reconhecido = classificador.invoke(
         "Classifique a intenção da MENSAGEM e extraia as entidades citadas nela ou referidas por ela. Resolva "
         "referências pelo contexto (ex.: 'a biblioteca que você sugeriu' -> o pacote sugerido na última resposta). "
         "Não preencha entidades que a mensagem não cita nem referencia. Intenções:\n"
         f"{DESCRICAO_INTENCOES}\n\n{contexto}\n\nMENSAGEM: {mensagem}"
     )
+    # Erro achado na avaliação da F6 (agente único com o Qwen 14B): o LLM deixava `projeto` vazio em "No Portal, quero...",
+    # e o fluxo perguntava o projeto em 15 de 21 demandas, mesmo depois da resposta. O projeto citado pelo nome na
+    # mensagem não depende do LLM; o que o LLM devolver fora da lista de projetos é descartado.
+    reconhecido.projeto = projeto_canonico(reconhecido.projeto) or projeto_citado(mensagem)
+    return reconhecido
+
+
+def _normalizar(texto: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", " ", sem_acento.lower()).strip()
+
+
+def projeto_canonico(nome: Optional[str]) -> Optional[str]:
+    """Nome canônico de um projeto do backlog ("paga fácil" -> "PagaFacil"); None se não for um deles."""
+    return PROJETOS.get(_normalizar(nome or "").replace(" ", ""))
+
+
+def projeto_citado(mensagem: str) -> Optional[str]:
+    """O projeto citado pelo nome na mensagem, quando é um só."""
+    texto = f" {_normalizar(mensagem)} "
+    compacto = texto.replace(" ", "")
+    citados = {canonico for chave, canonico in PROJETOS.items()
+               if (f" {chave} " in texto if chave == "portal" else chave in compacto)}
+    return citados.pop() if len(citados) == 1 else None
 
 
 def entidades_da_trajetoria(passos: list[dict]) -> dict:

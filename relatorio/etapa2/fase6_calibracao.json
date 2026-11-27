@@ -1,0 +1,112 @@
+{
+ "timeouts": {
+  "regra": "max(60 s, 1,5 x p95)",
+  "amostras": 68,
+  "por_agente": {
+   "arquiteto": {
+    "n": 18,
+    "p50_s": 240.1,
+    "p95_s": 401.2,
+    "max_s": 663.0,
+    "timeout_proposto_s": 602
+   },
+   "avaliador_auditor": {
+    "n": 1,
+    "p50_s": 198.7,
+    "p95_s": 198.7,
+    "max_s": 198.7,
+    "timeout_proposto_s": 298
+   },
+   "documentacao": {
+    "n": 1,
+    "p50_s": 176.3,
+    "p95_s": 176.3,
+    "max_s": 176.3,
+    "timeout_proposto_s": 265
+   },
+   "estimador": {
+    "n": 17,
+    "p50_s": 162.9,
+    "p95_s": 283.7,
+    "max_s": 394.8,
+    "timeout_proposto_s": 426
+   },
+   "gerador": {
+    "n": 3,
+    "p50_s": 335.6,
+    "p95_s": 420.2,
+    "max_s": 429.6,
+    "timeout_proposto_s": 631
+   },
+   "qa": {
+    "n": 3,
+    "p50_s": 494.5,
+    "p95_s": 528.5,
+    "max_s": 532.3,
+    "timeout_proposto_s": 793
+   },
+   "requisitos": {
+    "n": 19,
+    "p50_s": 241.3,
+    "p95_s": 321.2,
+    "max_s": 337.0,
+    "timeout_proposto_s": 482
+   },
+   "revisor": {
+    "n": 3,
+    "p50_s": 338.2,
+    "p95_s": 445.1,
+    "max_s": 457.0,
+    "timeout_proposto_s": 668
+   },
+   "seguranca": {
+    "n": 3,
+    "p50_s": 276.7,
+    "p95_s": 545.1,
+    "max_s": 574.9,
+    "timeout_proposto_s": 818
+   }
+  }
+ },
+ "consenso": {
+  "rodadas": 3,
+  "acuracia": {
+   "qa": {
+    "rodadas": 3,
+    "acertos": 3,
+    "acuracia_suavizada": 0.8
+   },
+   "revisor": {
+    "rodadas": 3,
+    "acertos": 3,
+    "acuracia_suavizada": 0.8
+   },
+   "seguranca": {
+    "rodadas": 3,
+    "acertos": 0,
+    "acuracia_suavizada": 0.2
+   }
+  },
+  "pesos_atuais": {
+   "qa": 0.4,
+   "revisor": 0.35,
+   "seguranca": 0.25
+  },
+  "pesos_so_dos_dados": {
+   "qa": 0.5,
+   "revisor": 0.5,
+   "seguranca": 0.0
+  },
+  "encolhimento_para_os_atuais": 0.67,
+  "pesos_recomendados": {
+   "qa": 0.43,
+   "revisor": 0.4,
+   "seguranca": 0.17
+  }
+ },
+ "fontes": [
+  "execução real 20261126-193906",
+  "fase6_saidas_multiagente_planejamento",
+  "fase6_saidas_multiagente_planejamento_pos-correcao"
+ ]
+}

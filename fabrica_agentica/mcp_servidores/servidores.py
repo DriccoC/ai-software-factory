@@ -12,6 +12,7 @@ humana. Os servidores MCP expõem só leitura: um agente com acesso ao MCP não 
 
 from __future__ import annotations
 
+import os
 import sys
 from typing import Optional
 
@@ -77,8 +78,33 @@ def servidor_github() -> FastMCP:
 SERVIDORES = {"backlog": servidor_backlog, "conhecimento": servidor_conhecimento, "github": servidor_github}
 
 
+def rodar_stdio(mcp: FastMCP) -> None:
+    """Roda o servidor no stdio com o stdout reservado ao JSON-RPC.
+
+    Erro de produção da F6.8: o `print` da auditoria SQL saía no stdout do servidor, que é o canal do protocolo.
+    Na maioria das vezes virava uma linha inválida que o cliente descartava, mas às vezes o texto e a resposta saíam
+    na mesma linha: a resposta se perdia e a ferramenta esperava até o timeout de 180 s, derrubando a demanda. Aqui o
+    descritor 1 passa a apontar para o stderr (print, logs, bibliotecas, extensões em C), e só o protocolo escreve
+    numa cópia do stdout original."""
+    from io import TextIOWrapper
+
+    import anyio
+    from mcp.server.stdio import stdio_server
+
+    sys.stdout.flush()
+    canal = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
+    os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+    saida = anyio.wrap_file(TextIOWrapper(canal, encoding="utf-8"))
+
+    async def principal() -> None:
+        async with stdio_server(stdout=saida) as (leitura, escrita):
+            await mcp._mcp_server.run(leitura, escrita, mcp._mcp_server.create_initialization_options())
+
+    anyio.run(principal)
+
+
 if __name__ == "__main__":
     nome = sys.argv[1] if len(sys.argv) > 1 else ""
     if nome not in SERVIDORES:
         raise SystemExit(f"Use: python -m fabrica_agentica.mcp_servidores.servidores {' | '.join(SERVIDORES)}")
-    SERVIDORES[nome]().run()  # stdio
+    rodar_stdio(SERVIDORES[nome]())

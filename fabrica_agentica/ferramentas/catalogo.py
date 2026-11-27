@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from datetime import date
 from typing import Optional
 
@@ -163,7 +164,8 @@ Traduza a pergunta do usuário para SQL SQLite seguindo exatamente este esquema:
 {sql.DICIONARIO_DADOS}""")
 def consultar_backlog_sql(consulta_sql: str) -> str:
     resultado = sql.executar_consulta(consulta_sql)
-    print(f"[auditoria SQL] {resultado.get('sql')}")
+    # stderr, nunca stdout: dentro do servidor MCP (stdio) o stdout é o canal do JSON-RPC (erro de produção da F6.8)
+    print(f"[auditoria SQL] {resultado.get('sql')}", file=sys.stderr)
     return _json(resultado)
 
 

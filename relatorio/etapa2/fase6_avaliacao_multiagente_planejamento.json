@@ -1,0 +1,173 @@
+{
+ "gerado_em": "2026-11-27 15:00",
+ "sistema": "multiagente",
+ "escopo": "planejamento",
+ "provedor": "ollama",
+ "modelo": "qwen2.5:14b",
+ "rag_backend": "supabase",
+ "ferramentas": "mcp",
+ "experimento_langsmith": "fabrica-multiagente-planejamento-1055fd22",
+ "minutos": 188.1,
+ "casos": 21,
+ "erros": 2,
+ "por_granularidade": {
+  "resposta": {
+   "resposta_aderencia_spec": {
+    "media": 0.857,
+    "casos": 21
+   },
+   "resposta_duplicidade": {
+    "media": 0.9,
+    "casos": 20
+   },
+   "resposta_esclarecimento": {
+    "media": 0.905,
+    "casos": 21
+   },
+   "resposta_pr_aberto": {
+    "media": null,
+    "casos": 0
+   },
+   "resposta_testes_passam": {
+    "media": null,
+    "casos": 0
+   }
+  },
+  "passo": {
+   "passo_gherkin_valido": {
+    "media": 0.833,
+    "casos": 12
+   },
+   "passo_capacidade_exata": {
+    "media": 0.5,
+    "casos": 14
+   },
+   "passo_cve_detectada": {
+    "media": 0.5,
+    "casos": 2
+   },
+   "passo_qualidade_adr": {
+    "media": 1.0,
+    "casos": 12
+   }
+  },
+  "trajetoria": {
+   "trajetoria_agentes": {
+    "media": 0.714,
+    "casos": 21
+   },
+   "trajetoria_limite_iteracoes": {
+    "media": 1.0,
+    "casos": 21
+   },
+   "trajetoria_transicoes_sem_perda": {
+    "media": 0.929,
+    "casos": 12
+   }
+  }
+ },
+ "por_categoria": {
+  "ambigua": {
+   "resposta_aderencia_spec": 0.5,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 0.0,
+   "passo_gherkin_valido": 1.0,
+   "passo_capacidade_exata": 1.0,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 0.5,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 1.0
+  },
+  "capacidade": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 1.0,
+   "passo_capacidade_exata": 0.0,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 1.0,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 1.0
+  },
+  "consulta": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "trajetoria_agentes": 1.0,
+   "trajetoria_limite_iteracoes": 1.0
+  },
+  "cve": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 1.0,
+   "passo_capacidade_exata": 0.5,
+   "passo_cve_detectada": 0.5,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 0.5,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 1.0
+  },
+  "duplicata": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_duplicidade": 0.6,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 1.0,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 0.8,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 0.8
+  },
+  "media": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 0.75,
+   "passo_capacidade_exata": 0.5,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 0.75,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 0.938
+  },
+  "quase_duplicata": {
+   "resposta_aderencia_spec": 1.0,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 1.0,
+   "passo_capacidade_exata": 0.0,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 0.5,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 1.0
+  },
+  "simples": {
+   "resposta_aderencia_spec": 0.5,
+   "resposta_duplicidade": 1.0,
+   "resposta_esclarecimento": 1.0,
+   "passo_gherkin_valido": 0.667,
+   "passo_capacidade_exata": 0.75,
+   "passo_qualidade_adr": 1.0,
+   "trajetoria_agentes": 0.75,
+   "trajetoria_limite_iteracoes": 1.0,
+   "trajetoria_transicoes_sem_perda": 0.867
+  }
+ },
+ "custo": {
+  "tokens_medio": 57940.0,
+  "tokens_total": 1100858,
+  "latencia_media_s": 536.3,
+  "latencia_mediana_s": 653.5,
+  "intervencoes_humanas_medias": 0.63
+ },
+ "fila_anotacao": {
+  "fila": "fabrica-revisao-humana",
+  "id": "4c05186e-13ed-4cd2-82e5-abd98f8a25f2",
+  "experimento": "fabrica-multiagente-planejamento-1055fd22",
+  "casos": [
+   "dup-pix-portal",
+   "nova-sms",
+   "simples-vencimento",
+   "media-estorno",
+   "capacidade-ferias"
+  ]
+ }
+}

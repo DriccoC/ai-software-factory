@@ -1,0 +1,670 @@
+{
+ "metricas": {
+  "multiagente": {
+   "casos": 21,
+   "duplicidade_evitada": 3,
+   "duplicatas": 5,
+   "falso_positivo_duplicidade": 0,
+   "nao_duplicatas": 15,
+   "aderencia_spec": 0.952,
+   "esclarecimento_correto": 0.952,
+   "gherkin_valido": 1.0,
+   "gherkin_n": 14,
+   "capacidade_exata": 0.786,
+   "capacidade_n": 14,
+   "cve_apontada": 1,
+   "cve_casos": 2,
+   "qualidade_adr": 1.0,
+   "adr_n": 13,
+   "trajetoria_esperada": 0.81,
+   "transicoes_sem_perda": 0.907,
+   "tokens_medio": 50303,
+   "tokens_mediana": 49002,
+   "latencia_mediana_s": 653.5,
+   "latencia_p95_s": 946.1,
+   "perguntas_ao_humano": 0,
+   "portoes_de_aprovacao": 14,
+   "demandas_que_cairam": 1,
+   "planos_completos": 13,
+   "arquivos": [
+    "fase6_saidas_multiagente_planejamento.jsonl",
+    "fase6_saidas_multiagente_planejamento_pos-correcao.jsonl"
+   ],
+   "notas_reavaliadas": {
+    "nova-sms": {
+     "passo_gherkin_valido": [
+      0.0,
+      1.0
+     ]
+    },
+    "simples-listar-pagador": {
+     "passo_gherkin_valido": [
+      0.0,
+      1.0
+     ]
+    },
+    "media-tentativas": {
+     "passo_gherkin_valido": [
+      0.0,
+      1.0
+     ]
+    },
+    "media-appcampo-fotos": {
+     "passo_gherkin_valido": [
+      0.0,
+      1.0
+     ]
+    },
+    "ambigua-sem-projeto": {
+     "passo_gherkin_valido": [
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "agente_unico": {
+   "casos": 21,
+   "duplicidade_evitada": 3,
+   "duplicatas": 5,
+   "falso_positivo_duplicidade": 0,
+   "nao_duplicatas": 15,
+   "aderencia_spec": 0.905,
+   "esclarecimento_correto": 0.952,
+   "gherkin_valido": 1.0,
+   "gherkin_n": 14,
+   "capacidade_exata": 0.857,
+   "capacidade_n": 14,
+   "cve_apontada": 2,
+   "cve_casos": 2,
+   "qualidade_adr": null,
+   "adr_n": 0,
+   "trajetoria_esperada": null,
+   "transicoes_sem_perda": null,
+   "tokens_medio": 18126,
+   "tokens_mediana": 14540,
+   "latencia_mediana_s": 184.7,
+   "latencia_p95_s": 276.6,
+   "perguntas_ao_humano": 1,
+   "portoes_de_aprovacao": 1,
+   "demandas_que_cairam": 0,
+   "planos_completos": 12,
+   "arquivos": [
+    "fase6_saidas_agente_unico_planejamento_pos-correcao.jsonl"
+   ],
+   "notas_reavaliadas": {
+    "ambigua-sem-projeto": {
+     "passo_gherkin_valido": [
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "agente_unico_antes": {
+   "casos": 21,
+   "duplicidade_evitada": 0,
+   "duplicatas": 5,
+   "falso_positivo_duplicidade": 0,
+   "nao_duplicatas": 15,
+   "aderencia_spec": 0.238,
+   "esclarecimento_correto": 0.286,
+   "gherkin_valido": 1.0,
+   "gherkin_n": 3,
+   "capacidade_exata": 0.714,
+   "capacidade_n": 14,
+   "cve_apontada": 1,
+   "cve_casos": 2,
+   "qualidade_adr": null,
+   "adr_n": 0,
+   "trajetoria_esperada": null,
+   "transicoes_sem_perda": null,
+   "tokens_medio": 4048,
+   "tokens_mediana": 842,
+   "latencia_mediana_s": 14.8,
+   "latencia_p95_s": 173.6,
+   "perguntas_ao_humano": 17,
+   "portoes_de_aprovacao": 1,
+   "demandas_que_cairam": 0,
+   "planos_completos": 2,
+   "arquivos": [
+    "fase6_saidas_agente_unico_planejamento.jsonl"
+   ],
+   "notas_reavaliadas": {
+    "ambigua-sem-projeto": {
+     "passo_gherkin_valido": [
+      0.0,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "por_caso": [
+  {
+   "caso_id": "dup-pix-portal",
+   "categoria": "duplicata",
+   "multiagente": {
+    "status": "duplicada",
+    "duracao_s": 15.4,
+    "tokens": 1254,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 155.6,
+    "tokens": 14540,
+    "aderencia": 1.0,
+    "duplicidade": 0.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 5.4,
+    "tokens": 778,
+    "aderencia": 0.0,
+    "duplicidade": 0.5
+   }
+  },
+  {
+   "caso_id": "dup-idempotencia",
+   "categoria": "duplicata",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 693.1,
+    "tokens": 88424,
+    "aderencia": 1.0,
+    "duplicidade": 0.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 326.4,
+    "tokens": 20647,
+    "aderencia": 1.0,
+    "duplicidade": 0.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 13.1,
+    "tokens": 872,
+    "aderencia": 0.0,
+    "duplicidade": 0.5
+   }
+  },
+  {
+   "caso_id": "dup-login-google",
+   "categoria": "duplicata",
+   "multiagente": {
+    "status": "duplicada",
+    "duracao_s": 77.1,
+    "tokens": 2450,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 95.6,
+    "tokens": 6554,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 12.1,
+    "tokens": 777,
+    "aderencia": 0.0,
+    "duplicidade": 0.5
+   }
+  },
+  {
+   "caso_id": "dup-lgpd",
+   "categoria": "duplicata",
+   "multiagente": {
+    "status": "duplicada",
+    "duracao_s": 38.8,
+    "tokens": 1223,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 86.6,
+    "tokens": 7259,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 11.4,
+    "tokens": 781,
+    "aderencia": 0.0,
+    "duplicidade": 0.5
+   }
+  },
+  {
+   "caso_id": "dup-mfa-app",
+   "categoria": "duplicata",
+   "multiagente": {
+    "status": "aguardando_aprovacao_registro",
+    "duracao_s": 323.2,
+    "tokens": 26665,
+    "aderencia": 1.0,
+    "duplicidade": 0.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 31.8,
+    "tokens": 3541,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 173.6,
+    "tokens": 17661,
+    "aderencia": 1.0,
+    "duplicidade": 0.0
+   }
+  },
+  {
+   "caso_id": "nova-sms",
+   "categoria": "quase_duplicata",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 555.7,
+    "tokens": 71982,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 224.4,
+    "tokens": 15566,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 21.1,
+    "tokens": 785,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "nova-relatorio-semanal",
+   "categoria": "quase_duplicata",
+   "multiagente": {
+    "status": "consulta",
+    "duracao_s": 278.3,
+    "tokens": 9908,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 276.6,
+    "tokens": 23553,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "aguardando_aprovacao_registro",
+    "duracao_s": 242.5,
+    "tokens": 15612,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "simples-vencimento",
+   "categoria": "simples",
+   "multiagente": {
+    "status": "falhou",
+    "duracao_s": 431.5,
+    "tokens": 23174,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 199.5,
+    "tokens": 14182,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 21.2,
+    "tokens": 843,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "simples-listar-pagador",
+   "categoria": "simples",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 1186.8,
+    "tokens": 107508,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 220.6,
+    "tokens": 18445,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 13.1,
+    "tokens": 802,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "simples-cancelar-existente",
+   "categoria": "simples",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 811.8,
+    "tokens": 90249,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 176.5,
+    "tokens": 13784,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 14.9,
+    "tokens": 842,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "simples-appcampo-assinatura",
+   "categoria": "simples",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 653.5,
+    "tokens": 48182,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 205.3,
+    "tokens": 19559,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 13.4,
+    "tokens": 803,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "media-estorno",
+   "categoria": "media",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 946.1,
+    "tokens": 88508,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 184.7,
+    "tokens": 26033,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 13.9,
+    "tokens": 863,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "media-tentativas",
+   "categoria": "media",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 760.5,
+    "tokens": 51143,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 184.2,
+    "tokens": 19010,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 13.3,
+    "tokens": 793,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "media-portal-historico",
+   "categoria": "media",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 733.6,
+    "tokens": 87672,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 88.3,
+    "tokens": 6506,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 14.2,
+    "tokens": 799,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "media-appcampo-fotos",
+   "categoria": "media",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 798.5,
+    "tokens": 85029,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "aguardando_aprovacao_registro",
+    "duracao_s": 189.5,
+    "tokens": 12339,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 14.8,
+    "tokens": 878,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "capacidade-ferias",
+   "categoria": "capacidade",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 511.4,
+    "tokens": 49002,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 121.4,
+    "tokens": 9957,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 12.9,
+    "tokens": 800,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "cve-pyjwt",
+   "categoria": "cve",
+   "multiagente": {
+    "status": "consulta",
+    "duracao_s": 104.6,
+    "tokens": 10768,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 118.4,
+    "tokens": 13035,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 126.3,
+    "tokens": 14256,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "cve-jose",
+   "categoria": "cve",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 698.8,
+    "tokens": 68271,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 257.5,
+    "tokens": 66316,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 17.0,
+    "tokens": 889,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "ambigua-sem-projeto",
+   "categoria": "ambigua",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 691.7,
+    "tokens": 47784,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 202.1,
+    "tokens": 15372,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 171.7,
+    "tokens": 15372,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "ambigua-relatorio",
+   "categoria": "ambigua",
+   "multiagente": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 657.7,
+    "tokens": 93924,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 230.9,
+    "tokens": 45988,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 23.2,
+    "tokens": 837,
+    "aderencia": 0.0,
+    "duplicidade": 1.0
+   }
+  },
+  {
+   "caso_id": "consulta-saldo",
+   "categoria": "consulta",
+   "multiagente": {
+    "status": "consulta",
+    "duracao_s": 66.4,
+    "tokens": 3235,
+    "aderencia": 1.0,
+    "duplicidade": null
+   },
+   "agente_unico": {
+    "status": "respondida",
+    "duracao_s": 64.7,
+    "tokens": 8462,
+    "aderencia": 1.0,
+    "duplicidade": null
+   },
+   "agente_unico_antes": {
+    "status": "respondida",
+    "duracao_s": 68.5,
+    "tokens": 8955,
+    "aderencia": 1.0,
+    "duplicidade": null
+   }
+  }
+ ]
+}

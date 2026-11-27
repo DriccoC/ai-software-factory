@@ -415,6 +415,8 @@ Objetivo do plano: montar o dataset de casos, ativar o Avaliador e comparar com 
 
 **Aceite:** relatório comparativo com as métricas definidas e um erro real diagnosticado e corrigido.
 
+**Resultado:** [fase6-avaliacao-producao.md](fase6-avaliacao-producao.md).
+
 ### Fase 7: Redesenho pattern-first (11/12 a 12/12)
 
 - F7.1 Auditoria escrita que nomeia o padrão de cada mecanismo de coordenação:
@@ -540,9 +542,9 @@ ai-software-factory/
 
 | # | Pendência | Responsável | Quando |
 |---|---|---|---|
-| 1 | Ampliar o token do GitHub do sandbox: hoje só tem Issues, e vai precisar de **Contents** (leitura e escrita) e **Pull requests** (leitura e escrita). Só no repositório `fabrica-agentica-sandbox`. Enquanto isso, a Entrega roda em modo simulado (push no espelho local, PR em `logs/prs_simulados.json`) | Adriano (credenciais) | para o PR real (`GITHUB_ESCRITA_REAL=1`) |
-| 2 | Instalar o Supabase CLI (`brew install supabase/tap/supabase`) | Claude, com autorização | F6 |
-| 3 | Confirmar a chave do LangSmith no `.env` e criar o projeto `ai-software-factory` | Adriano e Claude | F1 |
+| 1 | ~~Ampliar o token do GitHub do sandbox para **Contents** e **Pull requests** (leitura e escrita)~~ **Resolvido em 27/11:** token ampliado e conferido sem escrever (`ls-remote`, `push --dry-run`, POST de PR recusado com 422). O PR real exige `GITHUB_ESCRITA_REAL=1`; o padrão segue 0 (PR simulado) | Adriano (credenciais) | para o PR real (`GITHUB_ESCRITA_REAL=1`) |
+| 2 | ~~Instalar o Supabase CLI~~ **Resolvido em 27/11:** CLI 3.4 instalado e Supabase local no ar com PGVector (ver [fase 6](fase6-avaliacao-producao.md#f62-supabase-com-pgvector)) | Claude, com autorização | F6 |
+| 3 | ~~Confirmar a chave do LangSmith no `.env` e criar o projeto `ai-software-factory`~~ **Resolvido:** chave válida e traces no projeto `ai-software-factory` (ver [fase 6](fase6-avaliacao-producao.md#f63-langsmith-em-todo-o-sistema)) | Adriano e Claude | F1 |
 | 4 | Semear o repositório sandbox com o serviço PagaFacil (F2.6) | Claude, com autorização para o push | F2 |
 | 5 | Atualizar README, manual e referências para a etapa 2 | Claude, por instrução do Adriano | F8 |
 

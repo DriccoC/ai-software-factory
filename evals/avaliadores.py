@@ -129,6 +129,22 @@ def resposta_testes_passam(run: Any, example: Any) -> dict:
 
 # ------------------------------------------------------------------------------------------- passo
 GHERKIN = re.compile(r"^\s*dado\b.+\bquando\b.+\bentao\b", re.IGNORECASE | re.DOTALL)
+CONTINUACAO = re.compile(r"^(e|mas|quando|entao)\b")
+
+
+def cenarios_gherkin(criterios: list) -> list[str]:
+    """Junta num cenário os passos escritos em itens separados ("Dado...", "E...", "Quando...", "Então...").
+
+    Correção do próprio avaliador, achada na avaliação da F6: o Requisitos às vezes escreve um cenário por linha de passo,
+    e o avaliador antigo exigia Dado, Quando e Então no mesmo item, dando 0 a cenários válidos."""
+    cenarios: list[str] = []
+    for criterio in criterios:
+        texto = _normal(criterio).strip()
+        if cenarios and CONTINUACAO.match(texto) and cenarios[-1].startswith("dado"):
+            cenarios[-1] += " " + texto
+        else:
+            cenarios.append(texto)
+    return cenarios
 
 
 def passo_gherkin_valido(run: Any, example: Any) -> dict:
@@ -138,8 +154,9 @@ def passo_gherkin_valido(run: Any, example: Any) -> dict:
         return _resultado("passo_gherkin_valido", None, "sem histórias (duplicata, consulta ou plano ausente)")
     if not criterios:
         return _resultado("passo_gherkin_valido", 0.0, "histórias sem critérios de aceite")
-    validos = [c for c in criterios if GHERKIN.search(_normal(c))]
-    return _resultado("passo_gherkin_valido", len(validos) / len(criterios), f"{len(validos)}/{len(criterios)} critérios em Dado/Quando/Então")
+    cenarios = cenarios_gherkin(criterios)
+    validos = [c for c in cenarios if GHERKIN.search(c)]
+    return _resultado("passo_gherkin_valido", len(validos) / len(cenarios), f"{len(validos)}/{len(cenarios)} cenários em Dado/Quando/Então")
 
 
 @lru_cache(maxsize=16)
