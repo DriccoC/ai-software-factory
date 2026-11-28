@@ -21,14 +21,15 @@ st.set_page_config(page_title="AI Software Factory", page_icon="🏭", layout="w
 
 ICONES = {"Tech Lead": "🧑‍💼", "Triagem": "🔎", "Agent Router": "🧭", "Pessoa": "🙋", "Requisitos": "📋", "Arquiteto": "📐",
           "Estimador": "📊", "Gerador de Código": "⌨️", "Revisor de Código": "🔍", "QA / Testes": "🧪", "Segurança": "🛡️",
-          "Documentação": "📝", "Consenso": "⚖️"}
+          "Documentação": "📝", "Consenso": "⚖️", "Avaliador / Auditor": "🧾", "Entrega": "🚚", "Líder de Planejamento": "🗂️",
+          "Líder de Engenharia": "🛠️", "Watchdog": "⏱️"}
 
 
-def nova_fabrica(transporte: str, url: str):
+def nova_fabrica(transporte: str, url: str, hierarquica: bool = False):
     from fabrica_agentica.a2a.transporte import TransporteA2A, TransporteLocal
     from fabrica_agentica.agentes.tech_lead.fabrica import Fabrica
 
-    return Fabrica(transporte=TransporteA2A(url) if transporte == "a2a" else TransporteLocal())
+    return Fabrica(transporte=TransporteA2A(url) if transporte == "a2a" else TransporteLocal(), hierarquico=hierarquica)
 
 
 with st.sidebar:
@@ -37,9 +38,12 @@ with st.sidebar:
     transporte = st.radio("Transporte até os especialistas", ["local", "a2a"],
                           format_func={"local": "Subgrafos neste processo", "a2a": "A2A (Agent Server)"}.get)
     url = st.text_input("URL do Agent Server dos especialistas", "http://127.0.0.1:2024", disabled=transporte != "a2a")
-    if st.button("Nova conversa") or "fabrica" not in st.session_state or st.session_state.get("config_fabrica") != (transporte, url):
-        st.session_state.fabrica = nova_fabrica(transporte, url)
-        st.session_state.config_fabrica = (transporte, url)
+    arquitetura = st.radio("Arquitetura", ["v1", "v2"], format_func={
+        "v1": "Versão 1: Tech Lead supervisiona os 10 especialistas", "v2": "Versão 2: hierárquica, com líderes de célula (AgentTool)"}.get)
+    config = (transporte, url, arquitetura)
+    if st.button("Nova conversa") or "fabrica" not in st.session_state or st.session_state.get("config_fabrica") != config:
+        st.session_state.fabrica = nova_fabrica(transporte, url, hierarquica=arquitetura == "v2")
+        st.session_state.config_fabrica = config
         st.session_state.thread = f"ui-{uuid.uuid4().hex[:8]}"
         st.session_state.historico = []
         st.session_state.pendente = None

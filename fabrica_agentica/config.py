@@ -26,7 +26,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 load_dotenv(RAIZ / ".env")
 
 DADOS = RAIZ / "dados"
-CAMINHO_BANCO = DADOS / "backlog.db"
+CAMINHO_BANCO = Path(os.getenv("FABRICA_BACKLOG") or DADOS / "backlog.db")  # FABRICA_BACKLOG: uma cópia, para demonstrar sem sujar o backlog-semente
 CAMINHO_MANUAL = DADOS / "manual"
 CAMINHO_INDICE = DADOS / "indice_faiss"
 CAMINHO_MEMORIA = DADOS / "memoria.db"

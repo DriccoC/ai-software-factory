@@ -1,6 +1,8 @@
-# Manual do usuário — Tech Lead Agêntico
+# Manual do usuário — Tech Lead Agêntico e AI Software Factory
 
-Este manual explica como usar o **Tech Lead Agêntico** pela interface web: o que faz cada botão, campo e painel, e **o que acontece por dentro, passo a passo**, desde o clique em enviar até a resposta final e o registro no backlog.
+Este manual tem duas partes. A **parte 1** (seções 1 a 10) explica o chat do **Tech Lead Agêntico**, o agente único
+da etapa 1, que continua sendo a página inicial e o caminho de consulta da fábrica. A **parte 2** (seções 11 a 16)
+explica a página **Fábrica multiagente** da etapa 2. A parte 1 mostra como usar o Tech Lead Agêntico pela interface web: o que faz cada botão, campo e painel, e **o que acontece por dentro, passo a passo**, desde o clique em enviar até a resposta final e o registro no backlog.
 
 > **Em uma frase:** o Tech Lead Agêntico é um líder técnico virtual da NovaForja Software (empresa fictícia). Você descreve uma demanda em português comum e ele consulta a equipe, as regras da empresa, as bibliotecas e o GitHub; monta um plano de trabalho; confere a própria resposta; e só grava algo depois da sua aprovação.
 
@@ -18,6 +20,15 @@ Este manual explica como usar o **Tech Lead Agêntico** pela interface web: o qu
 8. [Boas práticas](#8-boas-práticas)
 9. [Solução de problemas](#9-solução-de-problemas)
 10. [Onde ficam os dados gravados](#10-onde-ficam-os-dados-gravados)
+
+Parte 2 — Fábrica multiagente (etapa 2)
+
+11. [Como abrir a página da fábrica](#11-como-abrir-a-página-da-fábrica)
+12. [Barra lateral da fábrica](#12-barra-lateral-da-fábrica)
+13. [A conversa e o acompanhamento em tempo real](#13-a-conversa-e-o-acompanhamento-em-tempo-real)
+14. [As decisões que a fábrica pede a você](#14-as-decisões-que-a-fábrica-pede-a-você)
+15. [O que acontece com uma demanda, passo a passo](#15-o-que-acontece-com-uma-demanda-passo-a-passo)
+16. [Onde ficam os dados da fábrica](#16-onde-ficam-os-dados-da-fábrica)
 
 ---
 
@@ -97,18 +108,15 @@ Em telas estreitas a barra lateral pode vir recolhida: clique em **»** no canto
 
 | Tipo | Opções |
 |---|---|
-| Botões de opção (*radio*) | **AgentExecutor + RunnableWithMessageHistory** (padrão) · **LangGraph (create_agent + HITL)** |
+| Botões de opção (*radio*) | **StateGraph explícito (etapa 2)** (padrão) · **AgentExecutor + RunnableWithMessageHistory** · **LangGraph (create_agent + HITL)** |
 
-**Para que serve:** escolhe a "engrenagem" que conduz o raciocínio. As ferramentas, a memória de longo prazo, a verificação e o modelo Claude são **os mesmos** nas duas opções.
+**Para que serve:** escolhe a "engrenagem" que conduz o raciocínio. As ferramentas, a memória de longo prazo, a verificação e o modelo são **os mesmos** nas três opções.
 
-| | AgentExecutor (padrão) | LangGraph |
-|---|---|---|
-| O que é | Forma clássica do LangChain, exigida pela rubrica da disciplina | Forma moderna, base da próxima disciplina (multiagente) |
-| Histórico da conversa | `dados/historico_conversas.db` | `dados/checkpoints.db` (o estado completo do grafo a cada passo) |
-| Aprovação humana | O agente **propõe** o registro; a gravação é um código separado, acionado pelo botão | O grafo **pausa** antes de executar a gravação e só continua depois do botão |
-| Caixa de aprovação | Legível: projeto, sprint, pontos, histórias | Técnica: o pedido de ferramenta em JSON |
-
-**Recomendação:** use o **AgentExecutor** no dia a dia. Use o LangGraph para demonstrar a pausa nativa de aprovação.
+| | StateGraph explícito (padrão) | AgentExecutor | LangGraph (create_agent) |
+|---|---|---|---|
+| O que é | O Tech Lead reescrito como grafo de estado na etapa 2 (notebook 06): nós, arestas condicionais, `ToolNode` e `tools_condition` | Forma clássica do LangChain, exigida pela rubrica da etapa 1 | O agente pronto do LangChain sobre o LangGraph |
+| Histórico da conversa | `dados/checkpoints_tech_lead.db`, com filtering, trimming e merging | `dados/historico_conversas.db` | `dados/checkpoints.db` |
+| Aprovação humana | O grafo **pausa** no portão antes de gravar (aprovar, editar ou rejeitar) | O agente **propõe** o registro; a gravação é acionada pelo botão | O grafo **pausa** antes de executar a gravação |
 
 **Atenção:** trocar o motor **inicia uma sessão nova**.
 
@@ -607,3 +615,102 @@ A gravação está em um código separado, **ao qual o modelo não tem acesso**:
 Para restaurar o backlog original da empresa fictícia: `python scripts/criar_banco.py`.
 
 Para a descrição de todos os arquivos do projeto, consulte o [estrutura_projeto.md](estrutura_projeto.md).
+
+---
+
+# Parte 2 — Fábrica multiagente (etapa 2)
+
+## 11. Como abrir a página da fábrica
+
+1. No terminal, na pasta do projeto: `.venv/bin/streamlit run app.py`.
+2. O navegador abre o chat do Tech Lead (parte 1). No **menu lateral**, clique em **Fabrica multiagente**.
+3. Sem chave de API, a fábrica roda em **modo demonstração** (modelo roteirizado, sem custo). Com
+   `LLM_PROVIDER=anthropic` ou `LLM_PROVIDER=ollama` no `.env`, roda com o modelo real.
+
+Na página, você descreve uma **demanda de software** ("quero um endpoint para estornar pagamentos no PagaFacil") e
+acompanha os agentes trabalhando. A fábrica para duas vezes para você decidir: antes de escrever código (H1) e antes de
+publicar qualquer coisa (H2).
+
+## 12. Barra lateral da fábrica
+
+| Controle | Tipo | Para que serve |
+|---|---|---|
+| **Transporte até os especialistas** | botões de opção | **Subgrafos neste processo** (padrão): os especialistas rodam dentro do Streamlit. **A2A (Agent Server)**: o Tech Lead conversa com os especialistas pelo protocolo A2A, num Agent Server separado |
+| **URL do Agent Server dos especialistas** | campo de texto | Só com A2A. Padrão `http://127.0.0.1:2024`. Para subir um servidor sem chaves: `.venv/bin/python scripts/servidor_demonstracao.py` |
+| **Arquitetura** | botões de opção | **Versão 1**: o Tech Lead supervisiona os 10 especialistas diretamente. **Versão 2**: hierárquica, com o Líder de Planejamento e o Líder de Engenharia chamados por `AgentTool` (o laço de qualidade acontece dentro da célula de Engenharia) |
+| **Nova conversa** | botão | Começa uma conversa nova (nova `thread_id`). Trocar transporte ou arquitetura também começa uma conversa nova |
+| Rodapé | texto | A conversa atual e o provedor de LLM em uso |
+
+## 13. A conversa e o acompanhamento em tempo real
+
+- **Campo de mensagem** (embaixo): descreva a demanda ou faça uma consulta. Ele fica **desabilitado enquanto há uma
+  decisão sua pendente**: a fábrica não deixa um texto solto virar aprovação (double-texting).
+- **Caixa de progresso** ("A fábrica está trabalhando..."): cada linha aparece **enquanto acontece**:
+  - linhas do supervisor, com ícone: 🔎 triagem, 🧭 decisão do roteador (com a justificativa: quem estava elegível e
+    quem esperou), resultado de cada especialista (tempo, transporte, e para o portão de qualidade o voto e a
+    confiança), ⚖️ consenso (decisão, placar e portões objetivos);
+  - linhas recuadas (↳) com os passos internos de cada especialista: ferramenta chamada, artefato pronto e, se o
+    watchdog agir, "tentativa 2/4 depois de falha de repetição (mutação do prompt)".
+- **"Passos (N)"**: depois que a etapa termina, a caixa recolhe; clique para rever todos os passos.
+- **🧭 Rotas do Agent Router** (painel embaixo): cada decisão de rota, com skill, elegíveis e justificativa.
+- **🗂️ Quadro (Blackboard)** (painel embaixo): a memória compartilhada da demanda, em JSON (especificação, ADR,
+  estimativa, código, pareceres, consenso, auditoria, aprovações, custos), e a lista de escritas "autor → seção".
+
+## 14. As decisões que a fábrica pede a você
+
+Quando a fábrica pausa, um quadro com borda aparece acima do campo de mensagem. Cada tipo de pausa tem o próprio
+formulário:
+
+| Pausa | O que você vê | Opções | Observações |
+|---|---|---|---|
+| **H1 · Aprovação do plano** | épico, projeto, tabela de histórias e pontos, título do ADR, estimativa e alocação sugerida | aprovar, editar, rejeitar | No campo "Observações ou edições", o que você escrever **prevalece** sobre a especificação (ex.: "estorno só até 90 dias"). Rejeitar encerra sem gerar código |
+| **H2 · Autorização da entrega** | as ações que serão executadas (branch, PR, backlog), a auditoria de fidelidade (fiel ou não, instruções descumpridas ou sem evidência), o consenso e o PR | autorizar, rejeitar | Rejeitar exige motivo. Se a auditoria **não** for fiel, autorizar exige justificativa; sem ela, vale como rejeição |
+| **Orçamento** | gasto em tokens e tempo, o limite e o gasto por agente | ampliar, encerrar | Nenhum agente amplia o próprio orçamento |
+| **Escalonamento** | o motivo (consenso indeciso ou limite de 3 iterações) e os achados bloqueantes | aceitar, mais uma iteração, encerrar | |
+| **Falha de agente** | o agente que falhou mesmo com as novas tentativas do watchdog e a tabela das tentativas | tentar de novo, encerrar | A nova rodada continua de onde parou |
+| **Pergunta de especialista** | a pergunta (ex.: "Para qual projeto é esta demanda?") | texto livre | A resposta volta ao especialista que perguntou, na mesma tarefa |
+| **Registro no backlog** | o pedido de gravação em JSON (caminho de consulta) | aprovar, rejeitar | |
+
+Uma resposta fora das opções **rejeita**. Enviar "cancelar" no campo de mensagem também encerra a pendência.
+
+## 15. O que acontece com uma demanda, passo a passo
+
+1. **Agent Router (entrada).** Um modelo extrai a intenção como ação e recurso ("implementar funcionalidade",
+   "consultar sprint"...). O grafo de capacidades, montado a partir dos Agent Cards, diz quem atende: demanda vai para a
+   fábrica; consulta vai para o Tech Lead da parte 1; um par sem dono é recusado.
+2. **Triagem.** O Tech Lead procura a demanda no backlog (por palavra, no projeto citado), nas issues do GitHub e na
+   memória de longo prazo. Se já existe, a fábrica para e cita o chamado.
+3. **Planejamento.** O controlador do quadro chama Requisitos (épico, histórias com Gherkin, normas), Arquiteto (ADR
+   no formato do MAN-07, com conferência de vulnerabilidades na base OSV) e Estimador (capacidade pela fórmula do
+   MAN-06, conferida contra a ferramenta). Se faltar o projeto, o Requisitos pergunta.
+4. **H1.** Você aprova, edita ou rejeita o plano.
+5. **Código.** O Gerador implementa numa branch de trabalho do sandbox e faz o commit local.
+6. **Qualidade em paralelo.** Revisor (com ruff), QA (testes num container sem rede) e Segurança (bandit, segredos,
+   dependências) julgam o mesmo commit. O consenso aplica primeiro os portões objetivos (lint, teste falhando, veto) e
+   depois a votação ponderada (QA 0,40, Revisor 0,35, Segurança 0,25). "Ajustar" devolve ao Gerador com os achados, até
+   3 vezes; "indeciso" pergunta a você.
+7. **Documentação e auditoria.** A Documentação escreve README, CHANGELOG e o texto do PR. O Auditor confere cada
+   instrução original (da demanda, do manual e das suas observações do H1) e o processo (arquivos declarados × git).
+8. **H2.** Você autoriza ou rejeita, vendo a auditoria.
+9. **Entrega.** Push da branch e PR (no espelho local, ou no GitHub com `GITHUB_ESCRITA_REAL=1`), histórias no backlog e
+   issues. Sem o H2 no quadro, a Entrega se recusa a agir.
+10. **Resposta.** O Tech Lead compõe o resumo e grava a saída estruturada (`EntregaFabrica`) e a memória de longo prazo
+    do projeto.
+
+Toda chamada a especialista passa pelo **watchdog**: prazo pelo tempo medido do agente, novas tentativas com o prompt
+ajustado ao tipo de falha, configuração de contingência na última e circuit breaker. Só depois de tudo isso uma falha
+chega a você.
+
+## 16. Onde ficam os dados da fábrica
+
+| O quê | Onde | Gravado quando |
+|---|---|---|
+| Estado do supervisor (quadro, rotas, pendências) | `dados/checkpoints_fabrica.db` (ou o Agent Server) | A cada passo |
+| Memória privada de cada especialista | `dados/checkpoints_agentes.db` (thread = `contextId` do A2A) | A cada passo do especialista |
+| Memória de longo prazo (demandas, ADRs, lições do time) | `dados/store.db` | No fim da demanda |
+| Código gerado | `workspaces/<demanda>/` (clone do sandbox), branch de trabalho | Commit do Gerador e da Documentação |
+| PR simulado e issues simuladas | `logs/prs_simulados.json`, `logs/issues_simuladas.json` | Na Entrega, sem escrita real |
+| Histórias registradas | `dados/backlog.db` | Na Entrega, depois do H2 |
+| Traces | LangSmith, projeto `ai-software-factory` (se ligado) | A cada passo |
+
+Detalhes de cada estrutura: [estrutura_dados.md](estrutura_dados.md).

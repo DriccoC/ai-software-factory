@@ -243,6 +243,8 @@ A versão 1 com o roteamento da F7.2 e o watchdog da F7.3 rodou o mesmo dataset 
 | Latência (mediana / p95) | 654 s / 946 s | 616 s / 1.000 s | 185 s / 277 s |
 | Demandas que caíram | 1/21 | **0/21** | 0/21 |
 
+> **Revisão da fase 8 (juiz corrigido).** As notas do juiz desta tabela estavam infladas (o Qwen escrevia a nota como 1, 10 ou 100 contra a própria justificativa; ver [juiz-automatico.md](juiz-automatico.md#35-fase-8-a-nota-que-contradizia-o-próprio-juiz)). Rejulgadas: aderência **0,87 / 0,90 / 0,67** (fase 6 / fase 7 / agente único) e ADR **0,86 / 0,88**. As outras linhas não mudam, porque vêm de avaliadores heurísticos.
+
 **O que cada correção explica:**
 
 - **Agent Router da entrada (F7.2).** Os 3 desvios da fase 6 sumiram, e os 3 casos agora fazem o caminho certo:

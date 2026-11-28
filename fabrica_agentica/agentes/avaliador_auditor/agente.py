@@ -151,12 +151,32 @@ def julgar_saida(demanda: str, referencia: str, saida: str, criterio: str = "ade
         f"Você é o Avaliador da AI Software Factory, um juiz rigoroso e literal. {RUBRICAS[criterio]} Responda em português.\n\n"
         f"DEMANDA: {demanda}\n\nREFERÊNCIA (pontos essenciais): {referencia}\n\nSAÍDA DA FÁBRICA:\n{saida[:12000]}"
     )
-    resultado = julgamento.model_dump()
-    resultado["nota"] = round(min(max(float(resultado["nota"]), 0.0), 1.0), 2)
+    return conferir_nota(julgamento.model_dump())
+
+
+def conferir_nota(julgamento: dict) -> dict:
+    """A nota sai das listas que o próprio juiz produziu, não do número que ele escreveu (fase 8).
+
+    Achado ao documentar o juiz: o Qwen 2.5 14B escrevia `"nota": 1` também quando marcava `aderente: false` e listava
+    pontos faltantes (2 atendidos e 1 faltante deveriam dar 0,67), e nenhuma nota gravada era intermediária. A rubrica
+    define a nota como a fração dos pontos essenciais cumpridos, descontando erros factuais; essa conta é feita aqui,
+    em código, como as outras capacidades protegidas da fábrica. A nota do modelo fica em `nota_modelo`, para rastreio.
+    Sem nenhum ponto listado, não há o que contar: vale a nota do modelo, limitada a [0, 1].
+    """
+    resultado = dict(julgamento)
+    atendidos, faltantes = len(resultado.get("pontos_atendidos") or []), len(resultado.get("pontos_faltantes") or [])
+    erros = len(resultado.get("erros_factuais") or [])
+    resultado["nota_modelo"] = resultado.get("nota")
+    if atendidos + faltantes:
+        resultado["nota"] = round(max(0.0, (atendidos - erros) / (atendidos + faltantes)), 2)
+        resultado["nota_calculada"] = True
+    else:
+        resultado["nota"] = round(min(max(float(resultado.get("nota") or 0.0), 0.0), 1.0), 2)
+        resultado["nota_calculada"] = False
     return resultado
 
 
 @roteiro.registrar_estruturador("JulgamentoSaida")
 def _julgamento_demo(texto: str) -> dict:
-    return {"pontos_atendidos": ["[modo demonstração]"], "pontos_faltantes": [], "erros_factuais": [], "nota": 0.5, "aderente": False,
+    return {"pontos_atendidos": [], "pontos_faltantes": [], "erros_factuais": [], "nota": 0.5, "aderente": False,
             "justificativa": "[modo demonstração] juiz roteirizado: a nota não mede nada; use um modelo real."}

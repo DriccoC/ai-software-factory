@@ -1,6 +1,8 @@
-# Estrutura do projeto — Tech Lead Agêntico
+# Estrutura do projeto — Tech Lead Agêntico e AI Software Factory
 
-Guia de todas as pastas e arquivos do projeto `projeto_fabrica_agentica/`: o que é cada um, de que tipo, com qual tecnologia, o que contém e quando é usado.
+Guia de todas as pastas e arquivos do projeto. A **parte 1** (seções 1 a 8) descreve o que veio da etapa 1 (o agente
+único, então em `projeto_fabrica_agentica/`); a **parte 2** (seção 9) descreve o que a etapa 2 acrescentou no repositório
+`ai-software-factory/`. Para cada item: o que é cada um, de que tipo, com qual tecnologia, o que contém e quando é usado.
 
 > **Legenda da coluna "Git":** ✅ = versionado no GitHub · ⛔ = fica só na máquina (listado no `.gitignore`), porque contém segredos, dados gerados durante o uso ou arquivos temporários.
 
@@ -360,3 +362,102 @@ Versionadas ✅.
 4. **`verificacao/verificador.py`** confere a resposta; se reprovar, ela é corrigida.
 5. **`observabilidade/callbacks.py`** registra tudo em **`logs/execucoes.jsonl`**.
 6. Se houver algo a gravar, **`ferramentas/acoes.py`** cria uma pendência; só depois do seu clique em **Aprovar** o backlog é alterado e as issues são abertas no GitHub.
+
+---
+
+## 9. Parte 2 — o que a etapa 2 acrescentou
+
+```
+ai-software-factory/
+├── langgraph.json                  # 14 grafos: tech_lead (v1), tech_lead_hierarquico (v2), 10 especialistas, 2 líderes
+├── servidores/                     # um langgraph.json por Agent Server
+│   ├── especialistas/  supervisor/  coordenadores/   # :2024, :2025 e :2026 (carregam o .env)
+│   └── demonstracao/               # os 10 especialistas sem .env (scripts/servidor_demonstracao.py)
+├── fabrica_agentica/
+│   ├── a2a/                        # transporte local/A2A e watchdog
+│   ├── agentes/
+│   │   ├── base/                   # contrato A2A, Agent Card, grafo de especialista, AgentTool, coordenador de célula
+│   │   ├── tech_lead/              # StateGraph (bloco 1), supervisor, Agent Router, triagem, Fabrica (interface)
+│   │   ├── requisitos/ arquiteto/ estimador/ gerador/ revisor/ qa/ seguranca/
+│   │   ├── documentacao/ avaliador_auditor/ entrega/
+│   │   └── lider_planejamento/ lider_engenharia/
+│   ├── grafo/                      # quadro (Blackboard), controlador, consenso, guardrails, orçamento
+│   ├── mcp_servidores/             # servidores MCP (backlog, github, conhecimento) e a ponte síncrona
+│   ├── sandbox/                    # execução dos testes do QA (Docker sem rede ou processo local)
+│   └── demo/ambiente.py            # ambiente isolado dos notebooks (modo demonstração)
+├── evals/                          # dataset fabrica-demandas, alvos e os 12 avaliadores
+├── comparacao/                     # célula de qualidade em LangGraph e em CrewAI (F7.6)
+├── supabase/                       # configuração e migração do PGVector (F6.2)
+├── spikes/a2a/                     # teste de infraestrutura do A2A e do double-texting
+├── dados/sandbox/                  # semente do repositório sandbox (git bundle da main)
+├── notebooks_doc/06..10_*.ipynb    # evidências dos blocos 1 a 5
+├── docs/                           # enunciado, planos, resultados por fase, juiz, LangSmith, roteiro do vídeo
+└── relatorio/etapa2/               # medições e saídas das execuções reais (JSON, JSONL, CSV)
+```
+
+### 9.1 Agentes (`fabrica_agentica/agentes/`)
+
+| Arquivo | Agente | Papel | Escreve no quadro |
+|---|---|---|---|
+| `tech_lead/grafo.py` | Tech Lead (StateGraph) | o agente da etapa 1 como grafo: ReAct com `ToolNode`, portão de aprovação, histórico aparado | — (caminho de consulta) |
+| `tech_lead/supervisor.py` | Tech Lead (supervisor) | Agent Router na entrada, triagem, controlador do quadro, delegação, H1, H2, orçamento, consolidação; versões 1 e 2 | `demanda`, `triagem`, `consenso` (v1) |
+| `tech_lead/agent_router.py` | — | intenção ação/recurso e grafo de capacidades a partir dos Agent Cards (F7.2) | — |
+| `tech_lead/triagem.py` | — | busca de duplicidade por radical, no projeto (erro real 1 da F6.8) | — |
+| `tech_lead/fabrica.py` | — | `Fabrica`: enviar, responder, transmitir (streaming), double-texting | — |
+| `tech_lead/plan_execute.py` | — | a arquitetura alternativa ao ReAct (bloco 1) | — |
+| `requisitos/agente.py` | Requisitos | épico, histórias com Gherkin, normas; pergunta o projeto (`input-required`) | `especificacao` |
+| `arquiteto/agente.py` | Arquiteto | ADR no formato do MAN-07, RAG do código, conferência de CVE na OSV | `arquitetura` |
+| `estimador/agente.py` | Estimador | capacidade (MAN-06) e alocação, com conferência da origem dos números | `estimativa` |
+| `gerador/agente.py` | Gerador | código numa branch do workspace, commit local | `codigo` |
+| `revisor/agente.py` | Revisor | parecer sobre o diff, com o ruff como fato | `pareceres.revisor` |
+| `qa/agente.py` | QA / Testes | testes extras numa pasta privada e execução da suíte no sandbox | `pareceres.qa` |
+| `seguranca/agente.py` | Segurança | bandit, segredos e dependências, com veto | `pareceres.seguranca` |
+| `documentacao/agente.py` | Documentação | README, CHANGELOG e texto do PR | `documentacao` |
+| `avaliador_auditor/agente.py` | Avaliador / Auditor | `auditar_fidelidade` (no fluxo) e `julgar_saida` (o juiz dos avaliadores) | `auditoria` |
+| `entrega/agente.py` | Entrega | push, PR, backlog e issues, só com o H2 | `entrega` |
+| `lider_planejamento/agente.py` | Líder de Planejamento | célula de Requisitos, Arquiteto e Estimador (v2) | as escritas dos membros |
+| `lider_engenharia/agente.py` | Líder de Engenharia | célula do Gerador e da qualidade, com o consenso (v2) | as escritas dos membros e `consenso` |
+| `base/especialista.py` | — | o grafo comum dos especialistas: receber tarefa, ReAct, proteção contra chamada repetida, entrega estruturada | — |
+| `base/contrato.py`, `base/cartao.py` | — | `TarefaA2A`, `RespostaAgente`, `contexto_a2a`; Agent Card com skills e capacidades | — |
+| `base/agent_tool.py`, `base/coordenador.py` | — | `AgentTool` com o esquema do Agent Card; coordenador de célula (Árvore de Supervisão) | — |
+
+### 9.2 Coordenação, transporte e infraestrutura
+
+| Pasta ou arquivo | Tecnologia | O que contém | Quando é usado |
+|---|---|---|---|
+| `a2a/transporte.py` | httpx, LangGraph | `TransporteLocal` (subgrafo) e `TransporteA2A` (`message/send`, `message/stream`, retomada) | toda delegação |
+| `a2a/watchdog.py` | Python | prazo pelo p95, novas tentativas com mutação, contingência, circuit breaker | toda delegação (F7.3) |
+| `grafo/estado.py` | Pydantic, reducer | `QuadroFabrica`, `PERMISSOES`, `LEITURAS`, `fatia_para` | toda escrita no quadro |
+| `grafo/controle.py` | Python | controlador do Blackboard (`selecionar`) | a cada volta do roteador |
+| `grafo/consenso.py` | Python | portões objetivos e votação ponderada | no portão de qualidade |
+| `grafo/guardrails.py`, `grafo/orcamento.py` | Python | allowlist de ferramentas por agente; orçamento por demanda | na construção dos grafos; a cada volta |
+| `mcp_servidores/` | FastMCP, langchain-mcp-adapters | servidores backlog, github e conhecimento; `PonteMCP` | com `FABRICA_FERRAMENTAS=mcp` |
+| `sandbox/executor.py` | Docker, uv | testes sem rede, 1 GB, 1 CPU, só leitura | QA |
+| `ferramentas/repositorio.py`, `codigo.py`, `qualidade.py`, `vetores.py` | git, ruff, bandit, OSV, psycopg | workspace e espelho do sandbox; RAG do código; lint, testes, SAST, segredos; PGVector | especialistas |
+| `observabilidade/rastreio.py` | LangSmith | tags e metadados por agente nos dois transportes | toda execução rastreada |
+| `demo/ambiente.py` | Python | modo demonstração isolado dos notebooks | notebooks 06 a 10 |
+| `evals/` | LangSmith, agentevals | dataset (21 casos), alvos e avaliadores | `scripts/avaliar_fabrica.py` |
+| `comparacao/` | CrewAI 1.15.45 (`.venv-crewai`), LangGraph | a célula de qualidade nos dois frameworks | F7.6 |
+| `supabase/migrations/` | Postgres, pgvector | tabelas, índices HNSW, funções de busca e RLS | `supabase start` |
+| `pages/1_Fabrica_multiagente.py` | Streamlit | a página da fábrica (manual, parte 2) | `streamlit run app.py` |
+
+### 9.3 Scripts da etapa 2 (`scripts/`)
+
+| Script | O que faz |
+|---|---|
+| `sincronizar_sandbox.py` | cria ou atualiza o espelho local do sandbox (do GitHub ou da semente) |
+| `registrar_agentes.py` | publica nome, descrição e skills de cada agente no Agent Server |
+| `servidor_demonstracao.py` | sobe o Agent Server dos especialistas em modo demonstração, sem `.env` |
+| `verificar_fase2.py`, `demonstrar_agent_server.py`, `demonstrar_hierarquia_a2a.py` | percorrem uma demanda nos modos local, cliente A2A e servidor (2 e 3 Agent Servers) |
+| `comparar_raciocinio.py`, `comparar_revisao.py` | ReAct × Plan-and-Execute (bloco 1); com e sem Revisor (bloco 2) |
+| `execucao_real.py`, `monitorar_producao.py` | demanda real com o modelo local; monitoramento no Agent Server com os traces |
+| `indexar_supabase.py` | migra o manual e indexa o código do sandbox no PGVector, com a paridade |
+| `avaliar_fabrica.py`, `comparar_sistemas.py`, `calibrar_fabrica.py` | avaliação no dataset; agente único × multiagente; timeouts e pesos |
+| `sondar_roteamento.py` | classificador antigo × Agent Router novo |
+| `preparar_celula_qualidade.py`, `ponte_celula.py`, `comparar_frameworks.py`, `contar_chamadas_ollama.py` | comparação LangGraph × CrewAI |
+| `gerar_relatorio.py` | relatório da etapa 2 em PDF: figuras SVG, tabelas das medições, pandoc e Chrome (`gerar_pdf.sh` gera o da etapa 1) |
+
+### 9.4 Testes da etapa 2 (`tests/`)
+
+`test_fase1_grafo.py` a `test_fase7_redesenho.py`: 148 testes da etapa 2, somados aos 32 da etapa 1 (180 no total, mais 1
+opcional com Docker). Todos rodam em modo demonstração, com sandbox falso e Store isolado.

@@ -4,8 +4,10 @@ Lê as saídas brutas da avaliação (relatorio/etapa2/fase6_saidas_<sistema>_<e
 scripts/avaliar_fabrica.py). Uma versão do sistema pode juntar mais de um arquivo: o arquivo seguinte substitui os
 casos de mesmo id. É o caso de uma reexecução só dos casos afetados por um erro de infraestrutura já corrigido.
 
-Os avaliadores heurísticos e de trajetória são reaplicados às saídas gravadas com o código atual (as notas do juiz
-ficam como foram gravadas). Assim uma correção num avaliador vale igual para os dois sistemas sem rodar tudo de novo.
+Os avaliadores heurísticos e de trajetória são reaplicados às saídas gravadas com o código atual. As notas do juiz vêm
+do rejulgamento da fase 8 (relatorio/etapa2/fase8_rejulgamento.json, scripts/rejulgar_saidas.py) quando a versão foi
+rejulgada; senão, ficam como foram gravadas. Assim uma correção num avaliador vale igual para todos os sistemas sem
+rodar a fábrica de novo.
 
 Uso:  .venv/bin/python scripts/comparar_sistemas.py
 Saída: relatorio/etapa2/fase6_comparacao.json e a tabela em Markdown no terminal
@@ -158,8 +160,21 @@ def por_caso(versoes: dict[str, dict]) -> list[dict]:
     return linhas
 
 
+def com_juiz_corrigido(versao: str, casos: dict) -> dict:
+    """Troca as notas do juiz gravadas na hora pelas do juiz corrigido, onde a versão foi rejulgada (fase 8)."""
+    from evals.rejulgamento import notas_rejulgadas
+
+    novas = notas_rejulgadas(versao)
+    for caso_id, registro in casos.items():
+        for chave, nota in novas.get(caso_id, {}).items():
+            if registro["notas"].get(chave) != nota:
+                registro["reavaliado"][chave] = [registro["notas"].get(chave), nota]
+            registro["notas"][chave] = nota
+    return casos
+
+
 def main() -> None:
-    versoes = {v: carregar(arquivos) for v, arquivos in VERSOES.items()}
+    versoes = {v: com_juiz_corrigido(v, carregar(arquivos)) for v, arquivos in VERSOES.items()}
     resultado = {v: metricas(c) for v, c in versoes.items() if c}
     destino = PASTA / "fase6_comparacao.json"
     destino.write_text(json.dumps({"metricas": resultado, "por_caso": por_caso(versoes)}, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -457,6 +457,8 @@ Objetivo do plano: montar o dataset de casos, ativar o Avaliador e comparar com 
 - F8.4 Roteiro do vídeo. Ele precisa mostrar a delegação com composição de volta, uma aprovação humana e o watchdog ou o Auditor em ação.
 - F8.5 README, manual e estrutura de dados atualizados para a etapa 2, e modo dummy funcionando sem chaves.
 
+**Resultado:** notebooks [06](../notebooks_doc/06_bloco1_stategraph.ipynb) a [10](../notebooks_doc/10_bloco5_pattern_first.ipynb) executados em modo demonstração (ambiente isolado em `fabrica_agentica/demo/ambiente.py`, semente do sandbox em `dados/sandbox/` e Agent Server de demonstração em `scripts/servidor_demonstracao.py`); [relatório em PDF](../relatorio/adriano_carvalho_ai-agents_langgraph-multiagent.pdf) gerado por `scripts/gerar_relatorio.py`; [registro no LangSmith](registro-langsmith.md); roteiros do vídeo de [10 min](roteiro-video-10min.md) e [40 min](roteiro-video-40min.md); [README](../README.md), [manual](../notebooks_doc/manual_agente.md) e estruturas atualizados; [juiz automático](juiz-automatico.md). Achado desta fase: o juiz escrevia a nota como 1, 10 ou 100 contra a própria justificativa, e o código a limitava a [0, 1]; a nota passou a ser calculada das listas do juiz, e as saídas gravadas foram rejulgadas (`scripts/rejulgar_saidas.py`). Com o juiz corrigido, a aderência no planejamento ficou em 0,87 (multiagente, fase 6), 0,90 (fase 7) e 0,67 (agente único): a conclusão de "qualidade empatada" da fase 6 foi revista.
+
 ### Plano de corte (se o prazo apertar em 04/12)
 
 Os itens de rubrica não podem cair. O que pode ser simplificado sem perder nenhum item:
@@ -548,8 +550,9 @@ ai-software-factory/
 | 2 | ~~Instalar o Supabase CLI~~ **Resolvido em 27/11:** CLI 3.4 instalado e Supabase local no ar com PGVector (ver [fase 6](fase6-avaliacao-producao.md#f62-supabase-com-pgvector)) | Claude, com autorização | F6 |
 | 3 | ~~Confirmar a chave do LangSmith no `.env` e criar o projeto `ai-software-factory`~~ **Resolvido:** chave válida e traces no projeto `ai-software-factory` (ver [fase 6](fase6-avaliacao-producao.md#f63-langsmith-em-todo-o-sistema)) | Adriano e Claude | F1 |
 | 4 | Semear o repositório sandbox com o serviço PagaFacil (F2.6) | Claude, com autorização para o push | F2 |
-| 5 | Atualizar README, manual e referências para a etapa 2 | Claude, por instrução do Adriano | F8 |
-| 6 | Documentar o juiz automático (LLM-as-judge) num documento próprio: como funciona (rubricas, saída estruturada `JulgamentoSaida`, papel `juiz` do modelo, uso em `resposta_aderencia_spec` e `passo_qualidade_adr`, modo demonstração), como foi implementado (`julgar_saida` no Avaliador/Auditor, ligação com `evals/avaliadores.py` e com o LangSmith) e todo o processo de desenvolvimento (decisões, achados da fase 6 como a condescendência do Qwen como juiz, a relação com a fila de anotação humana e a calibração contra as notas humanas) | Claude, por pedido do Adriano | no final, junto da F8 |
+| 5 | ~~Atualizar README, manual e referências para a etapa 2~~ **Resolvido em 28/11** (F8.5) | Claude, por instrução do Adriano | F8 |
+| 6 | ~~Documentar o juiz automático (LLM-as-judge) num documento próprio: como funciona (rubricas, saída estruturada `JulgamentoSaida`, papel `juiz` do modelo, uso em `resposta_aderencia_spec` e `passo_qualidade_adr`, modo demonstração), como foi implementado (`julgar_saida` no Avaliador/Auditor, ligação com `evals/avaliadores.py` e com o LangSmith) e todo o processo de desenvolvimento (decisões, achados da fase 6 como a condescendência do Qwen como juiz, a relação com a fila de anotação humana e a calibração contra as notas humanas)~~ **Resolvido em 28/11:** [juiz-automatico.md](juiz-automatico.md). A calibração contra as notas humanas está pronta (`scripts/calibrar_juiz.py`) e espera as notas da fila | Claude, por pedido do Adriano | no final, junto da F8 |
+| 7 | Dar as notas humanas (`aderencia_humana` e `trajetoria_humana`) nos 5 casos da fila `fabrica-revisao-humana` do LangSmith e rodar `scripts/calibrar_juiz.py` | Adriano | antes da entrega |
 
 ## Fontes
 

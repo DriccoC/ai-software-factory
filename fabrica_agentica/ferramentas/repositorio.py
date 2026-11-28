@@ -27,6 +27,7 @@ from fabrica_agentica.config import RAIZ
 
 RAIZ_WORKSPACES = Path(os.getenv("FABRICA_WORKSPACES", RAIZ / "workspaces"))
 URL_SANDBOX = "https://github.com/DriccoC/fabrica-agentica-sandbox.git"
+SEMENTE_SANDBOX = RAIZ / "dados" / "sandbox" / "fabrica-agentica-sandbox.bundle"  # git bundle da main do sandbox
 PASTAS_DOS_PROJETOS = {"pagafacil": "pagafacil"}  # projeto -> pasta no sandbox (Portal e AppCampo ainda não têm código)
 LIMITE_BYTES = 100_000
 AUTOR_COMMIT = ("Gerador (AI Software Factory)", "gerador@ai-software-factory.local")
@@ -52,14 +53,30 @@ def criar_espelho(origem: str = URL_SANDBOX) -> Path:
     """Cria ou atualiza o espelho local. Usa as credenciais git de quem roda (passo manual, fora dos agentes).
 
     O GITHUB_TOKEN do .env é o token dos agentes (restrito ao sandbox) e fica fora deste passo: o helper de
-    credenciais do gh daria prioridade a ele."""
+    credenciais do gh daria prioridade a ele. O sandbox no GitHub é privado: sem acesso a ele (professor, modo
+    demonstração), o espelho é criado da semente versionada no projeto (`SEMENTE_SANDBOX`, a main do sandbox).
+    """
     destino = espelho()
     env = {k: v for k, v in os.environ.items() if k not in {"GITHUB_TOKEN", "GH_TOKEN"}}
     if destino.exists():
         _git("fetch", "--prune", "origin", "+refs/heads/*:refs/heads/*", git_dir=destino, env=env)
-    else:
+        return destino
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        _git("clone", "--bare", origem, str(destino), env=env | {"GIT_TERMINAL_PROMPT": "0"})
+    except RuntimeError:
+        if origem != URL_SANDBOX or not SEMENTE_SANDBOX.exists():
+            raise
+        _git("clone", "--bare", str(SEMENTE_SANDBOX), str(destino), env=env)
+    return destino
+
+
+def criar_espelho_da_semente() -> Path:
+    """Espelho a partir da semente versionada (sem rede e sem credenciais): o modo dos notebooks e da demonstração."""
+    destino = espelho()
+    if not destino.exists():
         destino.parent.mkdir(parents=True, exist_ok=True)
-        _git("clone", "--bare", origem, str(destino), env=env)
+        _git("clone", "--bare", str(SEMENTE_SANDBOX), str(destino))
     return destino
 
 

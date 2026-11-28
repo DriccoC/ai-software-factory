@@ -1,4 +1,4 @@
-# Estrutura de Dados — Tech Lead Agêntico
+# Estrutura de Dados — Tech Lead Agêntico e AI Software Factory
 
 Este documento descreve **todas as estruturas de dados** usadas pelo agente: os bancos SQL (tabelas, colunas e relacionamentos), o índice vetorial do RAG, os formatos estruturados que circulam durante o processamento e os arquivos de registro. Para cada estrutura, explica **para que serve** e **em que etapa do processamento** é usada.
 
@@ -726,3 +726,93 @@ Não usados no processamento de mensagens: são a saída dos experimentos LangSm
 | 6.3 Aprovar | **E** `historias` (+ L `projetos`, `sprints`) | **L/E** `pendencias` (executada) | | **E** `__resume__` (LangGraph) | | | issues_simuladas.json (modo simulado) |
 | 6.4 Rejeitar | | **E** `pendencias` (rejeitada) | | **E** `__resume__` (LangGraph) | | | |
 | 💾 Encerrar sessão | | **E** `memorias` (episódio) | **L** `mensagens` | | | | |
+
+---
+
+# Parte 2 — Dados da fábrica multiagente (etapa 2)
+
+As seções 1 a 8 descrevem os dados da etapa 1, que continuam valendo (o backlog, o manual, o índice FAISS e as
+memórias são os mesmos). Esta parte descreve o que a etapa 2 acrescentou.
+
+## 9. O quadro compartilhado (Blackboard) — `QuadroFabrica`
+
+Código: `fabrica_agentica/grafo/estado.py`. É a chave `quadro` do estado do supervisor, com o reducer
+`escrever_no_quadro`. Cada seção tem **um único dono**; uma escrita fora da seção do agente levanta
+`EscritaNaoPermitida`. O quadro é guardado como dicionário validado (o checkpoint guarda só tipos simples).
+
+| Seção | Tipo | Dono (quem escreve) | Lida por | Conteúdo |
+|---|---|---|---|---|
+| `demanda` | dict | tech_lead | quase todos | texto, projeto, `demanda_id`, decisão do Agent Router da entrada |
+| `triagem` | dict | tech_lead | requisitos | duplicada, chamados relacionados, justificativa, termos e palavras da busca |
+| `especificacao` | dict (`Especificacao`) | requisitos | arquiteto, estimador, gerador, revisor, qa, documentação, auditor, entrega | projeto, plano (épico, histórias com critérios Gherkin e pontos), requisitos não funcionais, normas, perguntas |
+| `arquitetura` | dict (`DecisaoArquitetura`) | arquiteto | estimador, gerador, revisor, documentação | ADR: título, contexto, decisão, alternativas, consequências, bibliotecas novas, dependências conferidas |
+| `estimativa` | dict (`Estimativa`) | estimador | entrega | total de pontos, capacidade, saldo, cabe na sprint, alocações, alertas, `numeros_conferidos` |
+| `codigo` | dict (`CodigoGerado`) | gerador | revisor, qa, segurança, documentação, auditor, entrega | branch, commit, arquivos alterados (do `git diff`), declarados sem alteração |
+| `pareceres.<agente>` | dict | revisor, qa, seguranca | gerador, auditor | aprovado, confiança, achados; lint (Revisor), execução e falhas da suíte (QA), veto (Segurança) |
+| `consenso` | dict | tech_lead (v1) ou lider_engenharia (v2) | gerador, auditor | decisão, placar, votos, portões objetivos, iteração |
+| `documentacao` | dict | documentacao | auditor, entrega | arquivos, título e descrição do PR, commit |
+| `auditoria` | dict | avaliador_auditor | (tela do H2) | instruções com veredito e evidência, cumpridas, total, fiel |
+| `aprovacoes` | lista (acumulativa) | humano | gerador, entrega | H1, H2, escalonamento, orçamento: tipo, decisão, responsável, observações ou motivo, auditoria vista |
+| `entrega` | dict | entrega | — | PR (real ou simulado), histórias registradas, issues |
+| `custos` | lista (acumulativa) | qualquer agente | — | por resposta: agente, tempo, tokens, transporte, estado, tentativas do watchdog |
+| `historico` | lista | (o reducer) | — | autor, seção e horário de cada escrita: a trilha de auditoria |
+
+## 10. Estado do supervisor e contratos entre agentes
+
+**`EstadoSupervisor`** (`agentes/tech_lead/supervisor.py`): `messages`, `quadro`, `demanda_id`, `intencao`, `entidades`,
+`rotas` (acumulativa: decisão, skill, elegíveis, aguardando, justificativa), `revisoes` (uma por consenso), `escalonamentos`,
+`limite_iteracoes`, `saida` (`EntregaFabrica`), `orcamento`, `entrada` (decisão do Agent Router), `falha` (especialista
+que falhou mesmo com o watchdog) e `celulas` (trajetória de cada célula na versão 2).
+
+**`TarefaA2A`** (supervisor → especialista; vai na `DataPart` do A2A):
+
+| Campo | Tipo | Conteúdo |
+|---|---|---|
+| `demanda_id` | str | identificador da demanda |
+| `skill` | str | skill do Agent Card acionada |
+| `entradas` | dict | a fatia do quadro que o contrato `LEITURAS` permite ao agente |
+| `limite_iteracoes` | int | rodadas de ferramentas (padrão 12) |
+| `tentativa`, `contingencia` | int, bool | tentativa do watchdog e uso da configuração de contingência |
+
+**`RespostaAgente`** (especialista → supervisor, qualquer transporte): `agente`, `estado` (`completed`,
+`input-required` ou `failed`), `context_id`, `task_id`, `artefato` (o esquema do agente), `pergunta`/`pedido`
+(input-required), `erro`, `duracao_s`, `tokens`, `tokens_estimados`, `transporte` e `tentativas` (watchdog).
+
+**`EntregaFabrica`** (saída estruturada final): `demanda_id`, `status` (`entregue`, `plano_rejeitado`,
+`entrega_rejeitada`, `orcamento_esgotado`, `encerrada`, `duplicada`, `falhou`), `projeto`, `historias`, `adr`,
+`estimativa`, `codigo`, `qualidade` (rodadas, decisões, testes), `auditoria`, `aprovacoes`, `entrega`,
+`tempo_por_agente_s`, `custo` e `falhas`.
+
+**`contextId`** do A2A: `uuid5("ai-software-factory/<demanda_id>/<agente>[/tentativa-N]")`. Vira o `thread_id` do
+especialista no checkpointer (local) ou no Agent Server: a memória privada dele naquela demanda.
+
+## 11. Persistência da etapa 2
+
+| Arquivo ou serviço | Tecnologia | Conteúdo | Git |
+|---|---|---|---|
+| `dados/checkpoints_tech_lead.db` | SQLite (`SqliteSaver`) | conversas do Tech Lead como StateGraph (bloco 1) | ⛔ |
+| `dados/checkpoints_fabrica.db` | SQLite | estado do supervisor por conversa (quadro, rotas, pendências) | ⛔ |
+| `dados/checkpoints_agentes.db` | SQLite | memória privada dos especialistas (uma thread por `contextId`) | ⛔ |
+| `dados/store.db` | SQLite (`SqliteStore`, WAL) | memória de longo prazo: `("fabrica","historico_demandas")`, `("fabrica","adrs")`, `("fabrica","padroes_time")` e `("agentes",<nome>)`, sempre filtrada por projeto | ⛔ |
+| `servidores/*/.langgraph_api/` | Agent Server (`langgraph dev`) | assistants, threads, runs e checkpoints de cada servidor | ⛔ |
+| Supabase local: `public.manual_engenharia`, `public.codigo_sandbox` | Postgres + pgvector | `id` (text), `content` (text), `metadata` (jsonb, índice GIN), `embedding` (vector(384), índice HNSW por cosseno); RLS só de leitura para `anon`; funções `match_<coleção>` | migração ✅ |
+| `dados/sandbox/fabrica-agentica-sandbox.bundle` | git bundle | a `main` do repositório sandbox (semente do espelho local) | ✅ |
+| `workspaces/_origem/fabrica-agentica-sandbox.git` | git (bare) | espelho local do sandbox: os agentes leem e clonam daqui | ⛔ |
+| `workspaces/<demanda>/`, `workspaces/<demanda>__qa/` | git | clone de trabalho do Gerador (branch da demanda); testes extras privados do QA | ⛔ |
+| `logs/prs_simulados.json` | JSON | PRs registrados pela Entrega sem escrita real | ⛔ |
+| `logs/execucao_real/<data>/` | JSONL, JSON | eventos e resultado de uma execução real (`scripts/execucao_real.py`) | ⛔ |
+
+## 12. Evidências das execuções reais — `relatorio/etapa2/`
+
+| Arquivo | Origem | Conteúdo |
+|---|---|---|
+| `bloco1_comparacao.{json,md}` | `comparar_raciocinio.py` (Claude) | ReAct × Plan-and-Execute × ordem fixa, por execução |
+| `fase2_{cliente,servidor}_{demo,anthropic}.json` | `verificar_fase2.py` | demanda completa, pergunta de especialista e retomada, por transporte |
+| `fase3_revisao_{demo,anthropic_parcial}.json` | `comparar_revisao.py` | lint e testes com e sem Revisor |
+| `fase6_agent_server_demo.json`, `fase6_monitoramento.json` | `demonstrar_agent_server.py`, `monitorar_producao.py` | assistants, threads e runs; antes e depois do erro 1 com os links dos traces |
+| `fase6_supabase_paridade.json` | `indexar_supabase.py` | paridade FAISS × PGVector |
+| `fase6_avaliacao_<sistema>_<escopo>[_sufixo].{json,csv}` | `avaliar_fabrica.py` | médias por granularidade e por categoria; uma linha por caso |
+| `fase6_saidas_<sistema>_<escopo>[_sufixo].jsonl` | `avaliar_fabrica.py` | saída normalizada e notas de cada caso (os avaliadores podem ser reaplicados) |
+| `fase6_comparacao.json`, `fase6_calibracao.json` | `comparar_sistemas.py`, `calibrar_fabrica.py` | agente único × multiagente; timeouts e pesos |
+| `fase7_roteamento_entrada.json`, `fase7_hierarquia_a2a.json`, `fase7_cve_reconferencia.json` | sonda, demonstração e reconferência da F7 | Agent Router; versão 2 em três Agent Servers; CVE nos ADRs reais |
+| `fase7_celula_entradas.json`, `fase7_{langgraph,crewai}_*.json`, `fase7_frameworks*.json` | comparação de frameworks | entradas, vereditos, tempos, tokens e o log do Ollama |

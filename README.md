@@ -1,102 +1,139 @@
-# Tech Lead Agêntico — o 1º agente de uma fábrica agêntica de software
+# AI Software Factory — fábrica de software multiagente com LangGraph
 
-Projeto de disciplina **Agentes Cognitivos com LangChain** (MBA em Engenharia de IA, Infnet) · Adriano Carvalho
+Projeto da disciplina **Arquiteturas Multiagentes com LangGraph** (MBA em Engenharia de IA, Infnet) · Adriano Carvalho
 
-Um agente único que transforma demandas em linguagem natural em **planos de trabalho verificados** (épico → histórias com critérios Gherkin → tarefas), consultando a capacidade da sprint, o Manual de Engenharia, bibliotecas (PyPI/OSV), issues (GitHub) e feriados (BrasilAPI), com memória de curto e longo prazo, verificação automática das respostas (NLI + coerência lógica) e avaliação no LangSmith. Empresa e dados são **fictícios** (NovaForja Software). Na próxima disciplina, este agente será o orquestrador de outros agentes da fábrica.
+O Tech Lead Agêntico da disciplina anterior (um agente único que planejava demandas) virou o **supervisor de uma fábrica
+de software com 13 agentes**. Uma demanda em linguagem natural ("quero um endpoint de estorno no PagaFacil") passa por
+especificação, arquitetura, estimativa, aprovação humana do plano, geração de código numa branch, revisão, testes no
+sandbox e segurança em paralelo com consenso ponderado, documentação, auditoria de fidelidade e autorização humana da
+entrega, até o PR no repositório sandbox. Empresa, times e dados são **fictícios** (NovaForja Software).
+
+| | |
+|---|---|
+| Agentes | Tech Lead (supervisor) e 10 especialistas: Requisitos, Arquiteto, Estimador, Gerador, Revisor, QA, Segurança, Documentação, Avaliador/Auditor e Entrega; mais 2 líderes de célula na versão hierárquica |
+| Comunicação | A2A (Agent Card, `message/send`, `message/stream`, `input-required`) entre agentes; MCP entre agentes e ferramentas |
+| Coordenação | Agent Router com grafo de capacidades, Blackboard com controlador, consenso ponderado, watchdog com retry adaptativo, Árvore de Supervisão com `AgentTool` |
+| Controle humano | H1 (aprovar, editar ou rejeitar o plano) e H2 (autorizar a entrega vendo a auditoria), escalonamento, orçamento |
+| Produção | LangGraph Agent Server (assistants, threads, runs), Supabase com PGVector, LangSmith, sandbox Docker sem rede |
+| Modelos | Claude (Anthropic), Qwen 2.5 14B local (Ollama) ou **modo demonstração** sem chave |
+
+```mermaid
+flowchart TD
+    IN["Pedido"] --> AR{"Agent Router<br/>grafo de capacidades"}
+    AR -->|consulta| CONS["Tech Lead ReAct (etapa 1)"]
+    AR -->|demanda| TRI["Triagem: duplicidade"]
+    TRI --> PLAN["Requisitos → Arquiteto → Estimador"]
+    PLAN --> H1{{"H1: plano"}}
+    H1 --> GER["Gerador"]
+    GER --> Q["Revisor ‖ QA ‖ Segurança"] --> CON{"Consenso ponderado"}
+    CON -->|ajustar| GER
+    CON -->|aprovar| DOC["Documentação"] --> AUD["Auditor de fidelidade"]
+    AUD --> H2{{"H2: entrega"}} --> ENT["Entrega: PR e backlog"]
+```
 
 ## Documentação
 
 | Documento | Conteúdo |
 |---|---|
-| [Manual do usuário](notebooks_doc/manual_agente.md) | Como usar a interface web (cada botão, campo e painel) e o passo a passo do processamento de uma mensagem, do envio à aprovação |
-| [Estrutura do projeto](notebooks_doc/estrutura_projeto.md) | Todas as pastas e arquivos: finalidade, tipo, tecnologia e quando são usados |
-| [Estrutura de dados](notebooks_doc/estrutura_dados.md) | Bancos SQLite (tabelas e colunas), índice FAISS, esquemas Pydantic e arquivos de registro, com a etapa do processamento em que cada um é usado |
-| [Relatório (PDF)](relatorio/adriano_carvalho_ai-agents_langchain-agents.pdf) | Decisões fase a fase, resultados, avaliação e limitações |
+| [Relatório técnico (PDF)](relatorio/adriano_carvalho_ai-agents_langgraph-multiagent.pdf) | Domínio, decomposição, decisões bloco a bloco, avaliação, limitações e evidências |
+| Notebooks de evidência: [06](notebooks_doc/06_bloco1_stategraph.ipynb), [07](notebooks_doc/07_bloco2_supervisor.ipynb), [08](notebooks_doc/08_bloco3_interoperabilidade.ipynb), [09](notebooks_doc/09_bloco4_producao_avaliacao.ipynb), [10](notebooks_doc/10_bloco5_pattern_first.ipynb) | Um por bloco da rubrica, executados em modo demonstração, com os números das execuções reais |
+| [Planejamento](docs/plano-implementacao.md) e resultados por fase: [1](docs/fase1-fundacao.md), [2](docs/fase2-especificacao-geracao.md), [3](docs/fase3-revisao.md), [4](docs/fase4-qualidade.md), [5](docs/fase5-controle-entrega.md), [6](docs/fase6-avaliacao-producao.md), [7](docs/fase7-redesenho-pattern-first.md) | O que foi construído, medido e corrigido em cada fase |
+| [Registro no LangSmith](docs/registro-langsmith.md) | Dataset, avaliadores, experimentos, fila de anotação e traces do erro corrigido |
+| [Juiz automático](docs/juiz-automatico.md) | Como funciona, como foi implementado e como foi desenvolvido o LLM-as-judge |
+| Roteiros do vídeo: [10 min](docs/roteiro-video-10min.md) e [40 min](docs/roteiro-video-40min.md) | O que a demonstração mostra, cena a cena e com tempo, nas duas durações |
+| [Manual do usuário](notebooks_doc/manual_agente.md) | A interface (chat da etapa 1 e página da fábrica multiagente) e o passo a passo de uma demanda |
+| [Estrutura do projeto](notebooks_doc/estrutura_projeto.md) e [estrutura de dados](notebooks_doc/estrutura_dados.md) | Pastas, arquivos, bancos, esquemas e o quadro compartilhado |
+| [Etapa 1](docs/etapa1-readme.md) | O README do agente único (notebooks 01 a 05) |
 
-## Estrutura
+## Instalação
 
-```
-fabrica_agentica/
-  config.py            # .env, provedor de LLM (anthropic | openai | demo), adaptador ChatClaudeCompat, embeddings
-  prompts.py           # templates, prompt PTCF, few-shot e chain-of-thought
-  esquemas.py          # contratos Pydantic (AnaliseDemanda, PlanoTrabalho, IntencaoEntidades)
-  chains/              # fase1 (LCEL x @chain), fase2 (sequencial, paralela, RouterChain), text_to_query
-  ferramentas/         # hardcoded, apis, sql, rag, transformacao_consulta, acoes, catalogo (12 ferramentas)
-  memoria/             # curto_prazo (janela+resumo), longo_prazo (CoALA), intencao, historico (SQLite)
-  verificacao/         # evidencias, verificador (fact-check + NLI + coerência)
-  agentes/             # react_classico, executor, chatbot, recuperacao, integrador, langgraph_agente
-  observabilidade/     # callbacks (log JSONL), avaliacao (LangSmith + local)
-  demo/                # modelo roteirizado + respostas gravadas das APIs (modo sem credenciais)
-dados/                 # backlog.db, manual/ (MAN-01..07), indice_faiss/ (índice existente)
-scripts/               # criar_banco.py, construir_indice.py, rodar_avaliacao.py
-notebooks_doc/         # notebooks 01 a 05 (evidências de cada fase, executados com Claude) e documentação
-app.py                 # interface Streamlit
-assets/                # imagens da interface (logomarca)
-tests/                 # pytest (modo demo)
-relatorio/             # relatório, capturas e resultados da avaliação
-```
-
-## Passo a passo no VS Code
-
-1. Instale o **Python 3.12** e, no VS Code, as extensões **Python** e **Jupyter**.
-2. Abra a pasta do projeto e crie o ambiente virtual:
+1. **Python 3.12** e, no VS Code, as extensões **Python** e **Jupyter**.
+2. Ambiente virtual e dependências:
    ```bash
    python3.12 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
    ```
-3. Copie `.env.example` para `.env` e preencha o que tiver:
-   - `ANTHROPIC_API_KEY` (platform.claude.com) — sem ela, o projeto roda em **modo demonstração**;
-   - `LANGSMITH_API_KEY` (smith.langchain.com) e `LANGSMITH_TRACING=true` — opcional;
-   - `GITHUB_REPO` e `GITHUB_TOKEN` (token *fine-grained* só com Issues) — opcional; a escrita real exige também `GITHUB_ESCRITA_REAL=1`.
-4. Dados (já incluídos; para recriar): `python scripts/criar_banco.py` e `python scripts/construir_indice.py`.
-5. Na primeira execução, os modelos locais da Hugging Face são baixados (embeddings ~470 MB, NLI ~1,1 GB).
+   ```bash
+   .venv/bin/pip install -r requirements.txt
+   ```
+3. `.env`: copie `.env.example`. **Sem preencher nada, tudo roda em modo demonstração.** Para modelo real, ponha
+   `LLM_PROVIDER=anthropic` e a `ANTHROPIC_API_KEY`, ou `LLM_PROVIDER=ollama` com o Ollama no ar
+   (`ollama pull qwen2.5:14b`).
+4. Na primeira execução, os modelos locais da Hugging Face são baixados (embeddings ~470 MB, NLI ~1,1 GB).
+5. Opcionais: **Docker** (sandbox dos testes do QA sem rede), **uv** (sandbox local, sem Docker), **Supabase CLI**
+   (`supabase start`, para `RAG_BACKEND=supabase`).
 
 ## Como executar
 
 | O quê | Comando |
 |---|---|
-| Notebooks das fases | abrir `notebooks_doc/0X_*.ipynb` no VS Code (kernel `.venv`) e executar de cima a baixo |
-| Interface Streamlit | `streamlit run app.py` |
-| Testes (modo demo, sem custo) | `pytest -q` |
-| Avaliação (LangSmith ou local) | `python scripts/rodar_avaliacao.py` (ou `--local`) |
-| Tudo sem chave (professor) | `LLM_PROVIDER=demo` no `.env` (ou sem `ANTHROPIC_API_KEY`) |
-| Alternativa OpenAI | `LLM_PROVIDER=openai` e `OPENAI_API_KEY` no `.env` |
+| Notebooks 06 a 10 | abrir no VS Code com o kernel do `.venv` e executar de cima a baixo (modo demonstração por padrão; a variável `MODO` da 1ª célula troca o provedor) |
+| Interface Streamlit | `.venv/bin/streamlit run app.py` → página **Fabrica multiagente** no menu lateral |
+| Testes (modo demonstração, sem custo) | `.venv/bin/python -m pytest -q` |
+| Agent Server de demonstração (especialistas, sem `.env`) | `.venv/bin/python scripts/servidor_demonstracao.py` → `http://127.0.0.1:2024` |
+| Agent Servers da fábrica (especialistas e supervisor) | ver [fase 2, "Como rodar"](docs/fase2-especificacao-geracao.md#como-rodar) e [fase 7, F7.5](docs/fase7-redesenho-pattern-first.md#verificação) (3 servidores na versão hierárquica) |
+| Avaliação no dataset (LangSmith ou local) | `.venv/bin/python scripts/avaliar_fabrica.py --sistema multiagente` (`--local`, `--casos ...`, `--sem-juiz`) |
+| Comparação agente único × multiagente | `.venv/bin/python scripts/comparar_sistemas.py` |
+| Comparação LangGraph × CrewAI | `scripts/preparar_celula_qualidade.py`, `comparacao/langgraph_celula.py`, `comparacao/crewai_celula.py` (ambiente `.venv-crewai`) e `scripts/comparar_frameworks.py` |
+| Relatório em PDF | `.venv/bin/python scripts/gerar_relatorio.py` (pandoc e Google Chrome) |
 
-No VS Code, `F5` oferece as configurações de `.vscode/launch.json` (Streamlit, testes e avaliação).
+### Modo demonstração (alternativa *dummy*)
 
-## Modo demonstração (alternativa *dummy*)
-
-Sem credenciais, `fabrica_agentica/demo/modelo_demo.py` substitui o LLM por um modelo roteirizado que fala os mesmos protocolos (tool calling, ReAct em texto, RouterChain, saída estruturada, streaming), e as APIs usam respostas reais gravadas em `demo/fixtures/`. Cálculos, SQL, FAISS, NLI e o fluxo de aprovação são os reais. As respostas do modo demo começam com `[modo demonstração]`.
+Sem chave, `fabrica_agentica/demo/modelo_demo.py` substitui o LLM por um modelo roteirizado que fala os mesmos
+protocolos (tool calling, saída estruturada, streaming), e as APIs externas usam respostas reais gravadas em
+`fabrica_agentica/demo/fixtures/`. Grafos, A2A, checkpoints, interrupts, quadro, consenso, watchdog, lint (ruff),
+testes (pytest), SAST (bandit), SQL e FAISS são os reais. O repositório sandbox do GitHub é privado; por isso o espelho
+local é criado da semente versionada `dados/sandbox/fabrica-agentica-sandbox.bundle` (a `main` do sandbox). Os
+notebooks usam `fabrica_agentica.demo.ambiente.preparar()`, que isola backlog, Store, checkpoints e workspaces numa pasta
+temporária: nada em `dados/` é alterado. As respostas do modo demonstração começam com `[modo demonstração]`.
 
 ## Segurança
 
-- Chaves só no `.env` (nunca versionado). O agente acessa o backlog por conexão **somente leitura**, com filtro de comandos.
-- Gravações no backlog e issues no GitHub acontecem **só após aprovação humana** (botão na interface, ou `HumanInTheLoopMiddleware` na versão LangGraph). A escrita real no GitHub exige `GITHUB_ESCRITA_REAL=1`.
-- O índice FAISS é carregado com `allow_dangerous_deserialization=True` porque foi gerado pelo próprio projeto; nunca carregue índices de terceiros assim.
+- Chaves só no `.env` (nunca versionado; fora da imagem Docker pelo `.dockerignore`).
+- **Nenhum efeito colateral sem autorização humana:** push, PR, issues e registro no backlog só depois do H2, e a
+  escrita real no GitHub ainda exige `GITHUB_ESCRITA_REAL=1`. O token dos agentes é restrito ao repositório sandbox.
+- Allowlist de ferramentas por agente; só o Gerador altera código, e só dentro do workspace da demanda (fora de `.git/`).
+- SQL só de leitura, com LIMIT forçado, também atrás do MCP. RAG no Supabase com RLS (o papel `anon` só lê).
+- Testes do código gerado em container sem rede, só leitura, 1 GB, 1 CPU e timeout.
+- Orçamento por demanda (tokens e tempo); ampliar é decisão humana.
+- O índice FAISS é carregado com `allow_dangerous_deserialization=True` porque é gerado pelo próprio projeto; nunca
+  carregue índices de terceiros assim.
 
 ## Mapa rubrica → evidência
 
-| Competência / item | Onde |
-|---|---|
-| C1 anatomia, classificação, planejamento e memória (desenho) | `notebooks_doc/01` §2–5 |
-| C1 PromptTemplate/ChatPromptTemplate, parser JSON, Runnable, `@chain`, LCEL + justificativa | `notebooks_doc/01` §6–10; `chains/fase1.py`; `prompts.py` |
-| C2 comparação de orquestradores | `notebooks_doc/02` §1 |
-| C2 ReAct com `initialize_agent` + memória | `notebooks_doc/02` §2; `agentes/react_classico.py` |
-| C2 chains sequenciais/paralelas e `RouterChain` | `notebooks_doc/02` §4–5; `chains/fase2.py` |
-| C2 API externa via function calling | `notebooks_doc/02` §3 e §7; `ferramentas/apis.py` |
-| C2 PTCF + few-shot + CoT | `notebooks_doc/02` §6; `prompts.py` |
-| C2 confiabilidade (parsers, memória, FAISS, callbacks) + justificativas | `notebooks_doc/02` §8; `observabilidade/callbacks.py` |
-| C3 CoALA, janela de contexto, comparação LangMem/Mem0/Letta | `notebooks_doc/03` §1 |
-| C3 chatbot com `ConversationBufferMemory`, intenção/entidades, multi-turno | `notebooks_doc/03` §2–5; `memoria/`; `agentes/chatbot.py` |
-| C4 ferramentas por tipo, APIs por tipo de uso, text-to-query | `notebooks_doc/04` §1–3; `ferramentas/catalogo.py`; `chains/text_to_query.py` |
-| C4 agente de recuperação com FAISS existente, falha real diagnosticada e corrigida | `notebooks_doc/04` §4–6; `agentes/recuperacao.py`; `ferramentas/transformacao_consulta.py` |
-| C5 verificação factual (NLI) e coerência lógica | `notebooks_doc/05` §1; `verificacao/` |
-| C5 agente único com `create_openai_tools_agent` + `AgentExecutor` + `RunnableWithMessageHistory` | `notebooks_doc/05` §2; `agentes/integrador.py` |
-| C5 Streamlit | `app.py`; `notebooks_doc/05` §4; `relatorio/capturas/` |
-| C5 avaliação de qualidade e trajetória no LangSmith | `notebooks_doc/05` §5; `observabilidade/avaliacao.py`; `relatorio/avaliacao/` |
-| Extra: versão LangGraph com aprovação humana nativa | `notebooks_doc/05` §3; `agentes/langgraph_agente.py` |
+| Bloco | Item | Onde |
+|---|---|---|
+| 1 | `StateGraph` com nós e arestas | notebook 06 §1; `agentes/tech_lead/grafo.py` |
+| 1 | Checkpointer e threads | notebook 06 §3 |
+| 1 | Trimming, filtering e merging | notebook 06 §4; `agentes/tech_lead/historico.py` |
+| 1 | LLM Call, Chain e Router | notebook 06 §5 |
+| 1 | ReAct com `ToolNode` e `tools_condition` | notebook 06 §2 |
+| 1 | Plan-and-Execute comparado (e ordem fixa) | notebook 06 §6 e §7; `agentes/tech_lead/plan_execute.py` |
+| 2 | Supervisor com subgraphs | notebook 07 §1 e §2; `agentes/tech_lead/supervisor.py` |
+| 2 | Padrão de workflow (híbrido: sequencial, reflexão, paralelo) | notebook 07 §3 |
+| 2 | Comparação com outro orquestrador | notebook 07 §4; [fase 2, F2.9](docs/fase2-especificacao-geracao.md#f29-comparação-de-orquestradores) |
+| 2 | Protocolo de cooperação com memória compartilhada | notebook 07 §5; `grafo/estado.py` |
+| 2 | Verificação cruzada que muda o resultado | notebook 07 §3 e §6 |
+| 3 | A2A | notebook 08 §1 (troca ao vivo); `a2a/transporte.py` |
+| 3 | ACP | notebook 08 §2 |
+| 3 | Saída estruturada e streaming | notebook 08 §3; notebook 07 §2 |
+| 3 | Checkpoint humano (interrupt, authorize, resume) | notebook 08 §4; vídeo |
+| 3 | Double-texting | notebook 08 §5 |
+| 3 | Guardrails e riscos (autonomia, decepção, responsabilização) | notebook 08 §6; [fase 5, F5.8 e F5.9](docs/fase5-controle-entrega.md#f58-guardrails) |
+| 4 | Deployment (LangGraph Platform) | notebook 09 §1; `langgraph.json`, `servidores/` |
+| 4 | LangSmith | notebook 09 §3; [registro](docs/registro-langsmith.md) |
+| 4 | Supabase com PGVector | notebook 09 §2; `supabase/migrations/`, `ferramentas/vetores.py` |
+| 4 | Dataset e avaliadores multiagente | notebook 09 §4; `evals/` |
+| 4 | Três granularidades | notebook 09 §5 |
+| 4 | Erro real diagnosticado e corrigido com tracing | notebook 09 §7; [fase 6, F6.8](docs/fase6-avaliacao-producao.md#f68-erros-reais-em-produção) |
+| 5 | Padrão nomeado por mecanismo | notebook 10 §1 |
+| 5 | Parte reconstruída | notebook 10 §2; `agent_router.py`, `grafo/controle.py` |
+| 5 | Consenso ponderado | notebook 10 §3; `grafo/consenso.py` |
+| 5 | Auditor e watchdog | notebook 10 §4; `a2a/watchdog.py`, `agentes/avaliador_auditor/` |
+| 5 | Diagnóstico e redesenho hierárquico com `AgentTool` | notebook 10 §5 e §6; `agentes/base/agent_tool.py`, `agentes/base/coordenador.py` |
+| 5 | Comparação de frameworks | notebook 10 §7; `comparacao/` |
 
 ## Uso de IA
 
-Este projeto foi desenvolvido com apoio do **Claude Code** (Anthropic), conforme a política "Sinal Verde" da disciplina; o relatório técnico detalha onde e como a ferramenta foi usada e como os resultados foram verificados.
+Projeto desenvolvido com apoio do **Claude Code** (Anthropic), conforme a política "Sinal Verde" da disciplina. O
+relatório técnico detalha onde e como a ferramenta foi usada e como os resultados foram verificados: testes
+automatizados, execuções reais medidas e conferência das afirmações contra os dados.

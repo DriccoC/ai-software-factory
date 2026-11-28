@@ -1,0 +1,5 @@
+{
+ "01_h1_plano_e_passos.png": "Figura 4. Página Fábrica multiagente (modo demonstração): os passos do supervisor e dos especialistas transmitidos em tempo real (o Agent Router registra que o Estimador espera a arquitetura) e o checkpoint H1 com o plano composto de volta: histórias do Requisitos, ADR do Arquiteto e estimativa do Estimador.",
+ "02_h2_autorizacao_com_auditoria.png": "Figura 5. Checkpoint H2 (authorize): as ações que serão executadas, a auditoria de fidelidade (7/7 instruções, incluindo a observação dada no H1), o consenso da qualidade e o PR proposto.",
+ "03_entrega_e_rotas_do_agent_router.png": "Figura 6. Resposta final composta pelo Tech Lead a partir dos artefatos de cada agente (especificação, ADR, estimativa, código, duas rodadas de qualidade, documentação, auditoria, decisões humanas e entrega) e as rotas do controlador do quadro."
+}

@@ -11,7 +11,7 @@ Fase 6 do [planejamento](plano-implementacao.md), bloco 4 do enunciado. Critéri
 | F6.3 LangSmith | Tag `agente:<nome>` e metadados por agente nos dois transportes; o `contextId` do A2A vira `thread_id` | `fabrica_agentica/observabilidade/rastreio.py` |
 | F6.4 Dataset | `fabrica-demandas`: 21 casos (20 demandas e 1 consulta) com gabarito por resposta, passo e trajetória | `evals/dataset.py`, dataset no LangSmith |
 | F6.5 Avaliadores | 12 avaliadores nas três granularidades (heurísticos, LLM-as-judge e `agentevals`), mais uma fila de anotação humana | `evals/avaliadores.py`, `scripts/avaliar_fabrica.py` |
-| F6.6 Comparação | Agente único × multiagente, mesma LLM base, mesmo dataset. No planejamento, a qualidade fica praticamente empatada, e o multiagente custa 2,8 vezes os tokens e 3,5 vezes o tempo | seção [Comparação](#f66-agente-único--multiagente), `scripts/comparar_sistemas.py` |
+| F6.6 Comparação | Agente único × multiagente, mesma LLM base, mesmo dataset. No planejamento, a qualidade fica praticamente empatada, e o multiagente custa 2,8 vezes os tokens e 3,5 vezes o tempo. **Revisto na fase 8:** com o juiz corrigido, a aderência é 0,87 contra 0,67 | seção [Comparação](#f66-agente-único--multiagente), `scripts/comparar_sistemas.py` |
 | F6.7 Calibração | Timeouts por agente com 68 durações medidas (insumo do watchdog da F7.3). Pesos do consenso mantidos: só 3 rodadas medidas | `scripts/calibrar_fabrica.py`, `relatorio/etapa2/fase6_calibracao.json` |
 | F6.8 Erro real | Oito erros reais achados no tracing e nos logs da produção e da avaliação, todos corrigidos e com teste de regressão; cada um com o trace de antes e a medida de depois | seção [Erros reais](#f68-erros-reais-em-produção) |
 
@@ -160,6 +160,8 @@ Cada rodada vira um experimento no LangSmith, com prefixo `fabrica-<sistema>-<es
 | Trajetória | limite de iterações | 1,00 | 21 |
 | Trajetória | transições sem perda | 0,91 | 14 |
 
+> **Revisão da fase 8 (juiz corrigido).** As duas notas do juiz desta tabela estavam infladas: o Qwen escrevia a nota como 1, 10 ou 100 mesmo listando pontos faltantes, e o código a limitava a [0, 1]. Com a nota calculada das listas do próprio juiz e as saídas gravadas rejulgadas, a aderência fica em **0,87** e a qualidade do ADR em **0,86**. Detalhes em [juiz-automatico.md](juiz-automatico.md#35-fase-8-a-nota-que-contradizia-o-próprio-juiz).
+
 O que as três granularidades mostram de diferente:
 
 - **Resposta:** o resultado final quase sempre é aceito pelo juiz.
@@ -198,6 +200,8 @@ Experimentos no LangSmith:
 | Perguntas ao humano | 0 | 1 | 17 |
 | Portões de aprovação | 14 | 1 | 1 |
 | Demandas que caíram | 1/21 | 0/21 | 0/21 |
+
+> **Revisão da fase 8 (juiz corrigido).** Com o juiz corrigido e as mesmas saídas rejulgadas, a aderência é **0,87** no multiagente, **0,67** no agente único e 0,23 no agente único antes da correção do erro 7; a qualidade do ADR é 0,86. A conclusão do item 1 abaixo ("qualidade praticamente empatada") **não se sustenta**: no planejamento, o multiagente entrega planos mais aderentes à demanda, ao custo de 2,8 vezes os tokens. A tabela atualizada está em `relatorio/etapa2/fase6_comparacao.json` e no [notebook 09](../notebooks_doc/09_bloco4_producao_avaliacao.ipynb).
 | Qualidade do código e iterações até aprovar | só no escopo completo (fase 5) | o agente único não gera código | idem |
 
 O custo em dinheiro foi zero nos dois, porque o modelo é local. Por isso o custo aparece em tokens e em tempo.

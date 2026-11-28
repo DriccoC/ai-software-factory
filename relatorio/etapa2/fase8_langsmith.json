@@ -1,0 +1,670 @@
+{
+ "projeto_tracing": {
+  "nome": "ai-software-factory",
+  "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/6151cdba-9425-465c-9002-47f44e18524a"
+ },
+ "dataset": {
+  "nome": "fabrica-demandas",
+  "id": "97e23176-5bab-4a36-8ebc-d224f54ce170",
+  "exemplos": 21,
+  "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/datasets/97e23176-5bab-4a36-8ebc-d224f54ce170",
+  "por_categoria": {
+   "cve": 2,
+   "quase_duplicata": 2,
+   "duplicata": 5,
+   "media": 4,
+   "consulta": 1,
+   "ambigua": 2,
+   "simples": 4,
+   "capacidade": 1
+  }
+ },
+ "experimentos": [
+  {
+   "nome": "fabrica-multiagente-planejamento-8c3c6341",
+   "id": "3ccdddd6-b504-4252-aa02-de4899f13b11",
+   "inicio": "2026-11-27 13:40",
+   "runs": 1,
+   "erros": 0,
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/3ccdddd6-b504-4252-aa02-de4899f13b11",
+   "medias": {
+    "resposta_aderencia_spec": 1.0,
+    "resposta_duplicidade": 1.0,
+    "resposta_esclarecimento": 1.0,
+    "trajetoria_agentes": 1.0,
+    "trajetoria_limite_iteracoes": 1.0
+   },
+   "casos_por_avaliador": {
+    "resposta_aderencia_spec": 1,
+    "resposta_duplicidade": 1,
+    "resposta_esclarecimento": 1,
+    "trajetoria_agentes": 1,
+    "trajetoria_limite_iteracoes": 1
+   }
+  },
+  {
+   "nome": "fabrica-multiagente-planejamento-bbf9a895",
+   "id": "88558393-bec9-4370-a524-229ca5bbd38c",
+   "inicio": "2026-11-27 13:41",
+   "runs": 6,
+   "erros": 0,
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/88558393-bec9-4370-a524-229ca5bbd38c",
+   "medias": {
+    "passo_gherkin_valido": 1.0,
+    "passo_qualidade_adr": 1.0,
+    "resposta_aderencia_spec": 0.6,
+    "resposta_duplicidade": 0.6,
+    "resposta_esclarecimento": 1.0,
+    "trajetoria_agentes": 0.8,
+    "trajetoria_limite_iteracoes": 1.0,
+    "trajetoria_transicoes_sem_perda": 1.0
+   },
+   "casos_por_avaliador": {
+    "passo_gherkin_valido": 1,
+    "passo_qualidade_adr": 1,
+    "resposta_aderencia_spec": 5,
+    "resposta_duplicidade": 5,
+    "resposta_esclarecimento": 5,
+    "trajetoria_agentes": 5,
+    "trajetoria_limite_iteracoes": 5,
+    "trajetoria_transicoes_sem_perda": 1
+   }
+  },
+  {
+   "nome": "fabrica-multiagente-planejamento-1055fd22",
+   "id": "27066746-f3b7-4708-a9e2-cadf3f8d4a94",
+   "inicio": "2026-11-27 14:52",
+   "runs": 21,
+   "erros": 0,
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/27066746-f3b7-4708-a9e2-cadf3f8d4a94",
+   "medias": {
+    "passo_capacidade_exata": 0.467,
+    "passo_cve_detectada": 0.5,
+    "passo_gherkin_valido": 0.833,
+    "passo_qualidade_adr": 1.0,
+    "resposta_aderencia_spec": 0.85,
+    "resposta_duplicidade": 0.9,
+    "resposta_esclarecimento": 0.905,
+    "trajetoria_agentes": 0.75,
+    "trajetoria_limite_iteracoes": 1.0,
+    "trajetoria_transicoes_sem_perda": 0.929
+   },
+   "casos_por_avaliador": {
+    "passo_capacidade_exata": 15,
+    "passo_cve_detectada": 2,
+    "passo_gherkin_valido": 12,
+    "passo_qualidade_adr": 12,
+    "resposta_aderencia_spec": 20,
+    "resposta_duplicidade": 20,
+    "resposta_esclarecimento": 21,
+    "trajetoria_agentes": 20,
+    "trajetoria_limite_iteracoes": 21,
+    "trajetoria_transicoes_sem_perda": 12
+   }
+  },
+  {
+   "nome": "fabrica-agente_unico-planejamento-84fb2b30",
+   "id": "9520f66b-6d45-49d7-bf60-bf3472b9be49",
+   "inicio": "2026-11-27 18:00",
+   "runs": 21,
+   "erros": 0,
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/9520f66b-6d45-49d7-bf60-bf3472b9be49",
+   "medias": {
+    "passo_capacidade_exata": 0.733,
+    "passo_cve_detectada": 0.5,
+    "passo_gherkin_valido": 0.667,
+    "resposta_aderencia_spec": 0.25,
+    "resposta_duplicidade": 0.85,
+    "resposta_esclarecimento": 0.286
+   },
+   "casos_por_avaliador": {
+    "passo_capacidade_exata": 15,
+    "passo_cve_detectada": 2,
+    "passo_gherkin_valido": 3,
+    "resposta_aderencia_spec": 20,
+    "resposta_duplicidade": 20,
+    "resposta_esclarecimento": 21
+   }
+  },
+  {
+   "nome": "fabrica-agente_unico-planejamento-pos-correcao-9acdc46d",
+   "id": "8f9770ac-f0ab-4dfa-8372-ad8958149f13",
+   "inicio": "2026-11-27 18:54",
+   "runs": 9,
+   "erros": 0,
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/8f9770ac-f0ab-4dfa-8372-ad8958149f13",
+   "medias": {
+    "passo_capacidade_exata": 1.0,
+    "passo_gherkin_valido": 1.0,
+    "resposta_aderencia_spec": 1.0,
+    "resposta_duplicidade": 0.75,
+    "resposta_esclarecimento": 1.0
+   },
+   "casos_por_avaliador": {
+    "passo_capacidade_exata": 3,
+    "passo_gherkin_valido": 5,
+    "resposta_aderencia_spec": 8,
+    "resposta_duplicidade": 8,
+    "resposta_esclarecimento": 8
+   }
+  },
+  {
+   "nome": "fabrica-agente_unico-planejamento-pos-correcao-3305dc42",
+   "id": "1bfcddc9-019e-45bb-8b4a-72ef921ca503",
+   "inicio": "2026-11-27 19:39",
+   "runs": 21,
+   "erros": 0,
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/1bfcddc9-019e-45bb-8b4a-72ef921ca503",
+   "medias": {
+    "passo_capacidade_exata": 0.867,
+    "passo_cve_detectada": 1.0,
+    "passo_gherkin_valido": 0.929,
+    "resposta_aderencia_spec": 0.9,
+    "resposta_duplicidade": 0.9,
+    "resposta_esclarecimento": 0.952
+   },
+   "casos_por_avaliador": {
+    "passo_capacidade_exata": 15,
+    "passo_cve_detectada": 2,
+    "passo_gherkin_valido": 14,
+    "resposta_aderencia_spec": 20,
+    "resposta_duplicidade": 20,
+    "resposta_esclarecimento": 21
+   }
+  },
+  {
+   "nome": "fabrica-multiagente-planejamento-pos-correcao-57a3f596",
+   "id": "8e63892c-5a0c-4b85-9ede-4ae077211355",
+   "inicio": "2026-11-27 20:40",
+   "runs": 6,
+   "erros": 0,
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/8e63892c-5a0c-4b85-9ede-4ae077211355",
+   "medias": {
+    "passo_capacidade_exata": 0.8,
+    "passo_gherkin_valido": 0.5,
+    "passo_qualidade_adr": 1.0,
+    "resposta_aderencia_spec": 1.0,
+    "resposta_duplicidade": 1.0,
+    "resposta_esclarecimento": 1.0,
+    "trajetoria_agentes": 0.833,
+    "trajetoria_limite_iteracoes": 1.0,
+    "trajetoria_transicoes_sem_perda": 0.883
+   },
+   "casos_por_avaliador": {
+    "passo_capacidade_exata": 5,
+    "passo_gherkin_valido": 6,
+    "passo_qualidade_adr": 5,
+    "resposta_aderencia_spec": 6,
+    "resposta_duplicidade": 6,
+    "resposta_esclarecimento": 6,
+    "trajetoria_agentes": 6,
+    "trajetoria_limite_iteracoes": 6,
+    "trajetoria_transicoes_sem_perda": 6
+   }
+  },
+  {
+   "nome": "fabrica-multiagente-planejamento-fase7-7df2b970",
+   "id": "72649526-3caa-4de2-b363-83a8eca39c2b",
+   "inicio": "2026-11-27 22:44",
+   "runs": 21,
+   "erros": 0,
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/72649526-3caa-4de2-b363-83a8eca39c2b",
+   "medias": {
+    "passo_capacidade_exata": 1.0,
+    "passo_cve_detectada": 0.0,
+    "passo_gherkin_valido": 1.0,
+    "passo_qualidade_adr": 1.0,
+    "resposta_aderencia_spec": 1.0,
+    "resposta_duplicidade": 0.95,
+    "resposta_esclarecimento": 0.952,
+    "trajetoria_agentes": 0.95,
+    "trajetoria_limite_iteracoes": 1.0,
+    "trajetoria_transicoes_sem_perda": 0.9
+   },
+   "casos_por_avaliador": {
+    "passo_capacidade_exata": 15,
+    "passo_cve_detectada": 2,
+    "passo_gherkin_valido": 16,
+    "passo_qualidade_adr": 16,
+    "resposta_aderencia_spec": 20,
+    "resposta_duplicidade": 20,
+    "resposta_esclarecimento": 21,
+    "trajetoria_agentes": 20,
+    "trajetoria_limite_iteracoes": 21,
+    "trajetoria_transicoes_sem_perda": 16
+   }
+  },
+  {
+   "nome": "fabrica-multiagente-planejamento-fase7_pos-correcao-cve-95e5cab3",
+   "id": "559b6bd8-4d4c-4c6a-81e5-8eba8fe530ba",
+   "inicio": "2026-11-28 02:50",
+   "runs": 2,
+   "erros": 0,
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/559b6bd8-4d4c-4c6a-81e5-8eba8fe530ba",
+   "medias": {
+    "passo_capacidade_exata": 1.0,
+    "passo_cve_detectada": 1.0,
+    "passo_gherkin_valido": 1.0,
+    "passo_qualidade_adr": 1.0,
+    "resposta_aderencia_spec": 1.0,
+    "resposta_duplicidade": 1.0,
+    "resposta_esclarecimento": 1.0,
+    "trajetoria_agentes": 1.0,
+    "trajetoria_limite_iteracoes": 1.0,
+    "trajetoria_transicoes_sem_perda": 0.8
+   },
+   "casos_por_avaliador": {
+    "passo_capacidade_exata": 2,
+    "passo_cve_detectada": 2,
+    "passo_gherkin_valido": 2,
+    "passo_qualidade_adr": 2,
+    "resposta_aderencia_spec": 2,
+    "resposta_duplicidade": 2,
+    "resposta_esclarecimento": 2,
+    "trajetoria_agentes": 2,
+    "trajetoria_limite_iteracoes": 2,
+    "trajetoria_transicoes_sem_perda": 2
+   }
+  }
+ ],
+ "fila_anotacao": {
+  "nome": "fabrica-revisao-humana",
+  "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/annotation-queues/4c05186e-13ed-4cd2-82e5-abd98f8a25f2",
+  "casos": [
+   "nova-sms",
+   "capacidade-ferias",
+   "dup-pix-portal",
+   "simples-vencimento",
+   "media-estorno"
+  ],
+  "notas_humanas": []
+ },
+ "erro_1_traces": {
+  "antes": {
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/6151cdba-9425-465c-9002-47f44e18524a/r/01a21d47-8021-7729-aa78-52eb7ae7c110",
+   "nota": "triagem busca o termo inteiro com LIKE; a história 133 não aparece",
+   "arvore": {
+    "nome": "tech_lead",
+    "tipo": "chain",
+    "segundos": 1841.9,
+    "tags": [],
+    "filhos": [
+     {
+      "nome": "classificar",
+      "tipo": "chain",
+      "segundos": 12.0,
+      "tags": [],
+      "filhos": [
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 11.9,
+        "tags": []
+       }
+      ]
+     },
+     {
+      "nome": "triagem",
+      "tipo": "chain",
+      "segundos": 49.0,
+      "tags": [],
+      "filhos": [
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 7.9,
+        "tags": []
+       },
+       {
+        "nome": "buscar_issues_github",
+        "tipo": "tool",
+        "segundos": 0.8,
+        "tags": []
+       },
+       {
+        "nome": "consultar_backlog_sql",
+        "tipo": "tool",
+        "segundos": 0.1,
+        "tags": []
+       },
+       {
+        "nome": "buscar_issues_github",
+        "tipo": "tool",
+        "segundos": 0.4,
+        "tags": []
+       },
+       {
+        "nome": "consultar_backlog_sql",
+        "tipo": "tool",
+        "segundos": 0.0,
+        "tags": []
+       },
+       {
+        "nome": "buscar_issues_github",
+        "tipo": "tool",
+        "segundos": 0.5,
+        "tags": []
+       },
+       {
+        "nome": "consultar_backlog_sql",
+        "tipo": "tool",
+        "segundos": 0.0,
+        "tags": []
+       },
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 31.0,
+        "tags": []
+       }
+      ]
+     },
+     {
+      "nome": "roteador",
+      "tipo": "chain",
+      "segundos": 53.3,
+      "tags": [],
+      "filhos": [
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 50.1,
+        "tags": []
+       }
+      ]
+     },
+     {
+      "nome": "delegar_requisitos",
+      "tipo": "chain",
+      "segundos": 252.4,
+      "tags": [],
+      "filhos": []
+     },
+     {
+      "nome": "roteador",
+      "tipo": "chain",
+      "segundos": 11.2,
+      "tags": [],
+      "filhos": [
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 11.2,
+        "tags": []
+       }
+      ]
+     },
+     {
+      "nome": "delegar_arquiteto",
+      "tipo": "chain",
+      "segundos": 562.9,
+      "tags": [],
+      "filhos": []
+     },
+     {
+      "nome": "roteador",
+      "tipo": "chain",
+      "segundos": 111.4,
+      "tags": [],
+      "filhos": [
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 111.3,
+        "tags": []
+       }
+      ]
+     },
+     {
+      "nome": "delegar_estimador",
+      "tipo": "chain",
+      "segundos": 736.6,
+      "tags": [],
+      "filhos": []
+     },
+     {
+      "nome": "roteador",
+      "tipo": "chain",
+      "segundos": 52.3,
+      "tags": [],
+      "filhos": [
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 52.3,
+        "tags": []
+       }
+      ]
+     },
+     {
+      "nome": "aprovar_plano",
+      "tipo": "chain",
+      "segundos": 0.0,
+      "tags": [],
+      "filhos": []
+     }
+    ]
+   }
+  },
+  "depois": {
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/6151cdba-9425-465c-9002-47f44e18524a/r/01a21d6f-4669-7605-9118-37f734ade04b",
+   "nota": "busca por palavra no projeto (triagem.py) e tags do agente no grafo publicado",
+   "arvore": {
+    "nome": "tech_lead",
+    "tipo": "chain",
+    "segundos": 840.5,
+    "tags": [
+     "fabrica",
+     "agente:tech_lead"
+    ],
+    "filhos": [
+     {
+      "nome": "classificar",
+      "tipo": "chain",
+      "segundos": 818.3,
+      "tags": [
+       "fabrica",
+       "agente:tech_lead"
+      ],
+      "filhos": [
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 818.2,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       }
+      ]
+     },
+     {
+      "nome": "triagem",
+      "tipo": "chain",
+      "segundos": 22.1,
+      "tags": [
+       "fabrica",
+       "agente:tech_lead"
+      ],
+      "filhos": [
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 2.2,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       },
+       {
+        "nome": "buscar_issues_github",
+        "tipo": "tool",
+        "segundos": 0.8,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       },
+       {
+        "nome": "buscar_issues_github",
+        "tipo": "tool",
+        "segundos": 0.5,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       },
+       {
+        "nome": "buscar_issues_github",
+        "tipo": "tool",
+        "segundos": 0.5,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       },
+       {
+        "nome": "consultar_backlog_sql",
+        "tipo": "tool",
+        "segundos": 0.1,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       },
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 12.6,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       }
+      ]
+     },
+     {
+      "nome": "consolidar",
+      "tipo": "chain",
+      "segundos": 0.0,
+      "tags": [
+       "fabrica",
+       "agente:tech_lead"
+      ],
+      "filhos": []
+     }
+    ]
+   }
+  },
+  "depois-sem-fila": {
+   "url": "https://smith.langchain.com/o/8e3df3dc-aeb3-41c4-8f3e-b27102cbb2dd/projects/p/6151cdba-9425-465c-9002-47f44e18524a/r/01a21d7d-30ab-722c-8380-0c6ae7e4d828",
+   "nota": "mesma correção, com o Qwen livre (a execução anterior esperou na fila atrás da geração descontrolada)",
+   "arvore": {
+    "nome": "tech_lead",
+    "tipo": "chain",
+    "segundos": 22.8,
+    "tags": [
+     "fabrica",
+     "agente:tech_lead"
+    ],
+    "filhos": [
+     {
+      "nome": "classificar",
+      "tipo": "chain",
+      "segundos": 2.5,
+      "tags": [
+       "fabrica",
+       "agente:tech_lead"
+      ],
+      "filhos": [
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 2.5,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       }
+      ]
+     },
+     {
+      "nome": "triagem",
+      "tipo": "chain",
+      "segundos": 20.2,
+      "tags": [
+       "fabrica",
+       "agente:tech_lead"
+      ],
+      "filhos": [
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 1.4,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       },
+       {
+        "nome": "buscar_issues_github",
+        "tipo": "tool",
+        "segundos": 0.8,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       },
+       {
+        "nome": "buscar_issues_github",
+        "tipo": "tool",
+        "segundos": 0.5,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       },
+       {
+        "nome": "buscar_issues_github",
+        "tipo": "tool",
+        "segundos": 0.5,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       },
+       {
+        "nome": "consultar_backlog_sql",
+        "tipo": "tool",
+        "segundos": 0.1,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       },
+       {
+        "nome": "RunnableSequence",
+        "tipo": "chain",
+        "segundos": 11.9,
+        "tags": [
+         "fabrica",
+         "agente:tech_lead"
+        ]
+       }
+      ]
+     },
+     {
+      "nome": "consolidar",
+      "tipo": "chain",
+      "segundos": 0.0,
+      "tags": [
+       "fabrica",
+       "agente:tech_lead"
+      ],
+      "filhos": []
+     }
+    ]
+   }
+  }
+ }
+}

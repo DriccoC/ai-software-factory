@@ -103,6 +103,20 @@ def test_juiz_tem_saida_estruturada_no_modo_demo():
     assert set(j) >= {"nota", "aderente", "pontos_faltantes", "justificativa"} and 0 <= j["nota"] <= 1
 
 
+def test_nota_do_juiz_sai_das_listas_e_nao_do_numero_do_modelo():
+    """Achado da fase 8: o Qwen escrevia nota 1 com aderente=false e pontos faltantes (saída bruta de simples-cancelar-existente)."""
+    from fabrica_agentica.agentes.avaliador_auditor.agente import conferir_nota
+
+    bruto = {"pontos_atendidos": ["reconhece que o cancelamento já existe", "propõe só testes"],
+             "pontos_faltantes": ["propõe novas rotas, contra a referência"], "erros_factuais": [], "nota": 1, "aderente": False}
+    j = conferir_nota(bruto)
+    assert j["nota"] == 0.67 and j["nota_modelo"] == 1 and j["nota_calculada"]
+    assert conferir_nota(bruto | {"erros_factuais": ["versão errada"]})["nota"] == 0.33  # erro factual desconta um ponto
+    assert conferir_nota({"pontos_atendidos": ["a"], "pontos_faltantes": [], "erros_factuais": ["x", "y"], "nota": 1})["nota"] == 0.0
+    sem_listas = conferir_nota({"pontos_atendidos": [], "pontos_faltantes": [], "nota": 85, "aderente": True})
+    assert sem_listas["nota"] == 1.0 and not sem_listas["nota_calculada"]
+
+
 def test_tracing_identifica_supervisor_e_especialista():
     from fabrica_agentica.agentes.base.contrato import TarefaA2A, contexto_a2a
     from fabrica_agentica.observabilidade.rastreio import config_especialista, config_supervisor, contextos_da_demanda
