@@ -442,6 +442,8 @@ Objetivo do plano: montar o dataset de casos, ativar o Avaliador e comparar com 
 
 **Aceite:** auditoria escrita, uma parte reconstruída, versão hierárquica funcionando e comparação de frameworks justificada.
 
+**Resultado:** [fase7-redesenho-pattern-first.md](fase7-redesenho-pattern-first.md).
+
 ### Fase 8: Entregáveis (13/12 a 14/12)
 
 - F8.1 Notebooks de evidência, um por bloco:

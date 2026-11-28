@@ -1,13 +1,15 @@
 """Grafo genérico de um especialista autônomo da fábrica.
 
     START -> receber_tarefa -> [nós de preparo] -> raciocinar --tools_condition--> ferramentas -> raciocinar
-                                                        |
+                                                        +-- (rodada repetida) --> avisar_repeticao -> raciocinar
                                                         +-- (fim do raciocínio ou limite de rodadas) --> entregar -> [pós-entrega] -> END
 
 - `receber_tarefa`: transforma a DataPart `tarefa` numa mensagem para o modelo.
 - nós de preparo (opcionais): ex. pedir um dado que falta com interrupt() (vira "input-required" no A2A)
   ou preparar o workspace do Gerador.
 - `raciocinar` + `ferramentas`: o ciclo ReAct do próprio especialista, com as ferramentas dele.
+- `avisar_repeticao`: a rodada que só repete as chamadas da rodada anterior, com os mesmos argumentos, não é executada.
+  O modelo recebe o aviso de que o resultado não muda; se insistir, a tarefa vai para a entrega (F7.6).
 - `entregar`: saída estruturada (Pydantic) no esquema do agente. O JSON vai no texto da última
   AIMessage (o artefato A2A) e na chave `resultado`.
 
@@ -55,6 +57,44 @@ def _no_receber_tarefa(estado: EstadoEspecialista) -> dict:
 def _rodadas_desde_a_tarefa(mensagens: Sequence) -> int:
     inicio = max((i for i, m in enumerate(mensagens) if isinstance(m, HumanMessage)), default=0)
     return sum(1 for m in mensagens[inicio:] if isinstance(m, AIMessage) and m.tool_calls)
+
+
+AVISO_REPETICAO = (
+    "CHAMADA REPETIDA, NÃO EXECUTADA: {nome} com os mesmos argumentos acabou de ser executada e o resultado não muda. "
+    "Use o resultado anterior. Se já tem o que precisa, termine o raciocínio para entregar o artefato."
+)
+
+
+def _rodadas_de_ferramentas(mensagens: Sequence) -> list[AIMessage]:
+    inicio = max((i for i, m in enumerate(mensagens) if isinstance(m, HumanMessage)), default=0)
+    return [m for m in mensagens[inicio:] if isinstance(m, AIMessage) and m.tool_calls]
+
+
+def _assinatura(chamada: dict) -> str:
+    return chamada["name"] + json.dumps(chamada.get("args") or {}, sort_keys=True, ensure_ascii=False, default=str)
+
+
+def so_repete_a_rodada_anterior(mensagens: Sequence) -> bool:
+    """A última rodada de ferramentas só repete chamadas da rodada anterior, com os mesmos argumentos.
+
+    Achado da F7.6: na célula de qualidade em LangGraph, o QA (Qwen 2.5 14B) executou a mesma suíte de testes 18 vezes
+    seguidas, sempre com o mesmo resultado, até o watchdog e o limite de rodadas o pararem. O CrewAI traz essa proteção
+    pronta (`_check_tool_repeated_usage`). Só conta a repetição **consecutiva**: o ciclo escrever teste → executar →
+    escrever → executar continua permitido, porque entre duas execuções iguais houve uma escrita."""
+    rodadas = _rodadas_de_ferramentas(mensagens)
+    if len(rodadas) < 2:
+        return False
+    anteriores = {_assinatura(c) for c in rodadas[-2].tool_calls}
+    return all(_assinatura(c) in anteriores for c in rodadas[-1].tool_calls)
+
+
+def _ja_avisado(mensagens: Sequence) -> bool:
+    """A rodada anterior já foi uma repetição avisada (o modelo insistiu)."""
+    rodadas = _rodadas_de_ferramentas(mensagens)
+    if len(rodadas) < 2:
+        return False
+    ids = {c["id"] for c in rodadas[-2].tool_calls}
+    return any(isinstance(m, ToolMessage) and m.tool_call_id in ids and str(m.content).startswith("CHAMADA REPETIDA") for m in mensagens)
 
 
 def _caracteres(mensagens: Sequence) -> int:
@@ -141,7 +181,16 @@ def construir_especialista(
         limite = int((estado.get("tarefa") or {}).get("limite_iteracoes", 12))
         if _rodadas_desde_a_tarefa(estado["messages"]) > limite:
             return "entregar"  # guardrail: limite de rodadas de ferramentas por tarefa
-        return "ferramentas" if tools_condition(estado) == "tools" else "entregar"
+        if tools_condition(estado) != "tools":
+            return "entregar"
+        if so_repete_a_rodada_anterior(estado["messages"]):  # guardrail: chamada repetida (F7.6)
+            return "entregar" if _ja_avisado(estado["messages"]) else "avisar_repeticao"
+        return "ferramentas"
+
+    def avisar_repeticao(estado: EstadoEspecialista) -> dict:
+        chamadas = estado["messages"][-1].tool_calls
+        log.info("%s repetiu %s; a rodada não foi executada", cartao.nome, [c["name"] for c in chamadas])
+        return {"messages": [ToolMessage(content=AVISO_REPETICAO.format(nome=c["name"]), tool_call_id=c["id"], name=c["name"]) for c in chamadas]}
 
     def entregar(estado: EstadoEspecialista) -> dict:
         estruturador = _llm(estado).with_structured_output(esquema_saida, method="json_schema")
@@ -171,9 +220,11 @@ def construir_especialista(
     if ferramentas:
         g.add_node("raciocinar", raciocinar)
         g.add_node("ferramentas", ToolNode(ferramentas))
+        g.add_node("avisar_repeticao", avisar_repeticao)
         g.add_edge(anterior, "raciocinar")
-        g.add_conditional_edges("raciocinar", rota_apos_raciocinar, ["ferramentas", "entregar"])
+        g.add_conditional_edges("raciocinar", rota_apos_raciocinar, ["ferramentas", "avisar_repeticao", "entregar"])
         g.add_edge("ferramentas", "raciocinar")
+        g.add_edge("avisar_repeticao", "raciocinar")
     else:
         g.add_edge(anterior, "entregar")
 

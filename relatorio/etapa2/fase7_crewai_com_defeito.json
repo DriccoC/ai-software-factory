@@ -1,0 +1,33 @@
+{
+ "framework": "crewai",
+ "variante": "com_defeito",
+ "esperado": "ajustar",
+ "decisao": "ajustar",
+ "placar": -0.35,
+ "portoes": [
+  "lint: 2 erro(s) (MAN-02)",
+  "1 teste(s) da suíte do projeto falhando"
+ ],
+ "votos": {
+  "qa": {
+   "aprovado": false,
+   "confianca": 0.8
+  },
+  "seguranca": {
+   "aprovado": true,
+   "confianca": 1.0
+  },
+  "revisor": {
+   "aprovado": false,
+   "confianca": 0.8
+  }
+ },
+ "duracao_s": 146.9,
+ "tokens": 19969,
+ "tokens_por_agente": {
+  "qa": 7288,
+  "seguranca": 5491,
+  "revisor": 7190
+ },
+ "revisores_em_paralelo": true
+}

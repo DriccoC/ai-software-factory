@@ -1,0 +1,37 @@
+{
+ "framework": "langgraph",
+ "variante": "limpa",
+ "esperado": "aprovar",
+ "decisao": "aprovar",
+ "placar": 0.95,
+ "portoes": [],
+ "votos": {
+  "revisor": {
+   "aprovado": true,
+   "confianca": 1.0
+  },
+  "qa": {
+   "aprovado": true,
+   "confianca": 1.0
+  },
+  "seguranca": {
+   "aprovado": true,
+   "confianca": 0.8
+  }
+ },
+ "duracao_s": 240.3,
+ "tokens": 34073,
+ "tokens_por_agente": {
+  "revisor": 10247,
+  "qa": 8766,
+  "seguranca": 15060
+ },
+ "duracao_por_agente_s": {
+  "revisor": 180.38,
+  "qa": 148.68,
+  "seguranca": 239.98
+ },
+ "estado_da_celula": "completed",
+ "escalonou": false,
+ "revisores_em_paralelo": true
+}

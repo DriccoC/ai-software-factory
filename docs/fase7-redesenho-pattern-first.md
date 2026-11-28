@@ -12,7 +12,26 @@ Fase 7 do [planejamento](plano-implementacao.md), bloco 5 do enunciado. Critéri
 - cap. 10, Padrões de Sistema;
 - cap. 11, Agentes que Aprendem.
 
-Os números citados vêm da avaliação da [fase 6](fase6-avaliacao-producao.md).
+Os números de partida vêm da avaliação da [fase 6](fase6-avaliacao-producao.md). A versão com as correções desta fase foi avaliada de novo com o mesmo dataset ([avaliação de ponta a ponta](#avaliação-de-ponta-a-ponta-da-versão-da-fase-7)).
+
+## Resumo
+
+| Entrega | Resultado |
+|---|---|
+| **F7.1** Auditoria | 17 mecanismos confrontados com o padrão do livro: 6 fiéis, 7 parciais, 1 que não corresponde, 1 ausente e 2 que não se aplicam. O roteamento é o que não corresponde ao nome |
+| **F7.2** Reconstrução do roteamento | Agent Router com grafo de capacidades na entrada, com 52 de 52 mensagens no caminho certo, contra 48 do classificador antigo. Controlador do Blackboard sem LLM no meio do fluxo: a parte do Tech Lead numa demanda caiu de 8,2 mil para 2,5 mil tokens |
+| **F7.3** Watchdog | Prazo pelo p95 móvel, 3 novas tentativas com mutação do prompt, contingência, circuit breaker e escalada adiada. Na avaliação, recuperou as 2 demandas que teriam caído |
+| **Avaliação da versão da fase 7** | 0 de 21 demandas caíram (1 na fase 6); 15 de 15 planos; aderência 1,00; capacidade 1,00; trajetória 0,95; CVE 2/2 depois da correção do Arquiteto |
+| **F7.4** Diagnóstico da versão 1 | A sobrecarga não é de contexto (o Tech Lead tem o menor prompt do sistema), é de responsabilidade. O ponto único de falha foi confirmado, com três mecanismos de cascata |
+| **F7.5** Versão hierárquica | AgentTool com o esquema do Agent Card; líderes de Planejamento e de Engenharia como Árvore de Supervisão; Tech Lead com 5 subordinados em vez de 10; funcionando em três Agent Servers por A2A |
+| **F7.6** LangGraph × CrewAI | Os dois acertaram os 4 vereditos da célula de qualidade. O CrewAI gastou cerca de metade, com menos código e proteções prontas. O LangGraph fica na fábrica pelos pontos humanos, pela autoria no quadro e pelo tracing. A proteção contra chamada repetida do CrewAI foi adotada nos especialistas |
+
+**Achados desta fase que viraram correção no código:**
+
+- o Arquiteto não tinha ferramenta de vulnerabilidade, e o acerto de CVE da fase 6 vinha de um roteamento errado;
+- o modelo afirmou no ADR que uma versão vulnerável era segura;
+- o QA executou a mesma suíte 18 vezes seguidas;
+- `tem_repositorio` ficava congelado quando o projeto só chegava na resposta à pergunta, defeito que também existia na versão 1.
 
 ## F7.1 Auditoria: o padrão de cada mecanismo
 
@@ -158,7 +177,7 @@ O registro de cada rota guarda as elegíveis, as que esperaram e o motivo. Exemp
 | Explicação da escolha | justificativa em texto livre do LLM | elegíveis, dependências e prioridade |
 | Pontos de falha | o LLM do roteador e o guardrail que o corrige | nenhum LLM |
 
-Os testes que exercitavam a correção da escolha do LLM pelo guardrail perderam o sentido e viraram testes do controlador (`tests/test_fase7_redesenho.py`, `tests/test_fase2_fabrica.py`, `tests/test_fase3_revisao.py`). O efeito de ponta a ponta está na avaliação da versão da fase 7 (ver F7.4).
+Os testes que exercitavam a correção da escolha do LLM pelo guardrail perderam o sentido e viraram testes do controlador (`tests/test_fase7_redesenho.py`, `tests/test_fase2_fabrica.py`, `tests/test_fase3_revisao.py`). O efeito de ponta a ponta está na [avaliação da versão da fase 7](#avaliação-de-ponta-a-ponta-da-versão-da-fase-7).
 
 **Regressão evitada.** Na primeira versão, uma demanda nova sem projeto herdava o projeto da demanda anterior da mesma conversa, porque as entidades da sessão eram mescladas. O teste da interface pegou o erro. O projeto de uma demanda nova passou a vir só da própria mensagem, e, se faltar, o Requisitos pergunta.
 
@@ -198,6 +217,79 @@ O histórico das tentativas vai para os custos da demanda (`tentativas` e `watch
 - ponta a ponta: o Arquiteto falha nas 4 tentativas, a demanda pausa com o pacote de contexto, a pessoa pede nova rodada, e as tentativas continuam em threads novas até o plano.
 
 **Limite conhecido.** No transporte local, a tentativa abandonada não pode ser interrompida à força: ela termina sozinha no limite de saída e no timeout do cliente do modelo (erro 5 da fase 6). No A2A, o pedido HTTP é encerrado, mas a run no Agent Server termina pelo mesmo limite. Cancelar a run remota (`tasks/cancel`) fica como melhoria.
+
+## Avaliação de ponta a ponta da versão da fase 7
+
+A versão 1 com o roteamento da F7.2 e o watchdog da F7.3 rodou o mesmo dataset de 21 casos da fase 6, nas mesmas condições: escopo planejamento, Qwen 2.5 14B, ferramentas por MCP, RAG no Supabase e o mesmo juiz. Foram 198 min e nenhum erro de execução.
+
+- **Experimento no LangSmith:** `fabrica-multiagente-planejamento-fase7-7df2b970`.
+- **Saídas:** `relatorio/etapa2/fase6_saidas_multiagente_planejamento_fase7.jsonl`.
+- **Casos de CVE:** os 2 casos foram refeitos depois da correção descrita abaixo (`..._fase7_pos-correcao-cve.jsonl`). Como na fase 6, o arquivo refeito substitui os casos de mesmo id.
+- **Tabela:** gerada por `scripts/comparar_sistemas.py`.
+
+| Métrica | Multiagente (fase 6) | Multiagente (fase 7) | Agente único |
+|---|---|---|---|
+| Duplicidade evitada | 3/5 | **4/5** | 3/5 |
+| Falso positivo de duplicidade | 0/15 | 0/15 | 0/15 |
+| Demandas novas com plano (histórias) | 13/15 | **15/15** | 12/15 |
+| Aderência à spec (juiz, 0 a 1) | 0,95 | **1,00** | 0,91 |
+| Esclarecimento na hora certa | 0,95 | 0,95 | 0,95 |
+| Critérios Gherkin válidos (passo) | 1,00 (14 casos) | 1,00 (16 casos) | 1,00 (14 casos) |
+| Capacidade exata (passo) | 0,79 | **1,00** | 0,86 |
+| CVE apontada | 1/2 | **2/2**, depois da correção (0/2 antes; ver abaixo) | 2/2 |
+| Qualidade do ADR (juiz) | 1,00 (13 casos) | 1,00 (16 casos) | não produz ADR |
+| Trajetória esperada (agentevals) | 0,81 | **0,95** | não se aplica |
+| Tokens por demanda (média / mediana) | 50.303 / 49.002 | 51.944 / 46.395 | 18.126 / 14.540 |
+| Latência (mediana / p95) | 654 s / 946 s | 616 s / 1.000 s | 185 s / 277 s |
+| Demandas que caíram | 1/21 | **0/21** | 0/21 |
+
+**O que cada correção explica:**
+
+- **Agent Router da entrada (F7.2).** Os 3 desvios da fase 6 sumiram, e os 3 casos agora fazem o caminho certo:
+  - `dup-mfa-app` passou pela triagem e foi reconhecida como duplicata (daí o 4/5);
+  - `nova-relatorio-semanal` e `cve-pyjwt` foram planejadas, em vez de respondidas como consulta (daí o 15/15 e boa parte da trajetória de 0,81 para 0,95).
+- **Controlador do Blackboard (F7.2).** A parte do Tech Lead numa demanda planejada, isto é, o total menos o que os especialistas gastaram, caiu de **8,2 mil para 2,5 mil tokens** e de 82 s para 55 s, na média das 11 demandas planejadas nas duas versões sem novas tentativas. A previsão da F7.1 era de cerca de 5,7 mil tokens e 30 s a menos; o medido foi 5,8 mil tokens e 27 s.
+- **Watchdog (F7.3).** Ele agiu duas vezes, e as duas demandas teriam caído na fase 6:
+
+  | Demanda | Falha | Recuperação | Custo da recuperação |
+  |---|---|---|---|
+  | simples-listar-pagador | o Estimador estourou o prazo de 426 s duas vezes | a 3ª tentativa, com a mutação "só as chamadas indispensáveis", terminou em 168 s | 852 s e cerca de 95 mil tokens nas tentativas abandonadas; é o p95 de 1.000 s da tabela |
+  | media-tentativas | repetição abortada no Arquiteto (o achado 9 da fase 6) | a 2ª tentativa, com a mutação de concisão, terminou em 112 s | 101 s |
+
+  Nenhum circuito abriu e nenhuma falha chegou à pessoa. A média de tokens subiu 3%, por causa desse caso e dos 2 planos a mais. A mediana caiu 5%, pela economia do controlador.
+- **Conferência do Estimador (erro 8 da F6.8).** Capacidade exata de 0,79 para 1,00 nos mesmos 14 casos: a correção da fase 6 se confirmou numa execução nova.
+
+**O que não mudou, e por quê:**
+
+- `dup-idempotencia` continua sem ser reconhecida como duplicata, nas duas versões. A triagem acha a história, mas o Qwen julga que ela não é a mesma demanda. É limite da triagem, não do roteamento.
+- `ambigua-relatorio` continua sem pergunta antes de planejar, nas duas versões. É limite do Requisitos.
+
+**A CVE: uma regressão aparente que expôs uma lacuna.** Na fase 6, o único acerto (1/2) veio do `cve-pyjwt` ir **por engano** para a consulta, onde o Tech Lead tem `consultar_vulnerabilidades` e apontou o CVSS 9,1. Com o roteamento certo, as duas demandas de CVE foram para o planejamento, e lá **nenhum agente tinha ferramenta de vulnerabilidade**:
+
+- o Arquiteto tinha só `consultar_pypi` e `comparar_versoes`;
+- no `cve-pyjwt`, ele até escolheu a versão segura, a 2.15.1, mas sem dizer por quê;
+- no `cve-jose`, a decisão do ADR cita a python-jose 3.3.0 sem nenhum alerta.
+
+O acerto da fase 6 era sorte de um roteamento errado.
+
+**Correção.** É a mesma solução do Estimador na fase 6, uma capacidade protegida por conferência determinística (`conferir_dependencias` em `agentes/arquiteto/agente.py`):
+
+- o Arquiteto ganhou `consultar_vulnerabilidades`, na allowlist e no prompt;
+- depois da entrega, o código confere na base OSV cada biblioteca com versão citada na demanda ou adotada no ADR;
+- CVSS ≥ 7,0 vira consequência registrada no ADR, com o MAN-04 e os IDs das vulnerabilidades;
+- a versão adotada é trocada pela estável mais recente sem vulnerabilidade alta. Se essa não existir, como na python-jose, cuja 3.5.0 ainda tem CVSS 9,3 nas respostas gravadas, a adoção fica marcada como bloqueada, com "escalar antes de implementar";
+- com o OSV fora do ar, a dependência fica registrada como não conferida.
+
+**Reexecução dos 2 casos.** Os dois casos rodaram de novo, com a proteção contra chamada repetida da F7.6 já ativa, e passaram para **2/2**:
+
+- **cve-pyjwt:** o ADR registra que a 2.8.0 tem 28 vulnerabilidades (CVSS 9,1) e adota a 2.15.1;
+- **cve-jose:** o ADR registra que a 3.3.0 tem 7 vulnerabilidades (CVSS 9,3) e manda escalar, porque não há versão segura confirmada.
+
+A reexecução revelou mais um furo. No `cve-jose`, o modelo adotou a python-jose 3.5.0 só no texto da decisão, fora de `bibliotecas_novas`, e escreveu que ela "não possui vulnerabilidades com CVSS >= 7.0". Na base OSV, ao vivo, ela tem 2 vulnerabilidades com CVSS 9,3. O avaliador deu 1,0 porque olha `bibliotecas_novas`, mas o ADR saiu contraditório. A conferência passou a examinar também as versões citadas no próprio texto do ADR (decisão, alternativas e consequências). Reaplicada aos ADRs reais com OSV e PyPI ao vivo (`relatorio/etapa2/fase7_cve_reconferencia.json`), ela acrescenta: "A python-jose 3.5.0, citada neste ADR, tem 2 vulnerabilidade(s)… o que este ADR afirma em contrário está desmentido pela base OSV".
+
+É o mesmo padrão dos achados anteriores. O modelo local afirma o que a ferramenta não disse, e a garantia vem da conferência em código, não do prompt.
+
+Testes em `tests/test_fase7_redesenho.py` (7 casos).
 
 ## F7.4 Diagnóstico das limitações da versão 1
 
@@ -329,3 +421,80 @@ flowchart TD
   - H2 foi recusada de propósito, para não gravar no backlog real.
 
 **Defeito que a demonstração revelou, presente também na versão 1.** Quando o projeto só chegava na resposta à pergunta do Requisitos, `tem_repositorio` continuava com o valor da classificação, quando ainda não havia projeto. A demanda nunca chegava ao Gerador. A correção (`_tem_repositorio`) vale para as duas versões e tem teste.
+
+## F7.6 Comparação de frameworks: a célula de qualidade em LangGraph e em CrewAI
+
+O componente comparado é a célula de qualidade da versão hierárquica: Revisor, QA e Segurança em paralelo, consenso ponderado e escalonamento. Ela foi implementada também em CrewAI (`comparacao/crewai_celula.py`) e rodou nas mesmas condições da versão em LangGraph (o próprio `lider_engenharia`, por `comparacao/langgraph_celula.py`).
+
+**Condições iguais para os dois:**
+
+- **Entrada:** a mesma tarefa A2A sobre o mesmo commit do PagaFacil (`scripts/preparar_celula_qualidade.py`), em duas variantes:
+  - **limpa:** a mudança correta, com lint limpo e 9 de 9 testes passando. O esperado é **aprovar**;
+  - **com defeito:** um import não usado (F401 e I001, MAN-02) e o vencimento comparado com `>=`, de modo que o teste que paga no dia do vencimento falha. O esperado é **ajustar**.
+- **Modelo:** Qwen 2.5 14B no mesmo Ollama, com temperatura 0, limite de saída de 4.096 tokens e o mesmo servidor, de um slot e janela de 32 mil tokens.
+- **O que é da fábrica, nos dois:** os prompts de sistema, as ferramentas e as conferências determinísticas (lint, testes no sandbox Docker, SAST, segredos e dependências), além do consenso de `grafo/consenso.py`. O CrewAI 1.15.45 roda num ambiente separado (`.venv-crewai`), para não mexer nas versões do LangChain e do LangGraph 1.2.20 do projeto. Por isso ele chama as ferramentas da fábrica por uma ponte (`scripts/ponte_celula.py`).
+- **Telemetria do CrewAI desligada** (`CREWAI_DISABLE_TELEMETRY`, `OTEL_SDK_DISABLED`): nenhum dado saiu da máquina.
+- **Ponto de parada:** a medição para no veredito do consenso. O LangGraph roda com limite de 1 iteração, então "ajustar" vira escalonamento, que é onde a célula para.
+- **Contagem independente:** chamadas e tokens vêm do log do servidor do Ollama (`scripts/contar_chamadas_ollama.py`), que vale igual para os dois frameworks. Os números do log batem com os que cada framework informou, com diferença de até 13 tokens. A exceção é a 1ª rodada do LangGraph com defeito: a célula informou 138 mil, porque a tentativa abandonada pelo watchdog não entra nos custos, e o log registra 219 mil. Nenhum prompt foi truncado.
+
+### Medições
+
+| Variante | | LangGraph, 1ª rodada | LangGraph, com a proteção | CrewAI |
+|---|---|---|---|---|
+| limpa | veredito (placar) | aprovar ✓ (0,95) | aprovar ✓ (0,95) | aprovar ✓ (1,00) |
+| | tempo | 285 s | 240 s | 123 s |
+| | chamadas ao modelo | 10 | 11 | 6 |
+| | tokens (log do Ollama) | 36.304 | 34.062 | 18.754 |
+| com defeito | veredito (placar) | ajustar ✓ (−0,01) | ajustar ✓ (−0,51) | ajustar ✓ (−0,35) |
+| | tempo | 1.339 s | 291 s | 147 s |
+| | chamadas ao modelo | 30 | 13 | 6 |
+| | tokens (log do Ollama) | 219.417 | 48.915 | 19.963 |
+
+Arquivos: `relatorio/etapa2/fase7_frameworks.json`, que junta os `fase7_{langgraph,crewai}_<variante>[_sem_protecao].json` e os `fase7_frameworks_ollama[_sem_protecao].json`.
+
+**Os dois acertaram os 4 vereditos, e pelo mesmo motivo.** Na variante com defeito, os portões objetivos (2 erros de lint e 1 teste falhando) decidem o consenso. Esses portões são o mesmo código nos dois frameworks. Os votos dos modelos também concordam: Revisor e QA reprovam, e a Segurança aprova, porque não há vulnerabilidade. O teste não distingue a qualidade do julgamento dos dois frameworks; distingue o custo de chegar a ele e o que cada um oferece em volta.
+
+**Achado da comparação: o laço de chamada repetida.** Na 1ª rodada, o QA em LangGraph executou a **mesma suíte de testes 18 vezes seguidas**, com o mesmo resultado em todas (8 passam, 1 falha):
+
+- 7 vezes na tentativa que o watchdog abandonou com 793 s;
+- 11 vezes na tentativa seguinte, até o limite de rodadas.
+
+Os traces do LangSmith mostraram cada chamada. O CrewAI traz pronta a proteção contra isso: `ToolUsage._check_tool_repeated_usage` não executa a chamada com a mesma ferramenta e os mesmos argumentos da anterior e devolve ao agente "I tried reusing the same input…". O especialista da fábrica em LangGraph não tinha nada parecido.
+
+A proteção foi escrita no grafo base dos especialistas (`agentes/base/especialista.py`, nó `avisar_repeticao`), e por isso vale para os 10:
+
+- a rodada que só repete a anterior não é executada, e o modelo recebe o aviso de que o resultado não muda;
+- se o modelo insistir, a tarefa vai para a entrega;
+- o ciclo escrever teste → executar → escrever → executar continua permitido.
+
+Na 2ª rodada, a proteção agiu uma vez em cada variante, e o QA executou a suíte uma única vez. Com isso, a variante com defeito caiu de 1.339 s para 291 s e de 219 mil para 49 mil tokens.
+
+**Por que o CrewAI ainda gasta metade.** Pelo log do Ollama, cada agente do CrewAI fez **exatamente uma** chamada de ferramenta e respondeu: 2 chamadas ao modelo por agente.
+
+- **CrewAI:** o QA não escreveu nenhum teste próprio, e a pasta privada dele não existe depois da execução.
+- **LangGraph:** os especialistas fizeram de 1 a 3 rodadas de ferramentas, com várias ferramentas por rodada (diff, leitura dos arquivos alterados, lint, testes, dependências), mais uma chamada separada para o artefato estruturado (`entregar`).
+
+Nesta tarefa, a investigação mais curta bastou, porque o veredito vem dos portões objetivos. Numa mudança sem teste que exponha o defeito, a investigação do QA é que acharia o problema.
+
+### Critério a critério
+
+| Critério | LangGraph | CrewAI |
+|---|---|---|
+| **Controle de estado** | Estado tipado com reducer: `escrever_no_quadro` confere o dono de cada seção, e os três ramos paralelos escrevem em `pareceres` pelo reducer. Há checkpoint a cada passo, e cada especialista tem thread própria | Estado Pydantic do Flow (`EstadoCelula`), que os métodos modificam diretamente. Os três revisores escrevem no mesmo dicionário, sem verificação de quem escreve o quê. A persistência é opcional, por método (`@persist`) |
+| **Paralelismo** | `Send` para os três e barreira implícita no passo seguinte | Três `@listen(receber)` e `@router(and_(revisar, testar, auditar))`. É equivalente e fica um pouco mais legível |
+| **Consenso explícito** | Nó `consenso`, que chama `calcular_consenso` | Método `@router`, que chama o mesmo `calcular_consenso`. Nenhum dos dois frameworks tem primitiva de consenso; o `Process.hierarchical` do CrewAI usa um LLM gerente, o que tiraria o determinismo do portão |
+| **HITL** | `interrupt()` com checkpoint. A pausa vira input-required no A2A, atravessa os três Agent Servers (F7.5) e é retomada com `Command(resume=...)` em outro processo, com a resposta estruturada | `@human_feedback`: por padrão, lê a resposta no console, e um LLM converte o texto da pessoa numa das saídas declaradas (`emit`). Para pausar sem prender o processo, é preciso um provider próprio e `@persist` para retomar. **Não foi exercitado:** nenhuma variante deu "indeciso" |
+| **Tracing** | LangSmith nativo: cada nó, cada ramo do `Send` e cada chamada de ferramenta, com as tags do agente. **Foi assim que o laço de 18 execuções apareceu** | A telemetria própria foi desligada por privacidade, e o LangSmith exigiria instrumentação OpenTelemetry extra. Aqui, a observabilidade do CrewAI foi o JSON do script e o log do Ollama |
+| **Proteções prontas** | Nenhuma além do limite de recursão. O watchdog (F7.3), o limite de rodadas e agora a proteção contra repetição são código da fábrica | Detecção de chamada repetida, `max_iter` e cache de ferramentas. Um efeito colateral: o CrewAI supõe janela de 8.192 tokens para um modelo que não conhece e comprimiria o contexto acima disso, mesmo com o servidor em 32 mil. Não chegou a acontecer, porque o maior prompt teve 4.978 tokens |
+| **Linhas de código** (sem comentários nem docstrings) | Líder de engenharia: 72. Coordenador genérico: 181, que também serve à célula de planejamento. AgentTool: 33. O ReAct dos especialistas (`especialista.py`, 176) é da fábrica | Célula: 141. Esquemas duplicados: 37. Ponte: 50, que só existe por causa do ambiente separado. Agent, Crew e Task vêm prontos |
+| **Latência e custo** | Com a proteção: 240 a 291 s e 34 a 49 mil tokens por veredito | 123 a 147 s e 19 a 20 mil tokens por veredito. Cerca de metade, por investigar menos |
+
+**Paralelismo real.** Os três revisores rodaram ao mesmo tempo nos dois frameworks, mas o Ollama local tem um slot só, então as chamadas ao modelo se alternam. Com um provedor que atenda pedidos simultâneos, como a API da Anthropic ou o Ollama com `OLLAMA_NUM_PARALLEL` maior, os dois ganhariam o mesmo.
+
+### Justificativa: por que a fábrica continua em LangGraph
+
+1. **Os pontos humanos são requisito, não detalhe.** H1, H2, o escalonamento e o orçamento precisam pausar, persistir e ser retomados em outro processo e em outro servidor, com a decisão da pessoa estruturada. O `interrupt()` com checkpoint faz isso e foi demonstrado entre três Agent Servers. No `@human_feedback` do CrewAI, a decisão humana passa por um LLM que interpreta o texto, e a pausa assíncrona exige montar o provider e a persistência.
+2. **A autoria no quadro é a trilha de auditoria.** O reducer que recusa a escrita fora da seção do agente é o que sustenta o Blackboard e a Auditoria de Fidelidade (F7.1). No Flow do CrewAI, qualquer método escreve em qualquer parte do estado.
+3. **Rastreabilidade.** O defeito mais caro desta comparação só foi visto porque cada chamada de ferramenta estava no LangSmith. Do lado do CrewAI, a mesma análise dependeu do log do servidor do modelo.
+
+**O que o CrewAI faz melhor, e o que isso mudou na fábrica.** A célula sai com menos código, e os padrões defensivos vêm prontos. A proteção contra chamada repetida que faltava no LangGraph foi copiada para a fábrica, e o custo da célula caiu a menos de um quarto na variante com defeito. Num componente sem portão humano e sem requisito de autoria, como um gerador de relatório ou uma pesquisa, o CrewAI seria uma escolha razoável pelo custo de escrita. A diferença de tokens que sobra é o preço da investigação mais funda dos especialistas da fábrica. Ela é ajustável por agente, com o limite de rodadas por skill, se a avaliação mostrar que a profundidade não compra qualidade.

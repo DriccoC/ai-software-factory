@@ -1,4 +1,4 @@
-"""Comparação agente único × multiagente (F6.6), com as métricas do plano de evolução.
+"""Comparação agente único × multiagente (F6.6) e da versão redesenhada na fase 7, com as métricas do plano de evolução.
 
 Lê as saídas brutas da avaliação (relatorio/etapa2/fase6_saidas_<sistema>_<escopo>[_rotulo].jsonl, gravadas por
 scripts/avaliar_fabrica.py). Uma versão do sistema pode juntar mais de um arquivo: o arquivo seguinte substitui os
@@ -24,10 +24,11 @@ sys.path.insert(0, str(RAIZ))
 
 VERSOES = {
     "multiagente": ["fase6_saidas_multiagente_planejamento.jsonl", "fase6_saidas_multiagente_planejamento_pos-correcao.jsonl"],
+    "multiagente_fase7": ["fase6_saidas_multiagente_planejamento_fase7.jsonl", "fase6_saidas_multiagente_planejamento_fase7_pos-correcao-cve.jsonl"],
     "agente_unico": ["fase6_saidas_agente_unico_planejamento_pos-correcao.jsonl"],
     "agente_unico_antes": ["fase6_saidas_agente_unico_planejamento.jsonl"],
 }
-ROTULOS = {"multiagente": "Multiagente", "agente_unico": "Agente único", "agente_unico_antes": "Agente único (antes da correção do projeto)"}
+ROTULOS = {"multiagente": "Multiagente", "multiagente_fase7": "Multiagente (fase 7)", "agente_unico": "Agente único", "agente_unico_antes": "Agente único (antes da correção do projeto)"}
 
 
 def carregar(arquivos: list[str]) -> dict[str, dict]:

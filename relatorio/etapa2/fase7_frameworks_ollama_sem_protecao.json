@@ -1,0 +1,51 @@
+{
+ "fonte": "log do servidor do Ollama, 2026/11/27",
+ "janelas": {
+  "langgraph_com_defeito": [
+   "23:03:00",
+   "23:25:58"
+  ],
+  "crewai_com_defeito": [
+   "23:25:59",
+   "23:28:29"
+  ],
+  "langgraph_limpa": [
+   "23:28:30",
+   "23:33:14"
+  ],
+  "crewai_limpa": [
+   "23:33:15",
+   "23:35:21"
+  ]
+ },
+ "execucoes": {
+  "langgraph_com_defeito": {
+   "chamadas_ao_modelo": 30,
+   "tokens_de_prompt": 206041,
+   "maior_prompt": 12769,
+   "tokens_gerados": 13376,
+   "prompts_truncados": 0
+  },
+  "crewai_com_defeito": {
+   "chamadas_ao_modelo": 6,
+   "tokens_de_prompt": 18858,
+   "maior_prompt": 4978,
+   "tokens_gerados": 1105,
+   "prompts_truncados": 0
+  },
+  "langgraph_limpa": {
+   "chamadas_ao_modelo": 10,
+   "tokens_de_prompt": 34022,
+   "maior_prompt": 4797,
+   "tokens_gerados": 2282,
+   "prompts_truncados": 0
+  },
+  "crewai_limpa": {
+   "chamadas_ao_modelo": 6,
+   "tokens_de_prompt": 17893,
+   "maior_prompt": 4683,
+   "tokens_gerados": 861,
+   "prompts_truncados": 0
+  }
+ }
+}

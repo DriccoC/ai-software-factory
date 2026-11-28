@@ -63,6 +63,38 @@
     }
    }
   },
+  "multiagente_fase7": {
+   "casos": 21,
+   "duplicidade_evitada": 4,
+   "duplicatas": 5,
+   "falso_positivo_duplicidade": 0,
+   "nao_duplicatas": 15,
+   "aderencia_spec": 1.0,
+   "esclarecimento_correto": 0.952,
+   "gherkin_valido": 1.0,
+   "gherkin_n": 16,
+   "capacidade_exata": 1.0,
+   "capacidade_n": 14,
+   "cve_apontada": 2,
+   "cve_casos": 2,
+   "qualidade_adr": 1.0,
+   "adr_n": 16,
+   "trajetoria_esperada": 0.952,
+   "transicoes_sem_perda": 0.887,
+   "tokens_medio": 51944,
+   "tokens_mediana": 46395,
+   "latencia_mediana_s": 615.7,
+   "latencia_p95_s": 999.9,
+   "perguntas_ao_humano": 0,
+   "portoes_de_aprovacao": 16,
+   "demandas_que_cairam": 0,
+   "planos_completos": 15,
+   "arquivos": [
+    "fase6_saidas_multiagente_planejamento_fase7.jsonl",
+    "fase6_saidas_multiagente_planejamento_fase7_pos-correcao-cve.jsonl"
+   ],
+   "notas_reavaliadas": {}
+  },
   "agente_unico": {
    "casos": 21,
    "duplicidade_evitada": 3,
@@ -151,6 +183,13 @@
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
+   "multiagente_fase7": {
+    "status": "duplicada",
+    "duracao_s": 16.7,
+    "tokens": 1198,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 155.6,
@@ -173,6 +212,13 @@
     "status": "aguardando_aprovacao_plano",
     "duracao_s": 693.1,
     "tokens": 88424,
+    "aderencia": 1.0,
+    "duplicidade": 0.0
+   },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 789.5,
+    "tokens": 70901,
     "aderencia": 1.0,
     "duplicidade": 0.0
    },
@@ -201,6 +247,13 @@
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
+   "multiagente_fase7": {
+    "status": "duplicada",
+    "duracao_s": 71.8,
+    "tokens": 2396,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 95.6,
@@ -223,6 +276,13 @@
     "status": "duplicada",
     "duracao_s": 38.8,
     "tokens": 1223,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "multiagente_fase7": {
+    "status": "duplicada",
+    "duracao_s": 30.6,
+    "tokens": 1168,
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
@@ -251,6 +311,13 @@
     "aderencia": 1.0,
     "duplicidade": 0.0
    },
+   "multiagente_fase7": {
+    "status": "duplicada",
+    "duracao_s": 31.7,
+    "tokens": 1285,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 31.8,
@@ -273,6 +340,13 @@
     "status": "aguardando_aprovacao_plano",
     "duracao_s": 555.7,
     "tokens": 71982,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 752.4,
+    "tokens": 78664,
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
@@ -301,6 +375,13 @@
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 999.9,
+    "tokens": 121310,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 276.6,
@@ -323,6 +404,13 @@
     "status": "falhou",
     "duracao_s": 431.5,
     "tokens": 23174,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 725.4,
+    "tokens": 49211,
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
@@ -351,6 +439,13 @@
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 1602.7,
+    "tokens": 140040,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 220.6,
@@ -376,6 +471,13 @@
     "aderencia": 0.0,
     "duplicidade": 1.0
    },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 615.7,
+    "tokens": 38837,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 176.5,
@@ -398,6 +500,13 @@
     "status": "aguardando_aprovacao_plano",
     "duracao_s": 653.5,
     "tokens": 48182,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 672.8,
+    "tokens": 50858,
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
@@ -426,6 +535,13 @@
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 938.9,
+    "tokens": 46395,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 184.7,
@@ -448,6 +564,13 @@
     "status": "aguardando_aprovacao_plano",
     "duracao_s": 760.5,
     "tokens": 51143,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 550.1,
+    "tokens": 39644,
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
@@ -476,6 +599,13 @@
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 474.0,
+    "tokens": 40669,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 88.3,
@@ -498,6 +628,13 @@
     "status": "aguardando_aprovacao_plano",
     "duracao_s": 798.5,
     "tokens": 85029,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 673.2,
+    "tokens": 98284,
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
@@ -526,6 +663,13 @@
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 443.2,
+    "tokens": 73680,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 121.4,
@@ -548,6 +692,13 @@
     "status": "consulta",
     "duracao_s": 104.6,
     "tokens": 10768,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 466.8,
+    "tokens": 44189,
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
@@ -576,6 +727,13 @@
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 511.5,
+    "tokens": 40770,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 257.5,
@@ -598,6 +756,13 @@
     "status": "aguardando_aprovacao_plano",
     "duracao_s": 691.7,
     "tokens": 47784,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 646.3,
+    "tokens": 60312,
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
@@ -626,6 +791,13 @@
     "aderencia": 1.0,
     "duplicidade": 1.0
    },
+   "multiagente_fase7": {
+    "status": "aguardando_aprovacao_plano",
+    "duracao_s": 791.8,
+    "tokens": 87829,
+    "aderencia": 1.0,
+    "duplicidade": 1.0
+   },
    "agente_unico": {
     "status": "respondida",
     "duracao_s": 230.9,
@@ -648,6 +820,13 @@
     "status": "consulta",
     "duracao_s": 66.4,
     "tokens": 3235,
+    "aderencia": 1.0,
+    "duplicidade": null
+   },
+   "multiagente_fase7": {
+    "status": "consulta",
+    "duracao_s": 58.3,
+    "tokens": 3174,
     "aderencia": 1.0,
     "duplicidade": null
    },

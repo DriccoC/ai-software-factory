@@ -1,0 +1,40 @@
+{
+ "framework": "langgraph",
+ "variante": "com_defeito",
+ "esperado": "ajustar",
+ "decisao": "ajustar",
+ "placar": -0.01,
+ "portoes": [
+  "lint: 2 erro(s) (MAN-02)",
+  "1 teste(s) da suíte do projeto falhando"
+ ],
+ "votos": {
+  "revisor": {
+   "aprovado": false,
+   "confianca": 0.6
+  },
+  "qa": {
+   "aprovado": false,
+   "confianca": 0.0
+  },
+  "seguranca": {
+   "aprovado": true,
+   "confianca": 0.8
+  }
+ },
+ "duracao_s": 1338.8,
+ "tokens": 138304,
+ "tokens_por_agente": {
+  "revisor": 13032,
+  "qa": 117479,
+  "seguranca": 7793
+ },
+ "duracao_por_agente_s": {
+  "revisor": 230.26,
+  "qa": 543.36,
+  "seguranca": 188.59
+ },
+ "estado_da_celula": "input-required",
+ "escalonou": true,
+ "revisores_em_paralelo": true
+}

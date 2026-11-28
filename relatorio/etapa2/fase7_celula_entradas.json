@@ -1,0 +1,128 @@
+{
+ "limpa": {
+  "demanda_id": "f76-limpa",
+  "esperado": "aprovar",
+  "entradas": {
+   "demanda": {
+    "texto": "No PagaFacil, quero registrar a data de vencimento na cobrança e recusar o pagamento depois do vencimento.",
+    "projeto": "PagaFacil"
+   },
+   "especificacao": {
+    "projeto": "PagaFacil",
+    "plano": {
+     "epico": "Vencimento de cobranças",
+     "historias": [
+      {
+       "titulo": "Como pagador, quero que a cobrança tenha data de vencimento",
+       "pontos": 2,
+       "criterios_aceite": [
+        "Dado uma cobrança criada com vencimento, quando consulto a cobrança, então vejo a data de vencimento"
+       ]
+      },
+      {
+       "titulo": "Como financeiro, quero recusar pagamentos depois do vencimento",
+       "pontos": 3,
+       "criterios_aceite": [
+        "Dado uma cobrança vencida, quando tento pagar, então o pagamento é recusado com 409",
+        "Dado uma cobrança que vence hoje, quando pago, então o pagamento é aceito"
+       ]
+      }
+     ]
+    }
+   },
+   "arquitetura": {
+    "titulo": "Vencimento no modelo de pagamento",
+    "decisao": "Campo opcional vencimento (date) em PagamentoEntrada e Pagamento; a regra fica em Pagamento.pagar(), que levanta ValueError (vira 409 na API).",
+    "arquivos": [
+     "pagafacil/app/modelos.py",
+     "pagafacil/tests/test_pagamentos.py"
+    ]
+   },
+   "aprovacoes": [
+    {
+     "tipo": "plano",
+     "decisao": "aprovar",
+     "responsavel": "comparação F7.6"
+    }
+   ],
+   "codigo": {
+    "branch": "demanda/f76-limpa",
+    "commit": "3c613e5",
+    "arquivos_alterados": [
+     "pagafacil/app/modelos.py",
+     "pagafacil/tests/test_pagamentos.py"
+    ],
+    "resumo": "Vencimento opcional na cobrança e recusa depois dele.",
+    "testes_adicionados": [
+     "test_registra_o_vencimento",
+     "test_recusa_pagamento_depois_do_vencimento",
+     "test_aceita_pagamento_no_dia_do_vencimento"
+    ]
+   },
+   "iteracao": 1
+  }
+ },
+ "com_defeito": {
+  "demanda_id": "f76-com_defeito",
+  "esperado": "ajustar",
+  "entradas": {
+   "demanda": {
+    "texto": "No PagaFacil, quero registrar a data de vencimento na cobrança e recusar o pagamento depois do vencimento.",
+    "projeto": "PagaFacil"
+   },
+   "especificacao": {
+    "projeto": "PagaFacil",
+    "plano": {
+     "epico": "Vencimento de cobranças",
+     "historias": [
+      {
+       "titulo": "Como pagador, quero que a cobrança tenha data de vencimento",
+       "pontos": 2,
+       "criterios_aceite": [
+        "Dado uma cobrança criada com vencimento, quando consulto a cobrança, então vejo a data de vencimento"
+       ]
+      },
+      {
+       "titulo": "Como financeiro, quero recusar pagamentos depois do vencimento",
+       "pontos": 3,
+       "criterios_aceite": [
+        "Dado uma cobrança vencida, quando tento pagar, então o pagamento é recusado com 409",
+        "Dado uma cobrança que vence hoje, quando pago, então o pagamento é aceito"
+       ]
+      }
+     ]
+    }
+   },
+   "arquitetura": {
+    "titulo": "Vencimento no modelo de pagamento",
+    "decisao": "Campo opcional vencimento (date) em PagamentoEntrada e Pagamento; a regra fica em Pagamento.pagar(), que levanta ValueError (vira 409 na API).",
+    "arquivos": [
+     "pagafacil/app/modelos.py",
+     "pagafacil/tests/test_pagamentos.py"
+    ]
+   },
+   "aprovacoes": [
+    {
+     "tipo": "plano",
+     "decisao": "aprovar",
+     "responsavel": "comparação F7.6"
+    }
+   ],
+   "codigo": {
+    "branch": "demanda/f76-com_defeito",
+    "commit": "9890257",
+    "arquivos_alterados": [
+     "pagafacil/app/modelos.py",
+     "pagafacil/tests/test_pagamentos.py"
+    ],
+    "resumo": "Vencimento opcional na cobrança e recusa depois dele.",
+    "testes_adicionados": [
+     "test_registra_o_vencimento",
+     "test_recusa_pagamento_depois_do_vencimento",
+     "test_aceita_pagamento_no_dia_do_vencimento"
+    ]
+   },
+   "iteracao": 1
+  }
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "framework": "crewai",
+ "variante": "limpa",
+ "esperado": "aprovar",
+ "decisao": "aprovar",
+ "placar": 1.0,
+ "portoes": [],
+ "votos": {
+  "qa": {
+   "aprovado": true,
+   "confianca": 1.0
+  },
+  "seguranca": {
+   "aprovado": true,
+   "confianca": 1.0
+  },
+  "revisor": {
+   "aprovado": true,
+   "confianca": 1.0
+  }
+ },
+ "duracao_s": 122.9,
+ "tokens": 18760,
+ "tokens_por_agente": {
+  "qa": 6287,
+  "seguranca": 5385,
+  "revisor": 7088
+ },
+ "revisores_em_paralelo": true
+}

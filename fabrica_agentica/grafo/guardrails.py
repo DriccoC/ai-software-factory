@@ -23,7 +23,7 @@ LEITURA_WORKSPACE = {"ler_arquivo_workspace", "listar_arquivos_workspace", "diff
 FERRAMENTAS_PERMITIDAS: dict[str, set[str]] = {
     "requisitos": {"buscar_manual_engenharia", "decompor_demanda"},
     "arquiteto": {"buscar_manual_engenharia", "buscar_codigo_sandbox", "listar_arquivos_repositorio", "ler_arquivo_repositorio", "consultar_pypi",
-                  "comparar_versoes"},
+                  "comparar_versoes", "consultar_vulnerabilidades"},
     "estimador": {"calcular_capacidade_sprint", "consultar_backlog_sql", "consultar_feriados"},
     "gerador": {"ler_arquivo_workspace", "listar_arquivos_workspace", "escrever_arquivo_workspace", "substituir_trecho_workspace",
                 "buscar_codigo_sandbox"},

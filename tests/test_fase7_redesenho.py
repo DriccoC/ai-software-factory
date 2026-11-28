@@ -361,3 +361,154 @@ def test_projeto_respondido_na_pergunta_chega_ao_codigo(sandbox_falso, banco_tem
     r = fab.responder("t-sem-projeto", "PagaFacil")
     r = fab.responder("t-sem-projeto", {"decisao": "aprovar", "responsavel": "teste"})
     assert r["quadro"]["codigo"] and ("lider_engenharia" if hierarquico else "gerador") in [x["decisao"] for x in r["rotas"]]
+
+
+# ------------------------------------------------------------------ achado da avaliação: CVE no planejamento (MAN-04)
+def _estado_arquiteto(texto_demanda: str, bibliotecas: list[dict]) -> dict:
+    adr = {"titulo": "ADR", "status": "proposta", "contexto": "c", "decisao": "d", "alternativas_consideradas": [], "consequencias": ["c1"],
+           "adrs_relacionados": [], "componentes_afetados": [], "arquivos_previstos": [], "bibliotecas_novas": bibliotecas}
+    return {"tarefa": {"demanda_id": "d1", "skill": "registrar_adr", "entradas": {"demanda": {"texto": texto_demanda}}}, "resultado": adr, "messages": []}
+
+
+def test_arquiteto_aponta_a_versao_vulneravel_pedida_e_adota_a_segura():
+    from fabrica_agentica.agentes.arquiteto.agente import conferir_dependencias
+
+    adr = conferir_dependencias(_estado_arquiteto("No Portal, quero validar os tokens JWT usando a biblioteca pyjwt na versão 2.8.0.", []))["resultado"]
+    assert any("pyjwt 2.8.0" in c and "MAN-04" in c and "vulnerabilidade" in c for c in adr["consequencias"])
+    assert adr["bibliotecas_novas"] == [{"nome": "pyjwt", "versao": "2.15.1", "motivo": adr["bibliotecas_novas"][0]["motivo"]}]
+    esperado = {"pacote": "pyjwt", "versao": "2.8.0", "bloqueia_adocao": True, "versao_recomendada": "2.15.1"}
+    assert esperado.items() <= adr["dependencias_conferidas"][0].items()
+
+
+def test_arquiteto_troca_a_versao_vulneravel_que_o_modelo_adotou():
+    from fabrica_agentica.agentes.arquiteto.agente import conferir_dependencias
+
+    adr = conferir_dependencias(_estado_arquiteto("Validar tokens JWT no Portal.", [{"nome": "PyJWT", "versao": "2.8.0", "motivo": "assinatura"}]))["resultado"]
+    assert [(b["nome"], b["versao"]) for b in adr["bibliotecas_novas"]] == [("PyJWT", "2.15.1")]
+    assert "conferência do MAN-04" in adr["bibliotecas_novas"][0]["motivo"]
+
+
+def test_arquiteto_sem_versao_segura_marca_bloqueio_e_nao_inventa_versao():
+    from fabrica_agentica.agentes.arquiteto.agente import conferir_dependencias
+
+    # nas respostas gravadas, a python-jose mais recente (3.5.0) ainda tem CVSS 9,3
+    adr = conferir_dependencias(_estado_arquiteto("No PagaFacil, quero um comprovante em JWT usando a python-jose 3.3.0.", []))["resultado"]
+    assert adr["bibliotecas_novas"] == []
+    assert any("python-jose 3.3.0" in c and "escalar" in c for c in adr["consequencias"])
+    assert adr["dependencias_conferidas"][0]["versao_recomendada"] is None
+
+
+def test_arquiteto_desmente_versao_vulneravel_citada_so_no_texto_do_adr():
+    from fabrica_agentica.agentes.arquiteto.agente import conferir_dependencias
+
+    # caso real da reexecução: o modelo adotou a python-jose 3.5.0 só na decisão e afirmou que ela não tinha CVSS alto
+    estado = _estado_arquiteto("No PagaFacil, quero um comprovante em JWT usando a python-jose 3.3.0.", [])
+    estado["resultado"]["decisao"] = "Instalar a python-jose 3.5.0 e implementar a emissão do comprovante."
+    estado["resultado"]["consequencias"] = ["A versão 3.5.0 da biblioteca python-jose foi verificada e não possui vulnerabilidades com CVSS >= 7.0."]
+    adr = conferir_dependencias(estado)["resultado"]
+    desmentido = [c for c in adr["consequencias"] if c.startswith("A python-jose 3.5.0, citada neste ADR,")]
+    assert len(desmentido) == 1 and "desmentido pela base OSV" in desmentido[0] and "9.3" in desmentido[0]
+    origens = {(d["versao"], d["origem"]) for d in adr["dependencias_conferidas"]}
+    assert origens == {("3.3.0", "demanda ou bibliotecas_novas"), ("3.5.0", "texto do ADR")}
+
+
+def test_arquiteto_sem_biblioteca_citada_nao_muda_o_adr():
+    from fabrica_agentica.agentes.arquiteto.agente import bibliotecas_citadas, conferir_dependencias
+
+    assert conferir_dependencias(_estado_arquiteto("Quero cancelar uma cobrança em até 2 dias, conforme o MAN-04.", [])) == {}
+    assert bibliotecas_citadas("Python 3.12, meta de 2 segundos, ADR-004 e sprint 12") == []
+
+
+def test_arquiteto_com_osv_fora_do_ar_registra_que_nao_conferiu(monkeypatch):
+    from fabrica_agentica.agentes.arquiteto import agente
+    from fabrica_agentica.ferramentas import apis
+
+    def fora(*_):
+        raise apis.ErroAPIExterna("OSV fora do ar")
+
+    monkeypatch.setattr(apis, "consultar_vulnerabilidades", fora)
+    adr = agente.conferir_dependencias(_estado_arquiteto("usando a pyjwt 2.8.0", []))["resultado"]
+    assert adr["dependencias_conferidas"] == [{"pacote": "pyjwt", "versao": "2.8.0", "conferida": False}] and adr["consequencias"] == ["c1"]
+
+
+def test_arquiteto_tem_a_ferramenta_de_vulnerabilidade_na_lista_de_permissao():
+    from fabrica_agentica.grafo.guardrails import FERRAMENTAS_PERMITIDAS
+
+    assert "consultar_vulnerabilidades" in FERRAMENTAS_PERMITIDAS["arquiteto"]
+
+
+# ------------------------------------------------------------------ F7.6: chamada de ferramenta repetida no especialista
+class _ModeloRoteirizado:
+    """Modelo falso: devolve as rodadas de chamadas do roteiro, uma por invocação, e depois uma resposta sem chamadas."""
+
+    def __init__(self, rodadas: list[list[str]]):
+        self.rodadas, self.invocacoes = rodadas, 0
+
+    def bind_tools(self, _ferramentas):
+        return self
+
+    def invoke(self, _mensagens):
+        from langchain_core.messages import AIMessage
+
+        self.invocacoes += 1
+        if self.invocacoes > len(self.rodadas):
+            return AIMessage(content="pronto")
+        nomes = self.rodadas[self.invocacoes - 1]
+        return AIMessage(content="", tool_calls=[{"name": n, "args": {}, "id": f"c{self.invocacoes}-{i}"} for i, n in enumerate(nomes)])
+
+    def with_structured_output(self, esquema, method=None):
+        from langchain_core.runnables import RunnableLambda
+
+        return RunnableLambda(lambda _: esquema(execucoes=0))
+
+
+def _qa_falso(monkeypatch, rodadas: list[list[str]]):
+    from langchain_core.tools import tool
+    from pydantic import BaseModel
+
+    from fabrica_agentica.agentes.base import especialista
+    from fabrica_agentica.agentes.base.cartao import CartaoAgente, Skill
+
+    contagem = {"executar_testes_sandbox": 0, "escrever_teste_qa": 0}
+
+    @tool
+    def executar_testes_sandbox() -> str:
+        """Executa a suíte."""
+        contagem["executar_testes_sandbox"] += 1
+        return '{"passaram": 8, "falharam": 1}'
+
+    @tool
+    def escrever_teste_qa() -> str:
+        """Escreve um teste."""
+        contagem["escrever_teste_qa"] += 1
+        return "ok"
+
+    class Parecer(BaseModel):
+        execucoes: int
+
+    modelo = _ModeloRoteirizado(rodadas)
+    monkeypatch.setattr(especialista, "criar_llm", lambda *a, **k: modelo)
+    cartao = CartaoAgente(nome="qa", titulo="QA", descricao="d", skills=[Skill(id="executar_testes", nome="n", descricao="d")], secao_quadro="pareceres")
+    grafo = especialista.construir_especialista(cartao, "sistema", [executar_testes_sandbox, escrever_teste_qa], Parecer).compile()
+    final = grafo.invoke({"tarefa": {"demanda_id": "d1", "skill": "executar_testes", "entradas": {}}})
+    return contagem, modelo, final
+
+
+def test_rodada_repetida_nao_executa_e_quem_insiste_vai_para_a_entrega(monkeypatch):
+    rodadas = [["executar_testes_sandbox"]] * 6  # o caso real da F7.6: a mesma suíte de novo e de novo
+    contagem, modelo, final = _qa_falso(monkeypatch, rodadas)
+    assert contagem["executar_testes_sandbox"] == 1  # só a primeira rodou
+    assert modelo.invocacoes == 3  # executa, recebe o aviso, insiste e vai para a entrega
+    avisos = [m for m in final["messages"] if getattr(m, "type", "") == "tool" and str(m.content).startswith("CHAMADA REPETIDA")]
+    assert len(avisos) == 1 and final["resultado"] == {"execucoes": 0}
+
+
+def test_executar_escrever_executar_continua_permitido(monkeypatch):
+    rodadas = [["executar_testes_sandbox"], ["escrever_teste_qa"], ["executar_testes_sandbox"], ["escrever_teste_qa"], ["executar_testes_sandbox"]]
+    contagem, modelo, _ = _qa_falso(monkeypatch, rodadas)
+    assert contagem == {"executar_testes_sandbox": 3, "escrever_teste_qa": 2} and modelo.invocacoes == 6
+
+
+def test_rodada_com_chamada_nova_junto_da_repetida_executa(monkeypatch):
+    contagem, _, _ = _qa_falso(monkeypatch, [["executar_testes_sandbox"], ["executar_testes_sandbox", "escrever_teste_qa"]])
+    assert contagem == {"executar_testes_sandbox": 2, "escrever_teste_qa": 1}

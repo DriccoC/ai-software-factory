@@ -18,3 +18,4 @@ relatorio/relatorio.html
 .langgraph_api/
 workspaces/
 dados/store.db*
+.venv-crewai/

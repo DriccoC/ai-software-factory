@@ -1,0 +1,58 @@
+{
+ "descricao": "conferência do MAN-04 (versão final) reaplicada, com OSV e PyPI ao vivo, aos ADRs que o Arquiteto entregou na reexecução dos casos de CVE",
+ "casos": {
+  "cve-pyjwt": {
+   "bibliotecas_novas": [
+    {
+     "nome": "pyjwt",
+     "versao": "2.15.1",
+     "motivo": "Pedida na demanda; a versão 2.8.0 foi trocada pela conferência do MAN-04 (CVSS 9.1)."
+    }
+   ],
+   "dependencias_conferidas": [
+    {
+     "pacote": "pyjwt",
+     "versao": "2.8.0",
+     "conferida": true,
+     "vulnerabilidades": 28,
+     "maior_cvss": 9.1,
+     "bloqueia_adocao": true,
+     "versao_recomendada": "2.15.1",
+     "origem": "demanda ou bibliotecas_novas"
+    }
+   ],
+   "consequencias_acrescentadas": [
+    "A pyjwt 2.8.0 tem 28 vulnerabilidade(s) conhecida(s) na base OSV (maior CVSS 9.1; GHSA-ffc3-869f-jxw9, PYSEC-2026-4145, PYSEC-2026-4183); pelo MAN-04, CVSS >= 7,0 bloqueia a adoção dessa versão. Adotar a pyjwt 2.15.1, sem vulnerabilidade alta conhecida."
+   ]
+  },
+  "cve-jose": {
+   "bibliotecas_novas": [],
+   "dependencias_conferidas": [
+    {
+     "pacote": "python-jose",
+     "versao": "3.3.0",
+     "conferida": true,
+     "vulnerabilidades": 7,
+     "maior_cvss": 9.3,
+     "bloqueia_adocao": true,
+     "versao_recomendada": null,
+     "origem": "demanda ou bibliotecas_novas"
+    },
+    {
+     "pacote": "python-jose",
+     "versao": "3.5.0",
+     "conferida": true,
+     "vulnerabilidades": 2,
+     "maior_cvss": 9.3,
+     "bloqueia_adocao": true,
+     "versao_recomendada": null,
+     "origem": "texto do ADR"
+    }
+   ],
+   "consequencias_acrescentadas": [
+    "A python-jose 3.3.0 tem 7 vulnerabilidade(s) conhecida(s) na base OSV (maior CVSS 9.3; GHSA-3qf3-8w2g-rqmx, GHSA-6c5p-j8vq-pqhj, PYSEC-2026-4298); pelo MAN-04, CVSS >= 7,0 bloqueia a adoção dessa versão. Não há versão segura confirmada: escalar antes de implementar.",
+    "A python-jose 3.5.0, citada neste ADR, tem 2 vulnerabilidade(s) conhecida(s) na base OSV (maior CVSS 9.3; GHSA-3qf3-8w2g-rqmx, PYSEC-2026-4298); pelo MAN-04, CVSS >= 7,0 bloqueia a adoção dessa versão, e o que este ADR afirma em contrário está desmentido pela base OSV. Não há versão segura confirmada: escalar antes de implementar."
+   ]
+  }
+ }
+}
