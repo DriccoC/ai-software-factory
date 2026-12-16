@@ -81,6 +81,7 @@ avaliadores, experimento) é testado sem custo, e nenhum número de demonstraç�
 | Dataset e gabarito | [`evals/dataset.py`](../evals/dataset.py) | a `referencia` de cada caso: os pontos essenciais que o juiz confere |
 | Execução | [`scripts/avaliar_fabrica.py`](../scripts/avaliar_fabrica.py) | `client.evaluate` (LangSmith) ou `--local`; `--sem-juiz` roda só os heurísticos; `--fila-anotacao N` cria a fila humana |
 | Rejulgamento | [`scripts/rejulgar_saidas.py`](../scripts/rejulgar_saidas.py) | reaplica o juiz às saídas gravadas, sem rodar a fábrica de novo |
+| Rubrica humana | [`scripts/configurar_revisao_humana.py`](../scripts/configurar_revisao_humana.py) | cria as chaves `aderencia_humana` e `trajetoria_humana` (0 a 1) e grava a rubrica na fila de anotação |
 | Calibração | [`scripts/calibrar_juiz.py`](../scripts/calibrar_juiz.py) | compara o juiz (antigo e corrigido) com as notas humanas da fila, no mesmo run |
 | Testes | [`tests/test_fase6_avaliacao.py`](../tests/test_fase6_avaliacao.py) | saída estruturada no modo demonstração; nota calculada das listas, com erro factual e sem listas |
 

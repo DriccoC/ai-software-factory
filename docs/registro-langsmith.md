@@ -92,8 +92,14 @@ O relatório de performance por granularidade, com as notas reaplicadas, está n
 simples-vencimento, media-estorno). Quem revisa dá duas notas de 0 a 1, com comentário: `aderencia_humana` (o plano
 resolve a demanda?) e `trajetoria_humana` (os agentes certos, na ordem certa?).
 
-**Situação em 28/11/2026: as notas humanas ainda não foram dadas.** A fila e o procedimento de calibração do juiz
-contra elas estão prontos (`scripts/calibrar_juiz.py`, descrito no documento do juiz).
+A F6.5 criou a fila só com a descrição, e o painel de revisão não mostrava onde dar a nota. Em 28/11,
+[`scripts/configurar_revisao_humana.py`](../scripts/configurar_revisao_humana.py) criou as chaves `aderencia_humana` e
+`trajetoria_humana` (contínuas, de 0 a 1) e gravou na fila as instruções e os dois itens da rubrica, obrigatórios, com
+o critério de 0, 0,5 e 1. Para revisar: **Annotation Queues** → `fabrica-revisao-humana` → em cada caso, as duas notas
+e o comentário → **Next** (no último, **Done**).
+
+**Situação em 28/11/2026: as notas humanas ainda não foram dadas.** A fila, a rubrica e o procedimento de calibração
+do juiz contra elas estão prontos (`scripts/calibrar_juiz.py`, descrito no documento do juiz).
 
 ## 6. Erro de produção diagnosticado e corrigido, com tracing
 
