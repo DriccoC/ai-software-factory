@@ -36,6 +36,7 @@ flowchart TD
 | Documento | Conteúdo |
 |---|---|
 | [Relatório técnico (PDF)](relatorio/adriano_carvalho_ai-agents_langgraph-multiagent.pdf) | Domínio, decomposição, decisões bloco a bloco, avaliação, limitações e evidências |
+| [Arquitetura de agentes](docs/arquitetura-agentes.md) | Como os 13 agentes são construídos e conversam entre si, e o caminho de uma demanda, passo a passo, nas duas versões |
 | Notebooks de evidência: [06](notebooks_doc/06_bloco1_stategraph.ipynb), [07](notebooks_doc/07_bloco2_supervisor.ipynb), [08](notebooks_doc/08_bloco3_interoperabilidade.ipynb), [09](notebooks_doc/09_bloco4_producao_avaliacao.ipynb), [10](notebooks_doc/10_bloco5_pattern_first.ipynb) | Um por bloco da rubrica, executados em modo demonstração, com os números das execuções reais |
 | [Planejamento](docs/plano-implementacao.md) e resultados por fase: [1](docs/fase1-fundacao.md), [2](docs/fase2-especificacao-geracao.md), [3](docs/fase3-revisao.md), [4](docs/fase4-qualidade.md), [5](docs/fase5-controle-entrega.md), [6](docs/fase6-avaliacao-producao.md), [7](docs/fase7-redesenho-pattern-first.md) | O que foi construído, medido e corrigido em cada fase |
 | [Registro no LangSmith](docs/registro-langsmith.md) | Dataset, avaliadores, experimentos, fila de anotação e traces do erro corrigido |
